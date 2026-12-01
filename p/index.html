@@ -1624,7 +1624,7 @@ function cmaBouton() {
 /* IRIS — accès administrateur aux Communications depuis MON ESPACE.
    Même code, mêmes données et mêmes droits que le tableau de bord : la page d'administration (onglet Communications) est ouverte
    en plein écran dans MON ESPACE. Le bouton n'apparaît que sur un appareil où le lien administrateur a été ouvert ; le mot de passe reste exigé par la page. */
-function cmaAdminDispo() { try { return !!localStorage.getItem("iris_admin"); } catch (e) { return false; } }
+function cmaAdminDispo() { try { return typeof estAdmin === "function" && estAdmin() && !!localStorage.getItem("iris_admin"); } catch (e) { return false; } }
 var CMA_ADM = { ov: null };
 function cmaAdminFerme() { if (CMA_ADM.ov && CMA_ADM.ov.parentNode) CMA_ADM.ov.parentNode.removeChild(CMA_ADM.ov); CMA_ADM.ov = null; document.documentElement.style.overflow = ""; }
 function cmaAdminOuvre() {
