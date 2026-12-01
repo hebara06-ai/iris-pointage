@@ -3025,7 +3025,7 @@ var IrisVoix = (function () {
     if (m.lu || m.lecture) return; m.lecture = true;
     cmAppel("cmAdminLireMessage", [m.id], function (r) {
       m.lecture = false;
-      if (r && r.ok) { m.lu = true; CM.nonLus = Number(r.nonLus) || 0; parts.forEach(function (e) { if (e && e.parentNode) e.parentNode.removeChild(e); }); carte.style.borderLeft = ""; cmMajPastilleOnglet(); }
+      if (r && r.ok) { m.lu = true; CM.nonLus = Number(r.nonLus) || 0; parts.forEach(function (e) { if (e && e.parentNode) e.parentNode.removeChild(e); }); carte.style.borderLeft = ""; Array.prototype.forEach.call(carte.children, function (e0) { if (e0.style && e0.style.boxShadow) e0.style.boxShadow = ""; }); cmMajPastilleOnglet(); }
       else if (r && !r.silencieux) msg(r.msg || "Impossible de marquer ce message comme lu.", true);
     });
   }
@@ -3036,7 +3036,7 @@ var IrisVoix = (function () {
     if (!F.messages.length) c.appendChild(h("p", { c: "ed-vide", t: "Pas encore de message." }));
     var aLire = [];
     F.messages.forEach(function (m) {
-      var mien = m.sens === "admin", t = h("p", {}); t.style.cssText = "white-space:pre-wrap;font-size:24px;line-height:1.3;font-weight:600;overflow-wrap:anywhere"; t.textContent = m.texte || "";
+      var mien = m.sens === "admin", t = h("p", {}); t.style.cssText = "white-space:pre-wrap;font-size:20px;line-height:1.35;font-weight:500;overflow-wrap:anywhere;margin:0;color:inherit"; t.textContent = m.texte || "";
       var nonLu = !mien && !m.lu, nouveau = nonLu ? cmTag("Nouveau") : null;
       var k = [h("div", { c: "ed-row" }, [cmTag(mien ? "Vous" : F.prenom + " " + F.nom), m.commTitre ? cmTag("À propos de : " + m.commTitre) : null, nouveau]), t, h("p", { c: "ed-note", t: cmDate(m.date) + (mien ? (m.lu ? " · lu par l’agent" : " · pas encore lu") : "") })];
       if (m.texteOriginal && m.texteOriginal !== m.texte) { var o = h("p", { c: "ed-note" }); o.style.whiteSpace = "pre-wrap"; o.textContent = "Texte d’origine : " + m.texteOriginal; k.push(o); }
@@ -3052,9 +3052,12 @@ var IrisVoix = (function () {
       acts.push(cmSure("Supprimer", true, function (b) { cmAction(b, "cmAdminSupprimerMessage", [m.id], function (r) { if (r.ok) { msg("Message supprimé."); CM.nonLus = Number(r.nonLus) || 0; cmMajPastilleOnglet(); cmOuvrirFil(CM.cle); } else msg(r.msg || "Suppression impossible.", true); }); }));
       var bl = null;
       if (nonLu) { bl = cmBtn("Marquer comme lu", function () { cmMarquerLu(m, carte, [nouveau, bl]); }); acts.push(bl); }
-      if (acts.length) { var la = cmLigne(acts); la.style.flexWrap = "nowrap"; la.style.gap = "8px"; la.style.width = "100%"; Array.prototype.forEach.call(la.children, function (e) { e.style.cssText += ";flex:1 1 0;min-width:0;min-height:52px;font-size:15px;line-height:1.15;padding:6px 4px;white-space:normal;text-align:center;box-sizing:border-box;justify-content:center"; }); k.push(la); }
-      k.forEach(function (e) { if (e) carte.appendChild(e); });
-      carte.style.cssText = "box-sizing:border-box;width:100%;overflow:hidden;" + (mien ? "background:#eef2fb" : "") + (nonLu ? ";border-left:6px solid #8b1d1d" : "");
+      if (acts.length) { var la = cmLigne(acts); la.style.flexWrap = "wrap"; la.style.gap = "8px"; la.style.padding = "0"; Array.prototype.forEach.call(la.children, function (e) { e.style.cssText += ";flex:0 0 auto;min-width:0;min-height:40px;font-size:14px;line-height:1.15;padding:6px 14px;box-sizing:border-box"; }); k.push(la); }
+      var hdr = k[0], laRow = acts.length ? k[k.length - 1] : null, mid = k.slice(1, acts.length ? k.length - 1 : k.length);
+      var bulle = h("div", {}); bulle.style.cssText = "max-width:88%;box-sizing:border-box;padding:10px 16px;border-radius:22px;" + (mien ? "background:#0a84ff;color:#fff;border-bottom-right-radius:6px" : "background:#e9e9eb;color:#111;border-bottom-left-radius:6px") + (nonLu ? ";box-shadow:0 0 0 3px rgba(139,29,29,.35)" : "");
+      mid.forEach(function (e) { if (e) { e.style.color = "inherit"; e.style.margin = "6px 0 0"; if (e.className.indexOf("ed-note") >= 0) { e.style.fontSize = "13px"; e.style.opacity = ".75"; } bulle.appendChild(e); } });
+      hdr.style.cssText += ";margin:0 6px;font-size:13px"; carte.style.cssText = "display:flex;flex-direction:column;align-items:" + (mien ? "flex-end" : "flex-start") + ";gap:6px;background:none;box-shadow:none;border:0;padding:0;margin:0 0 16px;width:100%;box-sizing:border-box";
+      carte.appendChild(hdr); carte.appendChild(bulle); if (laRow) carte.appendChild(laRow);
       if (nonLu) carte.addEventListener("click", function () { cmMarquerLu(m, carte, [nouveau, bl]); });
       c.appendChild(carte);
       if (nonLu) aLire.push([m, carte, [nouveau, bl]]);
