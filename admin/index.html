@@ -280,29 +280,56 @@ var IrisVoix = (function () {
   // Dictée : appelle onTexte(texteReconnu) ; onEtat('ecoute'|'arret'|'erreur', message)
   var IOS = /iP(hone|ad|od)/.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1), dernierChamp = null;
   if (IOS) document.addEventListener('focusin', function (e) { var t = e.target; if (t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|search|)$/.test(t.type)))) dernierChamp = t; });
-  function dicter(onTexte, onEtat) {
+  function dicter(onTexte, onEtat, getLang) {
     // iPhone/iPad : la dictée intégrée au navigateur est peu fiable ; on guide vers le micro du clavier, qui fonctionne partout
     if (IOS && !SR) return { demarrer: function () { if (dernierChamp) { try { dernierChamp.focus(); } catch (e) { } } onEtat('erreur', 'Sur iPhone : touchez le micro 🎤 en bas à droite du clavier pour parler.'); }, arreter: function () { onEtat('arret'); } };
     if (!SR) return null; var r = new SR(), actif = false; r.lang = 'fr-FR'; r.continuous = false; r.interimResults = false; r.maxAlternatives = 1;
-    r.onresult = function (e) { var t = ''; for (var i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript; if (t.trim()) onTexte(t.trim()); };
+    r.onresult = function (e) { var t = ''; for (var i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript; if (t.trim()) { recu = true; onTexte(t.trim()); } };
     r.onerror = function (e) { actif = false; var m = e && e.error; onEtat('erreur', m === 'not-allowed' || m === 'service-not-allowed' ? 'Le micro est refusé : autorisez-le dans les réglages du navigateur.' : m === 'no-speech' ? 'Je n’ai rien entendu.' : 'La dictée a échoué.'); };
-    r.onend = function () { if (actif) { actif = false; onEtat('arret'); } };
-    return { demarrer: function () { try { arreter(); r.start(); actif = true; onEtat('ecoute'); } catch (e) { actif = false; onEtat('erreur', 'La dictée n’a pas pu démarrer.'); } }, arreter: function () { try { r.stop(); } catch (e) { } actif = false; onEtat('arret'); } };
+    var recu = false; r.onend = function () { var etait = actif; if (actif) { actif = false; onEtat('arret'); } if (etait && !recu && IOS) onEtat('erreur', 'Rien n’a été reconnu. Sur iPhone, touchez le micro 🎤 en bas à droite du clavier pour parler.'); };
+    return { demarrer: function () { try { arreter(); r.lang = (getLang && getLang()) || 'fr-FR'; r.start(); actif = true; onEtat('ecoute'); } catch (e) { actif = false; onEtat('erreur', 'La dictée n’a pas pu démarrer.'); } }, arreter: function () { try { r.stop(); } catch (e) { } actif = false; onEtat('arret'); } };
   }
   function valeur(c) { return c.value || ''; }
   function inserer(c, t) { var v = valeur(c), sep = v && !/\s$/.test(v) ? ' ' : ''; c.value = v + sep + t; try { c.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { } c.focus(); }
   // Barre d'outils sous un champ : opts = { corriger(texte, cb(err, nouveauTexte)), reformuler(texte, cb), lire:true, dicter:true }
+  window.IRIS_LANGUES = window.IRIS_LANGUES || [['fr', 'Français', 'fr-FR'], ['ar', 'العربية · Arabe', 'ar-SA'], ['pt', 'Português', 'pt-PT'], ['es', 'Español', 'es-ES'], ['en', 'English', 'en-GB'], ['ro', 'Română', 'ro-RO'], ['it', 'Italiano', 'it-IT'], ['tr', 'Türkçe', 'tr-TR'], ['ht', 'Kreyòl ayisyen · Créole haïtien', ''], ['bm', 'Bamanankan · Bambara', ''], ['snk', 'Sooninkanxanne · Soninké', ''], ['ff', 'Fulfulde · Peul', ''], ['gp', 'Kréyòl Gwadloup · Créole guadeloupéen', ''], ['mq', 'Kréyòl Matinik · Créole martiniquais', ''], ['tl', 'Filipino · Philippin (tagalog)', 'fil-PH']];
   function barre(champ, opts) {
     opts = opts || {}; var bar = document.createElement('div'); bar.className = 'iv-bar'; bar.setAttribute('data-iv', '1'); var note = document.createElement('div'); note.className = 'iv-note'; note.setAttribute('role', 'status');
     function msg(t) { note.textContent = t || ''; }
+    var LANGUES = window.IRIS_LANGUES, code = 'fr', btrad = null;
+    function langueRec() { for (var i = 0; i < LANGUES.length; i++) if (LANGUES[i][0] === code) return LANGUES[i][2]; return 'fr-FR'; }
+    var IA_APPROX = { bm: 1, snk: 1, ff: 1, gp: 1, mq: 1 };
+    function langueNom() { for (var i = 0; i < LANGUES.length; i++) if (LANGUES[i][0] === code) return LANGUES[i][1].split(' · ').pop(); return ''; }
     if (opts.lire !== false && dispoLecture()) { var bl = bouton(SVG_HP, 'Écouter'); bl.onclick = function () { var t = valeur(champ); if (!t.trim()) { msg('Rien à lire pour le moment.'); return; } msg(''); bl.classList.add('on'); if (!lire(t, function () { bl.classList.remove('on'); }, champ)) bl.classList.remove('on'); }; bar.appendChild(bl); }
     if (opts.dicter !== false && dispoDictee()) {
-      var bd = bouton(SVG_MIC, 'Dicter'), d = dicter(function (t) { inserer(champ, t); if (opts.corrigerApresDictee && opts.corriger) { avec(opts.corriger, 'Correction…'); } }, function (e, m) { if (e === 'ecoute') { bd.classList.add('ec', 'on'); bd.lastChild.textContent = 'J’écoute…'; msg(''); } else { bd.classList.remove('ec', 'on'); bd.lastChild.textContent = 'Dicter'; if (e === 'erreur') msg(m); } }), ecoute = false;
-      bd.onclick = function () { if (ecoute) { ecoute = false; d.arreter(); } else { ecoute = true; d.demarrer(); } }; bar.appendChild(bd);
+      var bd = bouton(SVG_MIC, 'Dicter'), d = dicter(function (t) { inserer(champ, t); if (code !== 'fr' && opts.traduire) { traduireChamp(); } else if (opts.corrigerApresDictee && opts.corriger) { avec(opts.corriger, 'Correction…'); } }, function (e, m) { if (e === 'ecoute') { bd.classList.add('ec', 'on'); bd.lastChild.textContent = 'J’écoute…'; msg(''); } else { bd.classList.remove('ec', 'on'); bd.lastChild.textContent = 'Dicter'; if (e === 'erreur') msg(m); } }, langueRec), ecoute = false;
+      bd.onclick = function () { if (!langueRec() && !ecoute) { msg('La dictée n’existe pas pour cette langue sur le téléphone : écrivez votre texte, puis touchez « Traduire en français ».'); return; } if (ecoute) { ecoute = false; d.arreter(); } else { ecoute = true; d.demarrer(); } }; bar.appendChild(bd);
     }
     function avec(f, texteAttente) { var t = valeur(champ); if (t.trim().length < 3) { msg('Écrivez d’abord quelques mots.'); return; } msg(texteAttente); Array.prototype.forEach.call(bar.querySelectorAll('button'), function (b) { b.disabled = true; }); f(t, function (err, nv) { Array.prototype.forEach.call(bar.querySelectorAll('button'), function (b) { b.disabled = false; }); if (err || !nv) { msg(err || 'Aucune proposition.'); return; } champ.value = nv; try { champ.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { } msg('Texte mis à jour.'); }); }
     if (opts.corriger) { var bc = bouton(SVG_PLUME, 'Corriger'); bc.onclick = function () { avec(opts.corriger, 'Correction en cours…'); }; bar.appendChild(bc); }
     if (opts.reformuler) { var br = bouton(SVG_ETOILE, 'Reformuler'); br.onclick = function () { avec(opts.reformuler, 'Reformulation en cours…'); }; bar.appendChild(br); }
+    // Traduction vers le français : le texte d'origine reste dans le champ, sous la traduction, avec sa propre mention
+    function traduireChamp() {
+      var tx = valeur(champ); if (tx.trim().length < 2) { msg('Écrivez ou dictez d’abord quelques mots.'); return; }
+      if (/— Texte d’origine/.test(tx)) { msg('Ce texte est déjà traduit.'); return; }
+      msg('Traduction en cours…'); Array.prototype.forEach.call(bar.querySelectorAll('button,select'), function (b) { b.disabled = true; });
+      opts.traduire(tx, code, function (err, fr) {
+        Array.prototype.forEach.call(bar.querySelectorAll('button,select'), function (b) { b.disabled = false; });
+        if (err || !fr) { msg(err || 'Traduction impossible.'); return; }
+        var plein = fr + '\n— Texte d’origine (' + langueNom() + ') : ' + tx.trim();
+        if (champ.maxLength > 0 && plein.length > champ.maxLength) { plein = fr; msg('Traduit en français. Le texte d’origine n’a pas pu être conservé (champ trop court). Relisez avant d’envoyer.'); }
+        else msg(IA_APPROX[code] ? 'Traduction automatique approximative pour cette langue. Le texte d’origine est conservé : relisez avant d’envoyer.' : 'Traduit en français. Relisez avant d’envoyer.');
+        champ.value = plein; try { champ.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { }
+      });
+    }
+    if (opts.traduire) {
+      var sl = document.createElement('select'); sl.setAttribute('aria-label', 'Langue dans laquelle vous parlez'); sl.setAttribute('dir', 'auto');
+      sl.style.cssText = 'padding:9px 12px;font-size:15px;font-weight:600;border-radius:12px;border:1px solid #d9b15f;background:#fff;color:#07152e;max-width:100%;width:auto;margin:0';
+      LANGUES.forEach(function (l) { var o = document.createElement('option'); o.value = l[0]; o.textContent = l[1]; sl.appendChild(o); });
+      btrad = bouton(SVG_ETOILE, 'Traduire en français'); btrad.style.display = 'none'; btrad.onclick = traduireChamp;
+      sl.onchange = function () { code = sl.value; btrad.style.display = code === 'fr' ? 'none' : ''; msg(code === 'fr' ? '' : 'Dictez dans votre langue : IRIS traduit en français.'); };
+      bar.appendChild(sl); bar.appendChild(btrad);
+    }
     bar.appendChild(note); return bar;
   }
   // Bouton « Écouter » pour un texte affiché (non modifiable) ; fournisseur = chaîne ou fonction
@@ -2370,7 +2397,7 @@ var IrisVoix = (function () {
   setInterval(function () { if (ov.className === "on" && !document.hidden) { gaCompteur(); retardsCompteur(); legCompteur(); if (onglet !== "sg" && !enEdition()) sgCompteur(); } }, 60000);
   // Correction / reformulation par IA (fonctions du serveur d'administration) au format attendu par IrisVoix : f(texte, cb(erreur, texte))
   function qsReecrire(nom) { return function (t, cb) { qsAppel(nom, t, function (r) { cb(r && r.ok ? null : (r && r.msg) || "Indisponible pour le moment.", r && r.texte); }, function () { cb("Connexion impossible, réessayez."); }); }; }
-  var QS_OUTILS = { corriger: qsReecrire("corrigerTexte"), reformuler: qsReecrire("reformulerTexte") };
+  var QS_OUTILS = { corriger: qsReecrire("corrigerTexte"), reformuler: qsReecrire("reformulerTexte"), traduire: function (t, code, cb) { google.script.run.withSuccessHandler(function (r) { cb(r && r.ok && r.texte ? null : ((r && r.msg) || "Traduction indisponible."), r && r.texte); }).withFailureHandler(function () { cb("Connexion impossible."); }).adminTraduire(CLE, t, code); } };
   // Voix et écriture assistée dans TOUTE l'administration : barre Écouter / Dicter / Corriger / Reformuler sous chaque zone de texte, sauf champs sensibles, zones déjà équipées et mises en page en grille/tableau
   function qsFiltreVoix(c) {
     if (c.tagName !== "TEXTAREA" && c.getAttribute("data-iv") !== "oui") return false;   // seulement les zones de texte (et les champs explicitement marqués)
@@ -2484,6 +2511,7 @@ var IrisVoix = (function () {
   function cmBadge() { try { setTimeout(cmMajPastilleOnglet, 0); } catch (e) { } return ""; }
   function cmMajPastilleOnglet() {
     var bs = document.querySelectorAll("button"), n = Number(CM.nonLus) || 0, i, b = null;
+    try { if ((CM.fils || CM.fil) && window.parent && window.parent !== window) window.parent.postMessage({ iris: "cmNonLus", n: n }, location.origin); } catch (e) { }
     for (i = 0; i < bs.length; i++) { var f = bs[i].firstChild; if (f && f.nodeType === 3 && /^Communications/.test(f.data)) { b = bs[i]; break; } }
     if (!b) return;
     var anc = b.querySelector(".cm-pastille-onglet, .iris-pastille"); if (anc && n > 0 && anc.textContent === String(n)) return; if (anc) b.removeChild(anc);
@@ -2557,8 +2585,8 @@ var IrisVoix = (function () {
   var CM_PART = { present: "Présent", absent: "Absent", empechement: "Empêché", "": "Pas de réponse" };
   // Barre de boutons sur UNE seule ligne (défilement horizontal si l'écran est étroit)
   function cmLigne(k) {
-    var d = h("div", { c: "ed-row cm-ligne" }, k); d.style.cssText = "display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;align-items:center;padding:4px 0;-webkit-overflow-scrolling:touch";
-    Array.prototype.forEach.call(d.children, function (e) { e.style.flex = "0 0 auto"; e.style.whiteSpace = "nowrap"; }); return d;
+    var d = h("div", { c: "ed-row cm-ligne" }, k); d.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 0";
+    Array.prototype.forEach.call(d.children, function (e) { e.style.flex = "0 0 auto"; e.style.maxWidth = "100%"; }); return d;
   }
   function cmGros(b) { b.style.cssText += ";min-height:56px;font-size:18px;font-weight:700;padding:10px 22px"; return b; }
   // Sites proposés : catalogue.sites (agents + sites perso) ; à défaut, sites des agents
@@ -2625,7 +2653,7 @@ var IrisVoix = (function () {
   // E = { orig: "" } conserve le texte d'origine ; la proposition ne remplace JAMAIS le texte sans clic explicite.
   function cmOutils(ta, E, surChange) {
     var zone = h("div", { c: "cm-outils" }), note = h("p", { c: "ed-note", role: "status" }), prop = h("div", {}), boutons = [];
-    try { if (window.IrisVoix && IrisVoix.barre) zone.appendChild(IrisVoix.barre(ta, {})); } catch (e) { }
+    try { if (window.IrisVoix && IrisVoix.barre) zone.appendChild(IrisVoix.barre(ta, { traduire: function (t, code, cb) { google.script.run.withSuccessHandler(function (r) { cb(r && r.ok && r.texte ? null : ((r && r.msg) || "Traduction indisponible."), r && r.texte); }).withFailureHandler(function () { cb("Connexion impossible."); }).adminTraduire(CLE, t, code); } })); } catch (e) { }
     function lance(mode, libelle, attente) {
       var b = cmBtn(libelle, function () {
         var t = ta.value; prop.textContent = "";
@@ -3022,8 +3050,8 @@ var IrisVoix = (function () {
       }));
       acts.push(cmSure("Supprimer", true, function (b) { cmAction(b, "cmAdminSupprimerMessage", [m.id], function (r) { if (r.ok) { msg("Message supprimé."); CM.nonLus = Number(r.nonLus) || 0; cmMajPastilleOnglet(); cmOuvrirFil(CM.cle); } else msg(r.msg || "Suppression impossible.", true); }); }));
       var bl = null;
-      if (nonLu) { bl = cmGros(cmBtn("Marquer comme lu", function () { cmMarquerLu(m, carte, [nouveau, bl]); })); acts.push(bl); }
-      if (acts.length) k.push(cmLigne(acts));
+      if (nonLu) { bl = cmBtn("Marquer comme lu", function () { cmMarquerLu(m, carte, [nouveau, bl]); }); acts.push(bl); }
+      if (acts.length) { var la = cmLigne(acts); la.style.flexWrap = "nowrap"; la.style.gap = "6px"; Array.prototype.forEach.call(la.children, function (e) { e.style.cssText += ";flex:1 1 auto;min-height:44px;font-size:14px;padding:6px 8px;white-space:nowrap;min-width:0"; }); k.push(la); }
       k.forEach(function (e) { if (e) carte.appendChild(e); });
       carte.style.cssText = "margin-" + (mien ? "left" : "right") + ":8%;" + (mien ? "background:#eef2fb" : "") + (nonLu ? ";border-left:6px solid #8b1d1d" : "");
       if (nonLu) carte.addEventListener("click", function () { cmMarquerLu(m, carte, [nouveau, bl]); });

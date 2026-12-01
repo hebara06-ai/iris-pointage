@@ -367,9 +367,9 @@ var IrisVoix = (function () {
     // iPhone/iPad : la dictée intégrée au navigateur est peu fiable ; on guide vers le micro du clavier, qui fonctionne partout
     if (IOS && !SR) return { demarrer: function () { if (dernierChamp) { try { dernierChamp.focus(); } catch (e) { } } onEtat('erreur', 'Sur iPhone : touchez le micro 🎤 en bas à droite du clavier pour parler.'); }, arreter: function () { onEtat('arret'); } };
     if (!SR) return null; var r = new SR(), actif = false; r.lang = 'fr-FR'; r.continuous = false; r.interimResults = false; r.maxAlternatives = 1;
-    r.onresult = function (e) { var t = ''; for (var i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript; if (t.trim()) onTexte(t.trim()); };
+    r.onresult = function (e) { var t = ''; for (var i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript; if (t.trim()) { recu = true; onTexte(t.trim()); } };
     r.onerror = function (e) { actif = false; var m = e && e.error; onEtat('erreur', m === 'not-allowed' || m === 'service-not-allowed' ? 'Le micro est refusé : autorisez-le dans les réglages du navigateur.' : m === 'no-speech' ? 'Je n’ai rien entendu.' : 'La dictée a échoué.'); };
-    r.onend = function () { if (actif) { actif = false; onEtat('arret'); } };
+    var recu = false; r.onend = function () { var etait = actif; if (actif) { actif = false; onEtat('arret'); } if (etait && !recu && IOS) onEtat('erreur', 'Rien n’a été reconnu. Sur iPhone, touchez le micro 🎤 en bas à droite du clavier pour parler.'); };
     return { demarrer: function () { try { arreter(); r.lang = (getLang && getLang()) || 'fr-FR'; r.start(); actif = true; onEtat('ecoute'); } catch (e) { actif = false; onEtat('erreur', 'La dictée n’a pas pu démarrer.'); } }, arreter: function () { try { r.stop(); } catch (e) { } actif = false; onEtat('arret'); } };
   }
   function valeur(c) { return c.value || ''; }
@@ -1183,7 +1183,7 @@ function cmaSetC(r, tok) {
 }
 function cmaMajBouton() {
   var b = CMA.bouton; if (!b) return;
-  var n = CMA.etat || 0; b.className = "cmb" + (n > 0 ? " non" : "");
+  var n = (CMA.etat || 0) + cmaAdmN(); b.className = "cmb" + (n > 0 ? " non" : "");
   b.textContent = ""; b.insertAdjacentHTML("beforeend", cmaIcone());
   var t = document.createElement("span"); t.textContent = "Communications"; b.appendChild(t);
   if (n > 0) b.appendChild(cmaPastille(n));
@@ -1198,11 +1198,20 @@ function cmaMajOnglets() {
     b.className = CMA.sec === d[0] ? "on" : ""; b.setAttribute("aria-selected", CMA.sec === d[0] ? "true" : "false");
     b.setAttribute("aria-label", d[1] + (n > 0 ? ", " + n + d[3] + (n > 1 ? "s" : "") : ", rien de nouveau"));
   });
-  if (CMA.tabs.adm) { var ba2 = CMA.tabs.adm; ba2.textContent = "Messages agents"; ba2.className = CMA.sec === "adm" ? "on" : ""; ba2.setAttribute("aria-selected", CMA.sec === "adm" ? "true" : "false"); }
+  if (CMA.tabs.adm) { var ba2 = CMA.tabs.adm; ba2.textContent = ""; var ta3 = document.createElement("span"); ta3.textContent = "Messages agents"; ba2.appendChild(ta3); if (cmaAdmN() > 0) ba2.appendChild(cmaPastille(cmaAdmN())); ba2.setAttribute("aria-label", "Messages agents" + (cmaAdmN() > 0 ? ", " + cmaAdmN() + " non lu(s)" : "")); ba2.className = CMA.sec === "adm" ? "on" : ""; ba2.setAttribute("aria-selected", CMA.sec === "adm" ? "true" : "false"); }
   if (CMA.tabs.env) { var be = CMA.tabs.env; be.textContent = "Envoyer"; be.className = CMA.sec === "env" ? "on" : ""; be.setAttribute("aria-selected", CMA.sec === "env" ? "true" : "false"); }
 }
 /* Onglet « Messages agents » (administrateur seulement) : messages privés des agents, lecture et réponse sans quitter Communications.
    Même administration et même mot de passe que le tableau de bord (rien n'est exposé sans connexion). */
+window.addEventListener("message", function (ev) {
+  try {
+    if (ev.origin !== location.origin || !ev.data || ev.data.iris !== "cmNonLus" || !estAdmin()) return;
+    var n = Math.max(0, Number(ev.data.n) || 0); CMA.adm = n; try { sessionStorage.setItem("iris_adm_nl", String(n)); } catch (e) { }
+    if (typeof cmaMajBouton === "function") cmaMajBouton(); if (typeof cmaMajOnglets === "function") cmaMajOnglets();
+  } catch (e) { }
+});
+function cmaAdmN() { if (CMA.adm === undefined && estAdminPre()) { try { CMA.adm = Number(sessionStorage.getItem("iris_adm_nl") || 0) || 0; } catch (e) { CMA.adm = 0; } } return CMA.adm || 0; }
+function estAdminPre() { try { return typeof estAdmin === "function" && estAdmin(); } catch (e) { return false; } }
 function cmaAdmMsgOuvre(p) {
   if (p.getAttribute("data-ok")) return; p.setAttribute("data-ok", "1");
   var fr = document.createElement("iframe"); fr.src = "../admin/?cm=1&prives=1&solo=1"; fr.title = "Messages privés des agents"; fr.style.cssText = "flex:1;width:100%;border:0;background:#f4f1ea;min-height:0"; p.appendChild(fr);
