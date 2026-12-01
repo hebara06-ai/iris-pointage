@@ -1190,6 +1190,7 @@ function cmaSetC(r, tok) {
   if (typeof r.nonLus === "number") CMA.etat = r.nonLus;
   if (typeof r.annonces === "number") CMA.an = r.annonces; else if (typeof r.nonLus === "number" && typeof r.prives === "number") CMA.an = Math.max(0, r.nonLus - r.prives);
   if (typeof r.prives === "number") CMA.pr = r.prives; else if (typeof r.nonLus === "number") CMA.pr = Math.max(0, r.nonLus - CMA.an);
+  if (typeof r.agents === "number" && estAdminPre()) { CMA.adm = r.agents; try { sessionStorage.setItem("iris_adm_nl", String(r.agents)); } catch (e) { } }
   cmaMajBouton(); cmaMajOnglets();
 }
 function cmaMajBouton() {
