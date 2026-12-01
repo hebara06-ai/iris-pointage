@@ -1198,7 +1198,14 @@ function cmaMajOnglets() {
     b.className = CMA.sec === d[0] ? "on" : ""; b.setAttribute("aria-selected", CMA.sec === d[0] ? "true" : "false");
     b.setAttribute("aria-label", d[1] + (n > 0 ? ", " + n + d[3] + (n > 1 ? "s" : "") : ", rien de nouveau"));
   });
+  if (CMA.tabs.adm) { var ba2 = CMA.tabs.adm; ba2.textContent = "Messages agents"; ba2.className = CMA.sec === "adm" ? "on" : ""; ba2.setAttribute("aria-selected", CMA.sec === "adm" ? "true" : "false"); }
   if (CMA.tabs.env) { var be = CMA.tabs.env; be.textContent = "Envoyer"; be.className = CMA.sec === "env" ? "on" : ""; be.setAttribute("aria-selected", CMA.sec === "env" ? "true" : "false"); }
+}
+/* Onglet « Messages agents » (administrateur seulement) : messages privés des agents, lecture et réponse sans quitter Communications.
+   Même administration et même mot de passe que le tableau de bord (rien n'est exposé sans connexion). */
+function cmaAdmMsgOuvre(p) {
+  if (p.getAttribute("data-ok")) return; p.setAttribute("data-ok", "1");
+  var fr = document.createElement("iframe"); fr.src = "../admin/?cm=1&prives=1&solo=1"; fr.title = "Messages privés des agents"; fr.style.cssText = "flex:1;width:100%;border:0;background:#f4f1ea;min-height:0"; p.appendChild(fr);
 }
 function cmaCompteur() {
   if (DEMOP || !CMA.bouton || !document.body.contains(CMA.bouton)) return;
@@ -1572,6 +1579,7 @@ function cmaMessages(pm) {
 function cmaSection(sec) {
   if (!CMA.ov) return; CMA.sec = sec;
   CMA.pann.style.display = sec === "ann" ? "block" : "none"; CMA.pmsg.style.display = sec === "prv" ? "flex" : "none";
+  if (CMA.padm) { CMA.padm.style.display = sec === "adm" ? "flex" : "none"; if (sec === "adm") cmaAdmMsgOuvre(CMA.padm); }
   if (CMA.penv) { CMA.penv.style.display = sec === "env" ? "block" : "none"; if (sec === "env" && typeof cmaEnvOuvre === "function") cmaEnvOuvre(CMA.penv); }
   cmaMajOnglets();
   if (sec === "prv" && CMA.m) CMA.m.ouvre(false);
@@ -1592,9 +1600,11 @@ function cmaOuvre() {
   CMA.tabs.ann.type = CMA.tabs.prv.type = "button"; CMA.tabs.ann.setAttribute("role", "tab"); CMA.tabs.prv.setAttribute("role", "tab");
   CMA.tabs.ann.onclick = function () { cmaSection("ann"); }; CMA.tabs.prv.onclick = function () { cmaSection("prv"); };
   onglets.appendChild(CMA.tabs.ann); onglets.appendChild(CMA.tabs.prv);
+  CMA.padm = null; if (typeof cmaAdminDispo === "function" && cmaAdminDispo()) { var ta2 = document.createElement("button"); ta2.type = "button"; ta2.setAttribute("role", "tab"); ta2.setAttribute("data-adm", "1"); ta2.onclick = function () { cmaSection("adm"); }; CMA.tabs.adm = ta2; onglets.insertBefore(ta2, CMA.tabs.prv); }
   if (typeof cmaEnvDispo === "function" && cmaEnvDispo()) { var te = document.createElement("button"); te.type = "button"; te.setAttribute("role", "tab"); te.setAttribute("data-env", "1"); te.onclick = function () { cmaSection("env"); }; CMA.tabs.env = te; onglets.appendChild(te); }
   var pann = cmaDiv("cml"), wann = cmaDiv("cmw"); pann.appendChild(wann); ov.appendChild(pann); CMA.pann = pann;
   var pmsg = cmaDiv("cmm"); ov.appendChild(pmsg); CMA.pmsg = pmsg; cmaMessages(pmsg);
+  if (CMA.tabs.adm) { var padm = cmaDiv(""); padm.style.cssText = "display:none;flex:1;min-height:0;flex-direction:column"; ov.appendChild(padm); CMA.padm = padm; }
   CMA.penv = null; if (CMA.tabs.env) { var penv = cmaDiv("cml"); penv.style.display = "none"; ov.appendChild(penv); CMA.penv = penv; }
   var zone = cmaDiv(""); wann.appendChild(zone);
   zone.appendChild(cmaDiv("cmv", "Chargement…"));
