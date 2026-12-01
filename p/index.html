@@ -1650,6 +1650,7 @@ function cmaAdminOuvre() {
   document.body.appendChild(ov); CMA_ADM.ov = ov; document.documentElement.style.overflow = "hidden";
 }
 function cmaAdminBouton() {
+  if (!estAdmin()) return null;
   var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", "Administration des communications");
   if (cmaAdminDispo()) { b.className = "cmb"; b.textContent = "Administration des communications"; }
   else { b.textContent = "Accès administrateur"; b.setAttribute("data-adm-discret", "1"); b.style.cssText = "display:block;margin:14px auto 4px;background:none;border:0;color:#6b6a60;font-size:15px;text-decoration:underline;padding:10px 14px;cursor:pointer"; }
@@ -1681,7 +1682,7 @@ function qsAdminOuvre() {
   document.body.appendChild(ov); CMA_ADM.ov = ov; document.documentElement.style.overflow = "hidden";
 }
 function qsAdminBouton() {
-  if (!cmaAdminDispo()) return null;
+  if (!estAdmin() || !cmaAdminDispo()) return null;
   var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", "Questions IRIS (administration)");
   b.className = "cmb"; b.textContent = "Questions des agents (administration)";
   b.onclick = qsAdminOuvre; return b;
