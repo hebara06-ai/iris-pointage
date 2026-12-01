@@ -132,7 +132,7 @@ function estAdmin(){return !!REEL&&String(REEL.nom).trim().toUpperCase()==="HEBA
 var AUTOSCAN=/[?&]scan=1/.test(location.search)&&!/[?&]t=/.test(location.search);function espace(r){if(!r.__demo)REEL=r;if(!estAdmin())DEMOP=false;espaceRendu(r.__demo?r:(DEMOP?demoData():r));if(AUTOSCAN&&!DEMOP&&!r.__demo){AUTOSCAN=false;setTimeout(function(){try{psOuvrir(r)}catch(e){}},300)}}
 function demoPresume(){return{d:frD(new Date()),h:"06:00 – 09:00",dur:180,site:"Site fictif",ctrl:"09:02"}}
 function bandeauPresume(r){var P=r.presume||(DEMOP?demoPresume():null);if(!P)return;var b=el("div","pre");b.setAttribute("role","status");b.appendChild(el("b","","Présence non confirmée — absence présumée"));b.appendChild(el("p","","Service du "+dLong(P.d)+" · Horaire prévu : "+(P.h||"Non renseigné")+" · Durée prévue : "+dureeTxt(P.dur)));b.appendChild(el("p","","Arrivée : non enregistrée · Départ : non enregistré · Contrôle à "+hhmm(P.ctrl)));b.appendChild(el("div","prn","Statut provisoire : ce n’est pas une décision. Un responsable doit le confirmer. Si vous étiez présent, prévenez-le."));c.appendChild(b)}
-function espaceRendu(r){vide();c.className="c l";if(DEMOP)c.appendChild(el("div","dban","Mode démonstration · données fictives · rien n’est enregistré"));c.appendChild(el("div","t","Mon espace"));c.appendChild(el("div","nom",r.prenom+" "+r.nom));var ids=el("div","ids");[["N° de badge",fmtBadge(r.badge)||"—"],["N° d’accès",fmtCarte(r.carte)||"—"]].forEach(function(x){var d=el("div","");d.appendChild(el("span","",x[0]));d.appendChild(el("b","",x[1]));ids.appendChild(d)});c.appendChild(ids);bandeauPresume(r);bandeauNouveautes(r);blocPush(r);if(TK){var pb=el("button","","Pointer");pb.onclick=function(){envoyer("","")};c.appendChild(pb)}var nv=el("div","seg gnav");nv.setAttribute("role","tablist");[["c","Mes Congés"],["r","Mes Retards"],["a","Mes Absences"],["g","Gestion Administrative"]].forEach(function(o){var b=el("button",o[0]===VUE?"on":"",o[1]);b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",o[0]===VUE?"true":"false");b.onclick=function(){VUE=o[0];espace(r)};nv.appendChild(b)});var pg=el("button","ptg");pg.type="button";pg.innerHTML=psIcone()+"<span>Pointage</span>";pg.onclick=function(){psOuvrir(r)};nv.appendChild(pg);var cmb=cmaBouton();if(cmb)nv.appendChild(cmb);var cab=cmaAdminBouton();if(cab)nv.appendChild(cab);var rb=rcBouton();if(rb)nv.appendChild(rb);c.appendChild(nv);c.appendChild(qsBouton(r));if(estAdmin()){var db=el("button","dbtn"+(DEMOP?" on":""),DEMOP?"Quitter la démonstration":"Mode démonstration");db.type="button";db.onclick=function(){DEMOP=!DEMOP;espace(REEL||r)};c.appendChild(db)};if(VUE==="c")corpsConges(r);else if(VUE==="r")corpsRetards(r);else if(VUE==="g"){corpsGA(r);blocBulletins(r)}else corpsAbs(r)}/* IRIS — onglet agent « Gestion administrative » (ajout isolé).
+function espaceRendu(r){vide();c.className="c l";if(DEMOP)c.appendChild(el("div","dban","Mode démonstration · données fictives · rien n’est enregistré"));c.appendChild(el("div","t","Mon espace"));c.appendChild(el("div","nom",r.prenom+" "+r.nom));var ids=el("div","ids");[["N° de badge",fmtBadge(r.badge)||"—"],["N° d’accès",fmtCarte(r.carte)||"—"]].forEach(function(x){var d=el("div","");d.appendChild(el("span","",x[0]));d.appendChild(el("b","",x[1]));ids.appendChild(d)});c.appendChild(ids);bandeauPresume(r);bandeauNouveautes(r);blocPush(r);if(TK){var pb=el("button","","Pointer");pb.onclick=function(){envoyer("","")};c.appendChild(pb)}var nv=el("div","seg gnav");nv.setAttribute("role","tablist");[["c","Mes Congés"],["r","Mes Retards"],["a","Mes Absences"],["g","Gestion Administrative"]].forEach(function(o){var b=el("button",o[0]===VUE?"on":"",o[1]);b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",o[0]===VUE?"true":"false");b.onclick=function(){VUE=o[0];espace(r)};nv.appendChild(b)});var pg=el("button","ptg");pg.type="button";pg.innerHTML=psIcone()+"<span>Pointage</span>";pg.onclick=function(){psOuvrir(r)};nv.appendChild(pg);var cmb=cmaBouton();if(cmb)nv.appendChild(cmb);var cab=cmaAdminBouton();if(cab)nv.appendChild(cab);var qab=qsAdminBouton();if(qab)nv.appendChild(qab);var rb=rcBouton();if(rb)nv.appendChild(rb);c.appendChild(nv);c.appendChild(qsBouton(r));if(estAdmin()){var db=el("button","dbtn"+(DEMOP?" on":""),DEMOP?"Quitter la démonstration":"Mode démonstration");db.type="button";db.onclick=function(){DEMOP=!DEMOP;espace(REEL||r)};c.appendChild(db)};if(VUE==="c")corpsConges(r);else if(VUE==="r")corpsRetards(r);else if(VUE==="g"){corpsGA(r);blocBulletins(r)}else corpsAbs(r)}/* IRIS — onglet agent « Gestion administrative » (ajout isolé).
    Réutilise les composants de p/index.html : el, c, vide, run, runK, toastD, visionneuse, lirePJ, jetonPJ, DEV, REEL, espace.
    Intégration (après accord) : coller ce bloc avant « function niv », ajouter ["g","Gestion administrative"] au sélecteur d'onglets et « else if(VUE==="g")corpsGA(r) » dans espaceRendu. */
 var GAC = {
@@ -1655,6 +1655,38 @@ function cmaAdminBouton() {
   else { b.textContent = "Accès administrateur"; b.setAttribute("data-adm-discret", "1"); b.style.cssText = "display:block;margin:14px auto 4px;background:none;border:0;color:#6b6a60;font-size:15px;text-decoration:underline;padding:10px 14px;cursor:pointer"; }
   b.onclick = cmaAdminOuvre; return b;
 }
+/* IRIS — raccourci «Questions IRIS» dans Mon Espace, pour l'administrateur (ajout isolé).
+   Même principe que l'administration des communications : visible seulement sur un appareil ayant déjà été
+   connecté comme administrateur (pas de nombre affiché avant connexion, pour ne rien exposer sans le mot de passe). */
+function qsAdminOuvre() {
+  if (CMA_ADM.ov) return;
+  var ov = document.createElement("div"); ov.className = "cmov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Questions IRIS — administration");
+  var h = document.createElement("div"); h.className = "cmh"; var h2 = document.createElement("h2"); h2.textContent = "Questions IRIS — administrateur"; h.appendChild(h2);
+  var f = document.createElement("button"); f.type = "button"; f.textContent = "Fermer"; f.onclick = function () { cmaAdminFerme(); }; h.appendChild(f); ov.appendChild(h);
+  var URL_ADM = "../admin/?qs=1&solo=1", corps = document.createElement("div"); corps.style.cssText = "flex:1;position:relative;display:flex;min-height:0;background:#f4f1ea"; ov.appendChild(corps);
+  var fr = document.createElement("iframe"); fr.src = URL_ADM; fr.title = "Administration IRIS — Questions"; fr.style.cssText = "flex:1;width:100%;border:0;background:#f4f1ea"; corps.appendChild(fr);
+  var etat = document.createElement("div"); etat.className = "cmv"; etat.setAttribute("role", "status"); etat.setAttribute("data-adm-etat", "1"); etat.style.cssText = "position:absolute;left:0;top:0;right:0;bottom:0;background:#f4f1ea;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:20px;padding:20px;box-sizing:border-box"; etat.textContent = "Chargement de l’administration…"; corps.appendChild(etat);
+  var fini = false;
+  function lien(msg) {
+    if (fini) return; fini = true; clearTimeout(tm); etat.textContent = ""; var p = document.createElement("div"); p.textContent = msg; etat.appendChild(p);
+    var a = document.createElement("a"); a.href = "../admin/?qs=1"; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Ouvrir dans une page"; a.style.cssText = "display:inline-block;font-size:20px;font-weight:700;padding:16px 24px;border-radius:14px;background:#04112c;color:#fff;text-decoration:none"; etat.appendChild(a);
+  }
+  function pret() { if (fini) return; fini = true; clearTimeout(tm); etat.style.display = "none"; }
+  var tm = setTimeout(function () { lien("Le chargement est long ou a échoué."); }, 15000);
+  fr.onerror = function () { lien("L’administration n’a pas pu s’afficher ici."); };
+  fr.onload = function () {
+    var vide = false; try { var d = fr.contentDocument; vide = !d || !d.body || !d.body.children.length || /^about:blank/.test(String(fr.contentWindow.location.href)); } catch (e) { vide = true; }
+    if (vide) lien("L’administration n’a pas pu s’afficher ici."); else pret();
+  };
+  document.body.appendChild(ov); CMA_ADM.ov = ov; document.documentElement.style.overflow = "hidden";
+}
+function qsAdminBouton() {
+  if (!cmaAdminDispo()) return null;
+  var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", "Questions IRIS (administration)");
+  b.className = "cmb"; b.textContent = "Questions des agents (administration)";
+  b.onclick = qsAdminOuvre; return b;
+}
+
 
 /* IRIS — onglet « Envoyer » dans Communications de MON ESPACE (administrateur seulement).
    Permet d'envoyer une information (réunion, événement, consigne…) à tous les agents, à un groupe ou à des agents choisis un par un,

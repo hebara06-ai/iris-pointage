@@ -334,7 +334,7 @@ var IrisVoix = (function () {
   var btn = document.getElementById("btned"); if (!btn) return;
   var ov = document.createElement("div"); ov.id = "ed"; document.body.appendChild(ov);
   var toast = document.createElement("div"); toast.id = "edm"; document.body.appendChild(toast);
-  var onglet = (location.search.indexOf("cm=1") >= 0 ? "cm" : "pt"), DATA = null, jourSel = "", tt = null, NJ = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+  var onglet = (location.search.indexOf("qs=1") >= 0 ? "qs" : location.search.indexOf("cm=1") >= 0 ? "cm" : "pt"), DATA = null, jourSel = "", tt = null, NJ = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
   function h(t, a, k) { var e = document.createElement(t); if (a) for (var x in a) { if (x === "c") e.className = a[x]; else if (x === "t") e.textContent = a[x]; else e.setAttribute(x, a[x]); } (k || []).forEach(function (c) { if (c) e.appendChild(c); }); return e; }
   function tl(t) { var l = String(t || "").toLowerCase(), n = l.indexOf("non") >= 0; return l.indexOf("retard") === 0 ? (n ? "Retard non excusé" : "Retard excusé") : (n ? "Absence non justifiée" : "Absence justifiée"); }
 
