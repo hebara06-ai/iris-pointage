@@ -3034,8 +3034,9 @@ var IrisVoix = (function () {
     if (!CM.fil) { c.appendChild(h("p", { c: "ed-vide", t: "Chargement…" })); return; }
     var F = CM.fil; c.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: "Conversation avec " + F.nom + " " + F.prenom }), h("p", { c: "ed-note", t: "Un message passe en « lu » quand vous le touchez ou appuyez sur « Marquer comme lu »." })]));
     if (!F.messages.length) c.appendChild(h("p", { c: "ed-vide", t: "Pas encore de message." }));
+    var aLire = [];
     F.messages.forEach(function (m) {
-      var mien = m.sens === "admin", t = h("p", {}); t.style.cssText = "white-space:pre-wrap;font-size:18px"; t.textContent = m.texte || "";
+      var mien = m.sens === "admin", t = h("p", {}); t.style.cssText = "white-space:pre-wrap;font-size:24px;line-height:1.3;font-weight:600;overflow-wrap:anywhere"; t.textContent = m.texte || "";
       var nonLu = !mien && !m.lu, nouveau = nonLu ? cmTag("Nouveau") : null;
       var k = [h("div", { c: "ed-row" }, [cmTag(mien ? "Vous" : F.prenom + " " + F.nom), m.commTitre ? cmTag("À propos de : " + m.commTitre) : null, nouveau]), t, h("p", { c: "ed-note", t: cmDate(m.date) + (mien ? (m.lu ? " · lu par l’agent" : " · pas encore lu") : "") })];
       if (m.texteOriginal && m.texteOriginal !== m.texte) { var o = h("p", { c: "ed-note" }); o.style.whiteSpace = "pre-wrap"; o.textContent = "Texte d’origine : " + m.texteOriginal; k.push(o); }
@@ -3051,12 +3052,14 @@ var IrisVoix = (function () {
       acts.push(cmSure("Supprimer", true, function (b) { cmAction(b, "cmAdminSupprimerMessage", [m.id], function (r) { if (r.ok) { msg("Message supprimé."); CM.nonLus = Number(r.nonLus) || 0; cmMajPastilleOnglet(); cmOuvrirFil(CM.cle); } else msg(r.msg || "Suppression impossible.", true); }); }));
       var bl = null;
       if (nonLu) { bl = cmBtn("Marquer comme lu", function () { cmMarquerLu(m, carte, [nouveau, bl]); }); acts.push(bl); }
-      if (acts.length) { var la = cmLigne(acts); la.style.flexWrap = "nowrap"; la.style.gap = "6px"; Array.prototype.forEach.call(la.children, function (e) { e.style.cssText += ";flex:1 1 auto;min-height:44px;font-size:14px;padding:6px 8px;white-space:nowrap;min-width:0"; }); k.push(la); }
+      if (acts.length) { var la = cmLigne(acts); la.style.flexWrap = "nowrap"; la.style.gap = "8px"; la.style.width = "100%"; Array.prototype.forEach.call(la.children, function (e) { e.style.cssText += ";flex:1 1 0;min-width:0;min-height:52px;font-size:15px;line-height:1.15;padding:6px 4px;white-space:normal;text-align:center;box-sizing:border-box;justify-content:center"; }); k.push(la); }
       k.forEach(function (e) { if (e) carte.appendChild(e); });
-      carte.style.cssText = "margin-" + (mien ? "left" : "right") + ":8%;" + (mien ? "background:#eef2fb" : "") + (nonLu ? ";border-left:6px solid #8b1d1d" : "");
+      carte.style.cssText = "box-sizing:border-box;width:100%;overflow:hidden;" + (mien ? "background:#eef2fb" : "") + (nonLu ? ";border-left:6px solid #8b1d1d" : "");
       if (nonLu) carte.addEventListener("click", function () { cmMarquerLu(m, carte, [nouveau, bl]); });
       c.appendChild(carte);
+      if (nonLu) aLire.push([m, carte, [nouveau, bl]]);
     });
+    aLire.forEach(function (x, i) { setTimeout(function () { if (CM.vue === "fil" && CM.fil === F) cmMarquerLu(x[0], x[1], x[2]); }, 1200 + i * 400); });
     // Réponse : outils IA, pièces jointes, aperçu avant envoi
     var R = CM.rep, ta = h("textarea", { rows: "4", placeholder: "Votre réponse", maxlength: "2000", "data-iv-no": "1" }); ta.value = R.texte; ta.oninput = function () { R.texte = ta.value; };
     var E = { get orig() { return R.orig; }, set orig(v) { R.orig = v; } };
