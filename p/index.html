@@ -1848,7 +1848,8 @@ function pvMessage(r) {
   var dep = r.type === "Départ" || /^départ/i.test(String(r.libelle || ""));
   if (/déjà/i.test(String(r.libelle || ""))) return tete + (dep ? "Votre départ" : "Votre arrivée") + " est déjà enregistré" + (dep ? "" : "e") + ". Merci.";
   if (dep) return tete + "Votre départ a bien été pris en compte. Merci et bonne route. " + { matin: "Bonne journée.", apres: "Bon après-midi.", soir: "Bonne soirée.", nuit: "Bonne nuit." }[m] + " IRIS vous remercie pour votre confiance.";
-  return tete + "Bienvenue ! Votre arrivée a bien été prise en compte. " + { matin: "Merci et bonne journée.", apres: "Merci et bon après-midi.", soir: "Merci et bonne soirée.", nuit: "Merci et bon courage pour cette nuit." }[m];
+  var rt = Number(r.retard) || 0, rtxt = rt > 0 ? "Vous êtes en retard de " + rt + (rt > 1 ? " minutes" : " minute") + (r.prevue ? " (arrivée prévue à " + String(r.prevue).replace(":", "h") + ")" : "") + ". " : "";
+  return tete + "Bienvenue ! Votre arrivée a bien été prise en compte. " + rtxt + { matin: "Merci et bonne journée.", apres: "Merci et bon après-midi.", soir: "Merci et bonne soirée.", nuit: "Merci et bon courage pour cette nuit." }[m];
 }
 // iPhone/iPad : la voix automatique n'est autorisée qu'après un premier geste de l'utilisateur. Dès le premier toucher de la page (bouton « Pointage », « Pointer »…), on déverrouille la synthèse vocale en silence.
 var PV = { ok: false };
