@@ -394,7 +394,18 @@ var IrisVoix = (function () {
   function hm(t) { var m = /([0-9]{1,2})\s*[hH:]\s*([0-9]{1,2})?/.exec(t || ""); return m ? ("0" + m[1]).slice(-2) + ":" + ("0" + (m[2] || 0)).slice(-2) : ""; }
   function msg(t, ko) { toast.textContent = t; toast.className = ko ? "ko" : ""; toast.style.display = "block"; clearTimeout(tt); tt = setTimeout(function () { toast.style.display = "none"; }, ko ? 6500 : 2800); }
   function appel(nom, arg, ok) { if (window.__paie && nom !== "adminExport") return; google.script.run.withSuccessHandler(ok).withFailureHandler(function () { msg("Connexion impossible, réessayez.", true); })[nom](CLE, arg); }
-  function charger() { appel("adminLire", jourSel ? fr(jourSel) : "", function (r) { if (!r) { msg("Accès refusé.", true); return; } DATA = r; DIRTY = false; REPORT = false; dessiner(); }); }
+  function charger() { appel("adminLire", jourSel ? fr(jourSel) : "", function (r) { if (!r) { msg("Accès refusé.", true); return; } DATA = r; DIRTY = false; REPORT = false; dessiner(); if (jourSel) majCgJour(jourSel); }); }
+  // Agents en congé ou en absence autorisée un jour donné (même source que « Couverture du jour ») : ils ne sont pas à régulariser
+  var CGJ = {};
+  function majCgJour(jour) {
+    appel("adminPlanning", { debut: fr(jour) }, function (r) {
+      var m = {};
+      try { if (r && r.ok && r.agents) { var idx = (new Date(jour + "T12:00:00").getDay() + 6) % 7; r.agents.forEach(function (a) { var j = a.jours && a.jours[idx]; if (j && (j.etat === "conge" || j.etat === "absence")) m[a.nom + "|" + a.prenom] = j.libelle || "Congé"; }); } } catch (e) { }
+      if (!(r && r.ok && r.agents)) m.__echec = 1;
+      var avant = JSON.stringify(CGJ[jour] || null), apres = JSON.stringify(m); CGJ[jour] = m;
+      if (avant !== apres && DATA && jourSel === jour) { if (enEdition()) REPORT = true; else dessiner(); }
+    });
+  }
   // Synchronisation rapide : repère de changement interrogé toutes les ~1,5 s (onglet visible) ; données rechargées seulement si le repère change
   var STAMPA = null, SYNCA = null, DIRTY = false, REPORT = false;
   function enEdition() { var x = document.activeElement; return ov.className === "on" && (DIRTY || (x && ov.contains(x) && /INPUT|TEXTAREA|SELECT/.test(x.tagName))); }
@@ -477,7 +488,7 @@ var IrisVoix = (function () {
   function nbRegul() {
     try {
       if (!DATA) return 0;
-      var n = (DATA.pointages || []).filter(function (p) { return !p.depart; }).length;
+      var n = (DATA.pointages || []).filter(function (p) { if (p.depart) return false; var e = etatPt(p); return !(e && e.cle === "encours"); }).length;
       if (jourSel) {
         var nj = NJ[(new Date(jourSel + "T12:00:00").getDay() + 6) % 7].toLowerCase(), pris = {}, auj = jourSel === iso();
         (DATA.pointages || []).forEach(function (p) { pris[p.nom + "|" + p.prenom] = 1; });
@@ -485,6 +496,7 @@ var IrisVoix = (function () {
           var prevu = x.jours ? String(x.jours).toLowerCase().indexOf(nj) >= 0 : ["lun", "mar", "mer", "jeu", "ven"].indexOf(nj) >= 0;
           if (!prevu || pris[x.nom + "|" + x.prenom]) return;
           var deb = minutesDe(hm(x.debut)); if (auj && deb !== null && maintenantMin() < deb) return;
+          if ((CGJ[jourSel] || {})[x.nom + "|" + x.prenom]) return;
           n++;
         });
       }
@@ -492,7 +504,7 @@ var IrisVoix = (function () {
     } catch (e) { return 0; }
   }
   function carteRegul(c) {
-    var aRegul = visibles().filter(function (p) { return !p.depart; }), manques = [];
+    var aTous = visibles().filter(function (p) { return !p.depart; }), aRegul = aTous.filter(function (p) { var e = etatPt(p); return !(e && e.cle === "encours"); }), nEnCours = aTous.length - aRegul.length, manques = [], conges = [];
     if (jourSel && !agFiltre) {
       var nj = NJ[(new Date(jourSel + "T12:00:00").getDay() + 6) % 7].toLowerCase(), pris = {}, auj = jourSel === iso();
       (DATA.pointages || []).forEach(function (p) { pris[p.nom + "|" + p.prenom] = 1; });
@@ -500,13 +512,16 @@ var IrisVoix = (function () {
         var prevu = x.jours ? String(x.jours).toLowerCase().indexOf(nj) >= 0 : ["lun", "mar", "mer", "jeu", "ven"].indexOf(nj) >= 0;
         if (!prevu || pris[x.nom + "|" + x.prenom]) return;
         var deb = minutesDe(hm(x.debut)); if (auj && deb !== null && maintenantMin() < deb) return;
+        var cgx = (CGJ[jourSel] || {})[x.nom + "|" + x.prenom]; if (cgx) { conges.push(x.nom + " " + x.prenom + " — " + cgx); return; }
         manques.push(x);
       });
     }
     var carte = h("div", { c: "ed-card" }, [h("h3", { t: "À régulariser (" + (aRegul.length + manques.length) + ")" }),
       h("p", { c: "ed-vide", t: "Un agent a oublié de pointer son arrivée ou son départ : saisissez l’heure réelle puis « Valider »." })]);
     if (!aRegul.length && !manques.length) carte.appendChild(h("p", { c: "ed-vide", t: "Rien à régulariser pour cette sélection." }));
-    aRegul.forEach(function (p) { carte.appendChild(ligneRegul(p)); });
+    if (!CGJ[jourSel] || CGJ[jourSel].__echec) carte.appendChild(h("p", { c: "ed-vide", t: CGJ[jourSel] ? "Congés non vérifiés (connexion) : un agent en congé peut encore apparaître ci-dessous." : "Vérification des congés en cours…" }));
+    if (nEnCours) carte.appendChild(h("p", { c: "ed-vide", t: nEnCours + " agent(s) encore en service aujourd’hui (départ pas encore attendu) : non compté(s) dans le chiffre." }));
+    aTous.forEach(function (p) { carte.appendChild(ligneRegul(p)); });
     manques.forEach(function (x) {
       var ia = h("input", { type: "time", step: "1" }), id = h("input", { type: "time", step: "1" }), ad = h("button", { c: "ed-b ed-p", t: "Ajouter", type: "button" });
       ia.value = hm(x.debut); id.value = hm(x.fin);
@@ -514,6 +529,10 @@ var IrisVoix = (function () {
       var tg = h("span", { c: "ed-tag", t: "Aucun pointage ce jour" }); tg.style.cssText = "background:#fde4e4;color:#c62828";
       carte.appendChild(h("div", { c: "ed-l" }, [h("b", { t: x.nom + " " + x.prenom }), tg, lab("Arrivée", ia), lab("Départ", id), h("div", { c: "ed-row" }, [ad])]));
     });
+    if (conges.length) {
+      var hc = h("h4", { t: "En congé ou absence autorisée (" + conges.length + ") : rien à régulariser" }); hc.style.cssText = "margin:14px 0 4px;font-size:15px"; carte.appendChild(hc);
+      conges.forEach(function (x) { carte.appendChild(h("div", { c: "sg-m", t: "• " + x })); });
+    }
     c.appendChild(carte);
   }
   window.IRISCORRIGER = function (nom, prenom) {
@@ -570,7 +589,7 @@ var IrisVoix = (function () {
   function agenceFinale(age, site) { var a = String(age || "").trim() || "Samsic, Champéret 3", x = String(site || "").trim(); retenirSite(x); return (x ? a + " — " + x : a).slice(0, 80); }
   function motifFinal(mo, pr) { var m = String(mo || "").trim(), x = String(pr || "").trim(); return x ? (m ? m + " — " + x : x) : m; }
   function blocAjoutDem() {
-    var zone = h("div", { c: "ed-det", style: "display:none" }), bt = h("button", { c: "ed-b ed-p", t: "＋ Ajouter une demande", type: "button" });
+    var zone = h("div", { c: "ed-det", style: "display:none" }), bt = h("button", { c: "ed-b ed-p", t: "＋ Ajouter une demande", type: "button" }); bt.setAttribute("data-ajout", "dem"); zone.setAttribute("data-ajout-zone", "dem");
     bt.onclick = function () { if (zone.style.display === "") { zone.style.display = "none"; return; } zone.style.display = ""; formAjout(); };
     function formAjout() {
       zone.textContent = "";
@@ -850,6 +869,13 @@ var IrisVoix = (function () {
       });
     };
     ann.onclick = function () { mo.value = avant; ann.style.display = "none"; };
+    var multi = h("button", { c: "ed-b", t: "Absence sur plusieurs jours →", type: "button" });
+    multi.onclick = function () {
+      var z = ov.querySelector('[data-ajout-zone="dem"]'), b = ov.querySelector('[data-ajout="dem"]'); if (!z || !b) return;
+      if (z.style.display !== "") b.click();
+      try { var s2 = z.querySelector("select"); if (s2) s2.selectedIndex = sel.selectedIndex; var d = z.querySelector('input[type="date"]'), m2 = z.querySelector("textarea"); if (d && da.value) d.value = da.value; if (m2 && mo.value) m2.value = mo.value; } catch (e) { }
+      setTimeout(function () { b.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60);
+    };
     var ad = h("button", { c: "ed-b ed-p", t: "Enregistrer", type: "button" });
     ad.onclick = function () {
       var a = DATA.agents[sel.selectedIndex]; if (!a) return;
@@ -860,7 +886,7 @@ var IrisVoix = (function () {
       rd.onerror = function () { msg("Lecture du fichier impossible.", true); };
       rd.readAsDataURL(f);
     };
-    c.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: "Justifier une absence ou excuser un retard" }), h("div", { c: "ed-row" }, [lab("Agent", sel), lab("Jour", da), lab("Type", ty), lab("Justificatif", h("div", {}, [pj, fi]))]), h("div", { style: "margin-top:16px" }, [lab("Motif", mo)]), h("div", { c: "ed-row", style: "margin-top:14px" }, [cor, ref, ann, mic, ad])]));
+    c.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: "Justifier une absence ou excuser un retard" }), h("div", { c: "ed-row" }, [lab("Agent", sel), lab("Jour", da), lab("Type", ty), lab("Justificatif", h("div", {}, [pj, fi]))]), h("div", { style: "margin-top:16px" }, [lab("Motif", mo)]), h("div", { c: "ed-row", style: "margin-top:14px" }, [cor, ref, ann, mic, ad]), h("div", { c: "ed-row", style: "margin-top:10px" }, [h("span", { c: "ed-vide", t: "Absent plusieurs jours (maladie, congé…) ? Saisissez du … au … :" }), multi])]));
     var dem = ((DATA && DATA.conges) || []).filter(function (x) { return x.type === "Absence exceptionnelle"; });
     var cdm = h("div", { c: "ed-card" }, [h("h3", { t: "Demandes d’absence des agents" })]);
     cdm.appendChild(blocAjoutDem()); if (!dem.length) cdm.appendChild(h("p", { c: "ed-vide", t: "Aucune demande d’absence." }));
