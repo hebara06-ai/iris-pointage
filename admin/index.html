@@ -49,6 +49,15 @@
 #ed .ed-card>h3[data-ico]::before{content:attr(data-ico);margin-right:10px}
 #ed .ed-card .ed-row{justify-content:center;align-items:flex-end;gap:12px}
 #ed .ed-card>.ed-vide,#ed .ed-card>.ed-note,#ed .ir-etape,#ed details.ir-i summary{text-align:center}
+#ed .ed-card>.ed-tag{display:table;margin:0 auto 20px;padding:7px 18px;font-size:13.5px}
+#ed .ed-card>.ed-tag+.ed-row{margin:0 0 20px}
+#ed .ed-card>.ed-row+.ed-vide,#ed .ed-card>.ed-row+.ed-note{margin-top:18px}
+#ed .ed-card .ed-row+.ed-row{margin-top:14px}
+#ed input[type=file]{max-width:100%;box-sizing:border-box;padding:12px 14px;border:1.5px dashed #c9a24d;border-radius:16px;background:#fdfbf4;color:#6b6250;cursor:pointer}
+#ed input[type=file]::file-selector-button{font:inherit;font-size:14px;font-weight:700;margin-right:14px;padding:9px 18px;border:0;border-radius:999px;background:#0b1a2e;color:#f3ead2;cursor:pointer}
+#ed .ir-bul{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:18px}
+#ed .ir-bul>p{grid-column:1/-1;text-align:center;margin:0 0 6px}
+#ed .ir-bul>.sg-m{border:1px solid #ece6d6;border-radius:12px;padding:10px 12px;text-align:center;font-size:13.5px}
 #ed .ir-choix{justify-content:center}
 #ed .ed-card .ed-la>.ed-row{grid-column:1/-1;margin-top:6px}
 #ed .ir-etape{margin:22px 0 10px;font-size:15.5px}
@@ -449,8 +458,23 @@ var IrisVoix = (function () {
   function en(f) { var m = /^([0-9]{2})\/([0-9]{2})\/([0-9]{4})$/.exec(f || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : ""; }
   function hm(t) { var m = /([0-9]{1,2})\s*[hH:]\s*([0-9]{1,2})?/.exec(t || ""); return m ? ("0" + m[1]).slice(-2) + ":" + ("0" + (m[2] || 0)).slice(-2) : ""; }
   function msg(t, ko) { toast.textContent = t; toast.className = ko ? "ko" : ""; toast.style.display = "block"; clearTimeout(tt); tt = setTimeout(function () { toast.style.display = "none"; }, ko ? 6500 : 2800); }
-  function appel(nom, arg, ok) { if (window.__paie && nom !== "adminExport") return; google.script.run.withSuccessHandler(ok).withFailureHandler(function () { msg("Connexion impossible, réessayez.", true); })[nom](CLE, arg); }
-  function charger() { appel("adminLire", jourSel ? fr(jourSel) : "", function (r) { if (!r) { msg("Accès refusé.", true); return; } DATA = r; DIRTY = false; REPORT = false; dessiner(); if (jourSel) majCgJour(jourSel); }); }
+  // Lectures gardées en mémoire (le temps de la page) : le dernier contenu s’affiche tout de suite, puis il est rafraîchi seulement s’il a changé
+  var MEM = {}, LECT = { adminPlanning: 1, adminBlocages: 1, adminRecuperations: 1, adminCodesLire: 1, adminAbsenteisme: 1, adminRetardsStats: 1, adminBulletins: 1 };
+  function appel(nom, arg, ok) {
+    if (window.__paie && nom !== "adminExport") return;
+    var cle = LECT[nom] && (nom !== "adminRecuperations" || arg.action === "liste") ? nom + JSON.stringify(arg) : null, vu = null;
+    if (cle && MEM[cle]) { vu = MEM[cle]; try { ok(JSON.parse(vu)); } catch (e) { vu = null; } }
+    google.script.run.withSuccessHandler(function (r) {
+      if (cle && r && r.ok) { var n = JSON.stringify(r); MEM[cle] = n; if (n === vu) return; }
+      ok(r);
+    }).withFailureHandler(function () { msg("Connexion impossible, réessayez.", true); })[nom](CLE, arg);
+  }
+  var PRE = false;
+  function prechargement() {
+    if (PRE) return; PRE = true; var rien = function () { };
+    [["adminPlanning", { debut: "" }], ["adminPlanning", { debut: fr(iso()) }], ["adminBlocages", {}], ["adminRecuperations", { action: "liste" }], ["adminCodesLire", {}], ["adminAbsenteisme", { mois: 6 }], ["adminRetardsStats", { mois: 6 }]].forEach(function (x, i) { setTimeout(function () { appel(x[0], x[1], rien); }, 300 + 250 * i); });
+  }
+  function charger() { appel("adminLire", jourSel ? fr(jourSel) : "", function (r) { if (!r) { msg("Accès refusé.", true); return; } DATA = r; DIRTY = false; REPORT = false; dessiner(); if (jourSel) majCgJour(jourSel); prechargement(); }); }
   // Agents en congé ou en absence autorisée un jour donné (même source que « Couverture du jour ») : ils ne sont pas à régulariser
   var CGJ = {};
   function majCgJour(jour) {
@@ -2297,7 +2321,7 @@ var IrisVoix = (function () {
   }
   // Bulletins de paie : dépôt d'un PDF par agent et par mois (rangé dans un dossier Drive privé) et suivi de qui en a un
   function carteBulletins() {
-    var carte = h("div", { c: "ed-card" }, [h("h3", { t: "Bulletins de paie" })]), sel = agentSelect(), mois = h("input", { type: "month" }), fic = h("input", { type: "file", accept: "application/pdf,.pdf" }), suivi = h("div", {});
+    var carte = h("div", { c: "ed-card" }, [h("h3", { t: "Bulletins de paie" })]), sel = agentSelect(), mois = h("input", { type: "month" }), fic = h("input", { type: "file", accept: "application/pdf,.pdf" }), suivi = h("div", { c: "ir-bul" });
     var d0 = new Date(); d0.setMonth(d0.getMonth() - 1); mois.value = d0.getFullYear() + "-" + ("0" + (d0.getMonth() + 1)).slice(-2);
     carte.appendChild(h("p", { c: "ed-vide", t: "Déposez le bulletin PDF d’un agent pour un mois : seul cet agent le verra, dans son espace (onglet Gestion administrative). Le fichier est rangé dans un dossier Drive privé. Pour remplacer un bulletin déposé par erreur, supprimez-le d’abord (le PDF reste 30 jours dans la corbeille Drive), puis déposez le bon. 5 Mo au plus, PDF uniquement." }));
     carte.appendChild(h("div", { c: "ed-row" }, [lab("Agent", sel), lab("Mois du bulletin", mois)])); carte.appendChild(h("div", { c: "ed-row" }, [lab("Fichier PDF", fic)]));
@@ -2329,7 +2353,11 @@ var IrisVoix = (function () {
     return carte;
   }
   function paneGa(c) {
-    c.appendChild(carteBulletins());
+    paneGaTableau(c);
+    var der = c.lastElementChild, avantDest = GA.st && GA.ls && der && /Destinataires officiels/.test(der.textContent);
+    c.insertBefore(carteBulletins(), avantDest ? der : null);
+  }
+  function paneGaTableau(c) {
     if (GA.err && !GA.chargement) { var re = h("button", { c: "ed-b", t: "Réessayer", type: "button" }); re.onclick = function () { GA.err = null; GA.st = GA.ls = null; dessiner(); }; c.appendChild(h("div", { c: "ed-card" }, [h("p", { c: "ed-vide", t: GA.err }), re])); return; }
     if (GA.st === null && GA.ls === null && !GA.chargement) { c.appendChild(h("p", { c: "ed-vide", t: "Chargement…" })); gaCharge(true); return; }
     if (!GA.st || !GA.ls) { c.appendChild(h("p", { c: "ed-vide", t: "Chargement…" })); return; }
@@ -3433,14 +3461,14 @@ var IrisVoix = (function () {
     return zone;
   }
   function dessiner() {
-    var y = ov.scrollTop; ov.textContent = "";
+    var y = ov.scrollTop, ancien = ov.querySelector(".ed-cale"), hAvant = ancien && ancien.dataset.o === onglet ? Math.ceil(ancien.getBoundingClientRect().height) : 0; ov.textContent = "";
     var np = ((DATA && DATA.conges) || []).filter(function (x) { return x.statut === "En attente"; }).length;
     var nsg = SG ? SG.signalements.filter(function (x) { return ["Correction acceptée", "Correction refusée", "Clôturée"].indexOf(x.statut) < 0; }).length : 0;
     var seg = h("div", { c: "ed-seg" }, [["pt", "Pointages", nbRegul()], ["ab", "Absences", 0], ["rt", "Retards", retardsAttente()], ["cg", "Congés", np], ["sg", "Signalements", nsg], ["qs", "Questions IRIS" + qsBadge(), Number(QS.aTraiter) || 0], ["cm", "Communications" + cmBadge(), (typeof CM !== "undefined" && CM && Number(CM.nonLus)) || 0], ["ag", "Agents", 0], ["ga", "Gestion administrative", gaNonLus()], ["pa", "Paramètres", 0]].map(function (o) { var b = h("button", { t: o[1], type: "button" }); if (o[2] > 0) b.appendChild(pastilleOnglet(o[2])); if (o[0] === onglet) b.className = "on"; b.onclick = function () { onglet = o[0]; dessiner(); }; return b; }));
     var x = h("button", { c: "ed-x", t: "Fermer", type: "button" }); x.onclick = fermer;
     ov.appendChild(h("div", { c: "ed-top" }, [h("h2", { t: "Corrections" }), seg, x]));
     ov.appendChild(rechercheGlobale());
-    var corps = h("div", { c: "ed-body" }); ov.appendChild(corps);
+    var corps = h("div", { c: "ed-body" }), cale = h("div", { c: "ed-cale", "data-o": onglet }, [corps]); if (hAvant) { cale.style.minHeight = hAvant + "px"; setTimeout(function () { cale.style.minHeight = ""; }, 6000); } ov.appendChild(cale);
     if (!DATA) corps.appendChild(h("p", { c: "ed-vide", t: "Chargement…" })); else (onglet === "pt" ? panePt : onglet === "ab" ? paneAb : onglet === "rt" ? paneRt : onglet === "cg" ? paneCg : onglet === "sg" ? paneSg : onglet === "pa" ? paneParam : onglet === "ga" ? paneGa : onglet === "qs" ? paneQs : onglet === "cm" ? paneCm : paneAg)(corps);
     if (DATA) try { chiffresCles(corps, nsg); } catch (e) { }
     ov.scrollTop = y;
