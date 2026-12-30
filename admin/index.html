@@ -542,6 +542,8 @@ var IrisVoix = (function () {
   };
   function panePt(c) {
     c.appendChild(carteBriefing());
+    var dab = h("button", { c: "ed-b ed-p", t: "＋ Déclarer une absence pour un agent", type: "button" }); dab.onclick = ouvrirAbsence;
+    c.appendChild(h("div", { c: "ed-card", style: "text-align:center" }, [dab, h("p", { c: "ed-vide", t: "Un agent vous appelle : choisissez son nom, les dates et le motif." })]));
     var cat = carteATraiter(); if (cat) c.appendChild(cat);
     c.appendChild(carteAlertesLegales());
     c.appendChild(carteCouverture());
@@ -588,6 +590,25 @@ var IrisVoix = (function () {
   function champPrecisionCg() { var t = h("textarea", { rows: "3", maxlength: "150", placeholder: "Écrivez ici si vous le souhaitez", spellcheck: "true", lang: "fr" }); t.style.width = "100%"; return t; }
   function agenceFinale(age, site) { var a = String(age || "").trim() || "Samsic, Champéret 3", x = String(site || "").trim(); retenirSite(x); return (x ? a + " — " + x : a).slice(0, 80); }
   function motifFinal(mo, pr) { var m = String(mo || "").trim(), x = String(pr || "").trim(); return x ? (m ? m + " — " + x : x) : m; }
+  var MOTIFS_ABS = ["Maladie ou problème de santé", "Rendez-vous médical", "Visite médicale", "Enfant malade ou problème de garde", "Urgence familiale", "Décès d’un proche", "Événement familial", "Problème de transport", "Grève des transports", "Panne ou problème de véhicule", "Démarches administratives", "Urgence personnelle", "Problème à domicile", "Convocation officielle", "Accident ou blessure", "Accident de trajet", "Accident du travail", "Hospitalisation", "Autre motif (à préciser)"];
+  function listeMotifs(mo) {
+    var s = h("select"); [""].concat(MOTIFS_ABS).forEach(function (m) { s.appendChild(h("option", { value: m, t: m || "— Choisir dans la liste —" })); });
+    s.onchange = function () { if (!s.value) return; if (s.value.indexOf("Autre motif") === 0) { mo.value = ""; mo.focus(); } else mo.value = s.value; DIRTY = true; };
+    return lab("Motif dans la liste", s);
+  }
+  function joursRapides(d1) {
+    var z = h("div", { c: "ed-row" });
+    [["Aujourd’hui", 0], ["Demain", 1]].forEach(function (x) {
+      var b = h("button", { c: "ed-b", t: x[0], type: "button" });
+      b.onclick = function () { var d = new Date(iso() + "T12:00:00"); d.setDate(d.getDate() + x[1]); d1.value = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); if (d1.onchange) d1.onchange(); };
+      z.appendChild(b);
+    });
+    return z;
+  }
+  function ouvrirAbsence() {
+    onglet = "ab"; dessiner();
+    setTimeout(function () { var z = ov.querySelector('[data-ajout-zone="dem"]'), b = ov.querySelector('[data-ajout="dem"]'); if (!z || !b) return; if (z.style.display !== "") b.click(); b.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
+  }
   function blocAjoutDem() {
     var zone = h("div", { c: "ed-det", style: "display:none" }), bt = h("button", { c: "ed-b ed-p", t: "＋ Ajouter une demande", type: "button" }); bt.setAttribute("data-ajout", "dem"); zone.setAttribute("data-ajout-zone", "dem");
     bt.onclick = function () { if (zone.style.display === "") { zone.style.display = "none"; return; } zone.style.display = ""; formAjout(); };
@@ -607,6 +628,8 @@ var IrisVoix = (function () {
       };
       zone.appendChild(h("div", { c: "ed-row" }, [lab("Agent", sel), lab("Type", ty), lab("Premier jour", d1), lab("Dernier jour (facultatif)", d2)]));
       zone.appendChild(h("div", { c: "ed-row", style: "margin-top:10px" }, [lab("Agence", age), lab("Site", site.el)]));
+      zone.appendChild(h("div", { style: "margin-top:10px" }, [joursRapides(d1)]));
+      zone.appendChild(h("div", { style: "margin-top:10px" }, [listeMotifs(mo)]));
       zone.appendChild(h("div", { style: "margin-top:10px" }, [lab("Motif", mo)]));
       zone.appendChild(h("div", { style: "margin-top:10px" }, [lab("Précision (facultatif)", pr)]));
       zone.appendChild(h("div", { c: "ed-row", style: "margin-top:12px" }, [ok, no]));
@@ -1087,7 +1110,7 @@ var IrisVoix = (function () {
       rd.onerror = function () { msg("Lecture du fichier impossible.", true); };
       rd.readAsDataURL(f);
     };
-    c.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: "Enregistrer un congé ou une absence autorisée" }), h("div", { c: "ed-row" }, [lab("Agent", sel), lab("Type", ty), lab("Premier jour", d1), lab("Dernier jour (facultatif)", d2), lab("Agence", age), lab("Site", site.el)]), info, h("div", { style: "margin-top:12px" }, [lab("Motif", mo)]), h("div", { c: "ed-row", style: "margin-top:10px" }, outilsTexte(mo, "motif")), h("div", { style: "margin-top:12px" }, [lab("Précision (facultatif)", pr)]), h("div", { c: "ed-row", style: "margin-top:14px" }, [lab("Justificatif", h("div", {}, [pj, fi])), ad])]));
+    c.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: "Enregistrer un congé ou une absence autorisée" }), h("div", { c: "ed-row" }, [lab("Agent", sel), lab("Type", ty), lab("Premier jour", d1), lab("Dernier jour (facultatif)", d2), lab("Agence", age), lab("Site", site.el)]), h("div", { style: "margin-top:10px" }, [joursRapides(d1)]), info, h("div", { style: "margin-top:12px" }, [listeMotifs(mo)]), h("div", { style: "margin-top:10px" }, [lab("Motif", mo)]), h("div", { c: "ed-row", style: "margin-top:10px" }, outilsTexte(mo, "motif")), h("div", { style: "margin-top:12px" }, [lab("Précision (facultatif)", pr)]), h("div", { c: "ed-row", style: "margin-top:14px" }, [lab("Justificatif", h("div", {}, [pj, fi])), ad])]));
     var an = DATA.agents[0] && DATA.agents[0].solde ? DATA.agents[0].solde.annee : "";
     function ico(p) { var e = document.createElement("span"); e.className = "cg-ic"; e.innerHTML = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\">" + p + "</svg>"; return e; }
     var ICN = { cal: "<rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M16 2v4M8 2v4M3 10h18\"/>", user: "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/>", ok: "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>", gift: "<rect x=\"3\" y=\"8\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M12 8v13\"/><path d=\"M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7\"/><path d=\"M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5\"/>", sync: "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>", bar: "<line x1=\"12\" x2=\"12\" y1=\"20\" y2=\"10\"/><line x1=\"18\" x2=\"18\" y1=\"20\" y2=\"4\"/><line x1=\"6\" x2=\"6\" y1=\"20\" y2=\"16\"/>", gear: "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1\"/>" };
