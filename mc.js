@@ -24,6 +24,11 @@
   function coul(d) { var x = DOM.filter(function (y) { return y[0] === d; })[0]; return x ? x[1] : "#c9a24b"; }
   function liste(valeurs, choisi, vide) { var s = h("select"); if (vide) s.appendChild(h("option", { value: "", t: vide })); valeurs.forEach(function (v) { s.appendChild(h("option", { value: v, t: v })); }); if (choisi) s.value = choisi; return s; }
   // choix du lieu en deux temps : le lieu, puis ce qui est concerné (hommes / femmes / PMR pour sanitaires et douches)
+  function quand(x) { var m = /(\d\d)\/(\d\d)\/(\d{4})(?: (\d\d):(\d\d))?/.exec(x.horo || x.date || ""); return m ? new Date(+m[3], m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)).getTime() : 0; }
+  function cleMois(t) { var d = new Date(t); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); }
+  function nomMois(m) { var t = new Date(+m.slice(0, 4), m.slice(5) - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }); return t.charAt(0).toUpperCase() + t.slice(1); }
+  // du mois en cours jusqu'à septembre 2026 (début du registre), le plus récent en premier
+  function listeMois() { var L = [], d = new Date(); d.setDate(1); do { L.push(cleMois(d.getTime())); d.setMonth(d.getMonth() - 1); } while (d >= new Date(2026, 8, 1)); return L; }
   function choixLieu() {
     var un = liste(LIEUX, "", "Choisir le lieu"), deux = h("select", { style: "display:none;margin-top:10px" }), bloc = h("div", {}, [un, deux]);
     un.onchange = function () {
@@ -204,13 +209,19 @@
 
     function dessinerListe() {
       zListe.textContent = ""; zListe.appendChild(h("h3", { c: "mc-t", t: o.admin ? "Registre" : "Mes constats" }));
-      var fd = liste(DOM.map(function (d) { return d[0]; }), filtre.dom, "Tous les services"), fs = liste(["En attente", "Fait", "Urgent", "Déjà signalé"], filtre.st, "Tous les états");
+      var mois = listeMois(); if (filtre.mois === undefined) filtre.mois = mois[0];
+      var fm = h("select", {}, [h("option", { value: "", t: "Tous les mois" })].concat(mois.map(function (m) { return h("option", { value: m, t: nomMois(m) }); }))); fm.value = filtre.mois;
+      fm.onchange = function () { filtre.mois = fm.value; dessinerListe(); };
+      var fu = liste(URG, filtre.urg, "Toutes les urgences"); fu.onchange = function () { filtre.urg = fu.value; dessinerListe(); };
+      var fd = liste(DOM.map(function (d) { return d[0]; }), filtre.dom, "Tous les services"), fs = liste(["En attente", "Fait", "Déjà signalé"], filtre.st, "Tous les statuts");
       fd.onchange = function () { filtre.dom = fd.value; dessinerListe(); }; fs.onchange = function () { filtre.st = fs.value; dessinerListe(); };
-      zListe.appendChild(champ("Filtrer par service", fd)); zListe.appendChild(champ("Filtrer par état", fs)); zListe.appendChild(h("div", { c: "mc-msg" }));
-      var L = donnees.constats.filter(function (x) { return (!filtre.dom || x.domaine === filtre.dom) && (!filtre.st || (filtre.st === "Urgent" ? x.urgence === "Urgent" : filtre.st === "Déjà signalé" ? !!x.deja : x.statut === filtre.st)); });
+      zListe.appendChild(champ("Mois", fm)); zListe.appendChild(champ("Urgence", fu)); zListe.appendChild(champ("Service", fd)); zListe.appendChild(champ("Statut", fs)); zListe.appendChild(h("div", { c: "mc-msg" }));
+      var L = donnees.constats.filter(function (x) { return (!filtre.mois || cleMois(quand(x)) === filtre.mois) && (!filtre.urg || x.urgence === filtre.urg) && (!filtre.dom || x.domaine === filtre.dom) && (!filtre.st || (filtre.st === "Déjà signalé" ? !!x.deja : x.statut === filtre.st)); }).sort(function (a, b) { return quand(a) - quand(b); });
+      var nb = function (u) { return L.filter(function (x) { return x.urgence === u; }).length; };
+      if (L.length) zListe.appendChild(h("p", { c: "mc-ia", t: L.length + " constat(s) · " + nb("Urgent") + " urgent · " + nb("Normal") + " normal · " + nb("Faible") + " faible · du plus ancien au plus récent" }));
       if (!L.length) zListe.appendChild(h("p", { c: "mc-ia", t: "Aucun constat." }));
       L.forEach(function (x) {
-        var c = h("div", { c: "mc-l" + (x.retard ? " non" : "") }, [h("div", { c: "ref", t: x.ref + " · " + x.date + (o.admin && x.auteur ? " · " + x.auteur : "") }), h("div", { c: "lieu", t: x.etage + " · " + x.lieu + (x.precision ? " — " + x.precision : "") }), h("div", { c: "txt", t: x.constat })]);
+        var c = h("div", { c: "mc-l" + (x.retard ? " non" : "") }, [h("div", { c: "ref", t: x.ref + " · " + (x.horo || x.date) + (o.admin && x.auteur ? " · " + x.auteur : "") }), h("div", { c: "lieu", t: x.etage + " · " + x.lieu + (x.precision ? " — " + x.precision : "") }), h("div", { c: "txt", t: x.constat })]);
         c.style.setProperty("--k", coul(x.domaine));
         var p = h("span", { c: "mc-p", t: x.domaine }); p.style.background = coul(x.domaine); p.style.color = "#fff";
         c.appendChild(h("div", {}, [p, h("span", { c: "mc-p", t: x.urgence }), h("span", { c: "mc-p", t: x.retard ? "Non fait depuis plus de 48 h" : x.statut })]));
