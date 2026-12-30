@@ -3090,7 +3090,7 @@ var IrisVoix = (function () {
     if (!L.length) c.appendChild(h("p", { c: "ed-vide", t: "Aucune communication dans cette liste." }));
     L.forEach(function (x) {
       var acts = [cmBtn("Ouvrir", function () { cmOuvrirDetail(x.id); })];
-      if (x.statut !== "Archivée") { acts.push(cmBtn("Modifier", function () { cmNouveau(x); })); acts.push(sure("Archiver", true, function () { cmAppel("cmAdminArchiver", [x.id], function (r) { if (r && r.ok) { msg(r.msg); CM.liste = null; cmDess(); } else msg((r && r.msg) || "Échec.", true); }); })); }
+      if (x.statut !== "Archivée") { acts.push(cmBtn("Modifier", function () { cmNouveau(x); })); acts.push(sure("Archiver", true, function () { cmAppel("cmAdminArchiver", [x.id], function (r) { if (r && r.ok) { msg(r.msg); CM.liste = null; cmDess(); } else msg((r && r.msg) || "Échec.", true); }); })); acts.push(sure("Supprimer", true, function () { cmAppel("cmAdminArchiver", [x.id], function (a) { if (!a || !a.ok) { msg((a && a.msg) || "Suppression impossible.", true); return; } cmAppel("cmAdminSupprimer", [x.id], function (r) { msg((r && r.msg) || "Suppression impossible : l’annonce est dans les archives.", !(r && r.ok)); CM.liste = null; cmDess(); }); }); })); }
       else acts.push(sure("Supprimer définitivement", true, function () { cmAppel("cmAdminSupprimer", [x.id], function (r) { if (r && r.ok) { msg(r.msg); CM.liste = null; cmDess(); } else msg((r && r.msg) || "Suppression impossible.", true); }); }));
       var nbp = (x.pieces || []).length, meta = (nbp ? nbp + " pièce(s) jointe(s) · " : "") + (x.statut === "Brouillon" ? "Brouillon" : x.statut === "Programmée" ? "Programmée pour le " + cmQuand(x.publication) : x.nbLus + " lu(s) sur " + x.nbDest + " destinataire(s)");
       var tags = [cmTag(x.statut), cmTag(x.categorie)]; if (x.priorite !== "Normale") tags.push(cmTag(x.priorite)); if (x.confidentiel) tags.push(cmTag("Confidentiel")); if (x.version > 1) tags.push(cmTag("Version " + x.version));
@@ -4210,4 +4210,25 @@ function passe(){var ed=document.getElementById('ed');if(!ed)return;
 ed.querySelectorAll('p.ed-vide:not([data-ep]),p.ed-note:not([data-ep])').forEach(function(p){var t=p.textContent.trim(),k=K.filter(function(x){return t.indexOf(x)===0})[0];if(!k||p.children.length)return;p.setAttribute('data-ep','1');p.textContent=T[k];p.classList.add('ir-chapo');var d=document.createElement('details');d.className='ir-plus';var s=document.createElement('summary');s.textContent='En savoir plus';var q=document.createElement('p');q.className='ed-vide';q.setAttribute('data-ep','1');q.textContent=t;d.appendChild(s);d.appendChild(q);p.insertAdjacentElement('afterend',d)});
 ed.querySelectorAll('label.ed-lab>input[placeholder]:not([data-ep])').forEach(function(i){i.setAttribute('data-ep','1');var l=i.parentNode.querySelector('span');if(!l)return;var m=nu(i.placeholder),mots=nu(l.textContent);if(mots.length&&mots.every(function(w){return m.indexOf(w)>=0})){var par=i.placeholder.match(/\(([^)]*)\)/);i.placeholder=par&&l.textContent.indexOf(par[1])<0?par[1]:''}})}
 var prevu=0;new MutationObserver(function(){if(prevu)return;prevu=1;setTimeout(function(){prevu=0;passe()},0)}).observe(document.body,{childList:true,subtree:true});passe()})();</script>
+<style id="iris-soin">
+/* air et lisibilité, tous les onglets */
+#ed .ed-card>*+h3{margin-top:20px!important}
+#ed .ed-card>h3{margin-left:auto!important;margin-right:auto!important}
+#ed .cg-ttl h3{color:#f6ecd0!important;-webkit-text-fill-color:#f6ecd0!important}
+#ed .ed-card .ed-row:has(>button)>label.ed-lab{margin-left:0!important;margin-right:0!important}
+#ed label.ed-lab,#ed .ed-card label{color:#4a3705!important}
+#ed label.ed-lab{font-size:12px!important}
+#ed label.ed-lab>span{color:#3d2e04!important;font-size:12px!important}
+#ed summary{color:#4a3705!important}
+#ed .ed-card>h3[style*="inline-block"]{display:flex!important;width:fit-content!important;margin:0 auto 22px!important}
+#ed .ed-card .ed-row:has(>label.ed-lab):has(>button){flex-direction:column;align-items:center!important}
+#ed .ed-card>h3{margin-bottom:22px}
+#ed .ed-card>p.ed-note,#ed .ed-card .ed-note{color:#1c2436!important;font-family:"Avenir Next","Segoe UI",system-ui,sans-serif!important;font-size:15px!important;line-height:1.6!important;text-align:center}
+#ed .ed-card>p.ed-note{margin:4px auto!important;max-width:620px}
+#ed .ed-card>p.cm-stats{margin:14px auto 4px!important;padding-top:12px;border-top:1px solid #e4d6ae;color:#3a4356!important;font-size:14px!important}
+#ed .ed-card>.ed-row:last-child{margin-top:20px}
+#ed .ed-card .ed-tag{color:#4a3705}
+#ed .ir-lu{margin:0 auto 16px}
+#ed .ir-lu b{font-size:16px;color:#000}
+</style>
 </body></html>
