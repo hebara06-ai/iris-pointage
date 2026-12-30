@@ -73,6 +73,9 @@
 #ed .ir-case.j0{background:#e6effd;color:#1c4fa8}#ed .ir-case.j1{background:#e3f4e8;color:#14663a}#ed .ir-case.j2{background:#f0e8fd;color:#5b21b6}#ed .ir-case.j3{background:#fff0d6;color:#8a5600}#ed .ir-case.j4{background:#fde7f3;color:#a3196b}#ed .ir-case.j5{background:#d8f6f9;color:#0b6a75}#ed .ir-case.j6{background:#fbe6e4;color:#9b2318}
 #ed .ir-case.repos{background:#f1f1ee;color:#8a8a84;font-weight:400}
 #ed .ir-case.conge{background:#0b1a2e;color:#f3ead2}
+#ed .ir-case.ferie{background:linear-gradient(135deg,#f6e7bd,#e8cd85);color:#5a4108;box-shadow:inset 0 0 0 1px #c9a24b}
+#ed .ir-plan th em{display:block;margin:4px auto 0;font-style:normal;font-size:10.5px;font-weight:700;background:#f6e7bd;color:#5a4108;border-radius:999px;padding:1px 6px;width:max-content;max-width:100%}
+#ed .ir-semaine{text-align:center;margin:12px 0}#ed .ir-semaine b{display:block;font:600 26px/1.2 Georgia,"Times New Roman",serif;color:#0b1a2e;letter-spacing:.02em}#ed .ir-semaine span{display:block;color:#8a6d2a;font-size:13px}#ed .ir-semaine i{display:block;width:70px;height:2px;margin:6px auto 0;background:#c9a24b}
 @media(max-width:700px){#ed .ir-tab thead,#ed .ir-plan thead{display:none}#ed .ir-tab tr,#ed .ir-tab td,#ed .ir-plan tr,#ed .ir-plan td,#ed .ir-tab tbody,#ed .ir-plan tbody,#ed .ir-tab,#ed .ir-plan{display:block;width:auto}#ed .ir-tab tr:not(.ir-rf),#ed .ir-plan tr{border:1px solid #e7dfc9;border-radius:14px;margin-bottom:12px;padding:6px}#ed .ir-tab td,#ed .ir-plan td{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;padding:6px 8px;text-align:right}#ed .ir-tab td::before,#ed .ir-plan td::before{content:attr(data-l);font-weight:700;color:#6b6250;text-align:left}#ed .ir-act{min-width:0;justify-content:flex-end}#ed .ir-tab tr.ir-rf td{display:block}}
 #ed .ir-sim{background:linear-gradient(160deg,#eef4ff,#f6efff 55%,#fff7e6);border-top-color:#7c3aed}
 #ed .ir-sim h3{color:#fff;background:linear-gradient(90deg,#3b82f6,#7c3aed,#e5399b);border-radius:14px;padding:12px 16px}
@@ -2273,7 +2276,7 @@ var IrisVoix = (function () {
   }
   // Planning de la semaine : jours et horaires de chaque agent, congés et absences justifiées (lecture seule)
   function cartePlanning() {
-    var carte = h("div", { c: "ed-card" }, [h("h3", { t: "Planning de la semaine" })]), corps = h("div", {}), titre = h("p", { c: "ed-vide" }), lundi = "";
+    var carte = h("div", { c: "ed-card" }, [h("h3", { t: "Planning de la semaine" })]), corps = h("div", {}), titre = h("div", { c: "ir-semaine" }), lundi = "";
     function aller(delta) {
       var d = null; if (lundi) { var p = lundi.split("/"); d = new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0]) + delta * 7, 12); }
       var arg = d ? ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + d.getFullYear() : "";
@@ -2281,20 +2284,20 @@ var IrisVoix = (function () {
       appel("adminPlanning", { debut: arg }, function (r) {
         corps.textContent = "";
         if (!(r && r.ok)) { corps.appendChild(h("p", { c: "ed-vide", t: (r && r.msg) || "Planning indisponible." })); return; }
-        lundi = r.lundi; titre.textContent = "Semaine du " + r.lundi;
+        lundi = r.lundi; titre.textContent = ""; titre.appendChild(h("b", { t: (arg ? "Semaine " : "Nous sommes semaine ") + r.semaine })); titre.appendChild(h("span", { t: "Du lundi " + r.lundi })); titre.appendChild(h("i"));
         if (!r.agents.length) { corps.appendChild(h("p", { c: "ed-vide", t: "Aucun agent." })); return; }
         var noms = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"], tete = h("tr", {}, [h("th", { c: "ir-ag", t: "Agent" })]), corpsT = h("tbody");
-        r.agents[0].jours.forEach(function (x, i) { tete.appendChild(h("th", { c: "j" + i }, [h("b", { t: noms[i] }), h("small", { t: x.date.slice(0, 5) })])); });
+        r.agents[0].jours.forEach(function (x, i) { tete.appendChild(h("th", { c: "j" + i }, [h("b", { t: noms[i] }), h("small", { t: x.date.slice(0, 5) })].concat(x.ferie ? [h("em", { t: "Férié", title: x.ferie })] : []))); });
         r.agents.forEach(function (a) {
           var tr = h("tr", {}, [h("td", { c: "ir-ag" }, [h("b", { t: a.nom + " " + a.prenom }), h("small", { t: a.service || "" })])]);
           a.jours.forEach(function (x, i) {
-            var k = x.etat === "travail" ? "j" + i : x.etat === "repos" ? "repos" : "conge";
+            var k = x.etat === "travail" ? "j" + i : x.etat === "repos" ? "repos" : x.etat === "ferie" ? "ferie" : "conge";
             tr.appendChild(h("td", { "data-l": noms[i] }, [h("span", { c: "ir-case " + k, t: x.libelle })]));
           });
           corpsT.appendChild(tr);
         });
         corps.appendChild(h("div", { c: "ir-wrap" }, [h("table", { c: "ir-plan" }, [h("thead", {}, [tete]), corpsT])]));
-        corps.appendChild(h("p", { c: "ed-vide", t: "Les jours fériés ne sont pas gérés : ils apparaissent comme des jours de travail habituels." }));
+        corps.appendChild(h("p", { c: "ed-vide", t: "Les jours fériés en France sont marqués « Férié » : ils ne sont pas décomptés des congés (CDI et CDD de plus de 3 mois)." }));
       });
     }
     var bp = h("button", { c: "ed-b", t: "◀ Semaine précédente", type: "button" }), bc = h("button", { c: "ed-b", t: "Cette semaine", type: "button" }), bs = h("button", { c: "ed-b", t: "Semaine suivante ▶", type: "button" });
