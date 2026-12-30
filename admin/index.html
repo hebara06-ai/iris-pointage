@@ -1,4 +1,5 @@
-<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src blob:; connect-src https://script.google.com https://script.googleusercontent.com https://api.open-meteo.com https://api-bdc.io; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IRIS — Tableau de bord</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0b1a2b"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png"><link rel="manifest" href="manifest.webmanifest"><script>(function shim(){
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src blob:; connect-src https://script.google.com https://script.googleusercontent.com https://api.open-meteo.com https://api-bdc.io; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IRIS — Tableau de bord</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0b1a2b"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png"><link rel="manifest" href="manifest.webmanifest"><style>@media(min-width:701px){#ed .ed-top{flex-wrap:wrap}#ed .ed-top .ed-seg{order:3;flex:1 1 100%;display:flex;flex-wrap:nowrap;justify-content:safe center;overflow-x:auto}#ed .ed-top .ed-seg button{flex:0 0 auto;white-space:nowrap;padding:9px 11px;font-size:14px}}@media(min-width:1750px){#ed .ed-top{flex-wrap:nowrap}#ed .ed-top .ed-seg{order:0;flex:0 1 auto}}</style>
+<script>(function shim(){
   var URL_APP = "https://script.google.com/macros/s/AKfycbzAc5Ge9XGmOE5bBbOxkN528oSBNvgw3MZEGRZVH15HxMZnVB_MwputipQMebgHXAxO/exec";
   window.URL_APP = URL_APP;
   window.URL_SCAN = "https://hebara06-ai.github.io/iris-pointage/p/";
@@ -363,7 +364,7 @@ var IrisVoix = (function () {
   var toast = document.createElement("div"); toast.id = "edm"; document.body.appendChild(toast);
   var onglet = (location.search.indexOf("qs=1") >= 0 ? "qs" : location.search.indexOf("cm=1") >= 0 ? "cm" : "pt"), DATA = null, jourSel = "", tt = null, NJ = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
   function h(t, a, k) { var e = document.createElement(t); if (a) for (var x in a) { if (x === "c") e.className = a[x]; else if (x === "t") e.textContent = a[x]; else e.setAttribute(x, a[x]); } (k || []).forEach(function (c) { if (c) e.appendChild(c); }); return e; }
-  function tl(t) { var l = String(t || "").toLowerCase(), n = l.indexOf("non") >= 0; return l.indexOf("retard") === 0 ? (n ? "Retard non excusé" : "Retard excusé") : (n ? "Absence non justifiée" : "Absence justifiée"); }
+  function tl(t) { var l = String(t || "").toLowerCase(), n = l.indexOf("non") >= 0; if (l.indexOf("précisé") >= 0) return "Retard"; return l.indexOf("retard") === 0 ? (n ? "Retard non excusé" : "Retard excusé") : (n ? "Absence non justifiée" : "Absence justifiée"); }
 
   (function () { var st = document.createElement("style"); st.textContent = ".ed-nm{border:0;background:none;padding:0;font:inherit;font-weight:700;color:#0e1b2a;text-align:left;cursor:pointer;text-decoration:underline dotted #c9a24d;text-underline-offset:4px}.ed-nm:hover{color:#8a6a1f}.ed-pjb{border:1px solid #e6dfcf;background:#f6f0dd;color:#7a5d00;border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}.ed-det{grid-column:1/-1;background:#faf9f5;border:1px solid #e6dfcf;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.6}.ed-det dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0 0 10px}.ed-det dt{color:#7a6c4c;font-weight:600}.ed-det dd{margin:0;white-space:pre-wrap}.ovp{position:fixed;inset:0;background:rgba(7,18,31,.93);z-index:100000;display:flex;flex-direction:column}.ovp .bar{display:flex;gap:8px;justify-content:center;align-items:center;padding:12px;flex-wrap:wrap;color:#fff;font-size:14px}.ovp .bar button{border:0;background:#fff;color:#0b1a2b;border-radius:999px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}.ovp .vue{flex:1;overflow:auto;text-align:center}.ovp img{display:block;margin:0 auto;width:100%;max-width:none}.ovp iframe{width:100%;height:100%;border:0;background:#fff}.ovp .nf{color:#fff;padding:40px 20px}.ed-code{font-family:ui-monospace,Consolas,monospace;font-weight:700;letter-spacing:.08em}"; document.head.appendChild(st); })();
   function visionneuse(p) {
@@ -816,14 +817,14 @@ var IrisVoix = (function () {
     per.onchange = charge; charge();
     return carte;
   }
-  function paneAb(c) {
+  function paneRt(c) { paneAb(c, true); }
+  function paneAb(c, retard) {
     var place = h("div", {}); c.appendChild(place);
-    c.appendChild(carteRetardsSignales());
-    c.appendChild(carteAbsenteisme());
-    c.appendChild(carteStatsRetards());
+    if (retard) { c.appendChild(carteRetardsSignales()); c.appendChild(carteStatsRetards()); }
+    else c.appendChild(carteAbsenteisme());
     var sel = agentSelect(), da = h("input", { type: "date" }), df = h("input", { type: "date" }), ty = h("select"), mo = h("textarea", { placeholder: "Motif (obligatoire) : écrivez ici, le texte passe à la ligne et vous pouvez remonter pour relire", rows: "4", maxlength: "1000", spellcheck: "true", lang: "fr", autocapitalize: "sentences" });
     da.value = iso(); mo.style.width = "100%"; mo.style.minHeight = "120px"; mo.style.resize = "vertical";
-    [["aut", "Absence autorisée"], ["exc", "Absence exceptionnelle"], ["non", "Absence non autorisée"], ["abs", "Absence (maladie…)"], ["Retard", "Retard excusé"], ["Retard non excusé", "Retard non excusé"]].forEach(function (o) { ty.appendChild(h("option", { value: o[0], t: o[1] })); });
+    (retard ? [["Retard (non précisé)", "Retard"], ["Retard", "Retard excusé"], ["Retard non excusé", "Retard non excusé"]] : [["aut", "Absence autorisée"], ["exc", "Absence exceptionnelle"], ["non", "Absence non autorisée"], ["abs", "Absence (maladie…)"]]).forEach(function (o) { ty.appendChild(h("option", { value: o[0], t: o[1] })); });
     var fi = h("input", { type: "file", accept: "image/*,.pdf,.doc,.docx,.odt,.txt,.heic,.heif" }), pj = h("button", { c: "ed-b", t: "📎 Joindre un fichier", type: "button" });
     fi.style.display = "none";
     pj.onclick = function () { fi.click(); };
@@ -861,21 +862,22 @@ var IrisVoix = (function () {
       });
     };
     ann.onclick = function () { mo.value = avant; ann.style.display = "none"; };
+    var hp = h("input", { type: "time" }), ha = h("input", { type: "time" });
     var boiteMotifs = h("div", {}), rapide = joursRapides(da), aide = h("p", { c: "ed-vide" }), champFin = lab("Dernier jour (facultatif)", df);
     function selonType() {
-      var retard = ty.value.indexOf("Retard") === 0;
       champFin.style.display = retard ? "none" : "";
       boiteMotifs.textContent = ""; boiteMotifs.appendChild(listeMotifs(mo, retard ? MOTIFS_RET : MOTIFS_ABS));
-      aide.textContent = retard ? "Un retard se déclare pour un seul jour." : ty.value === "non" ? "Enregistrée comme non justifiée, sur chaque jour de travail de la période." : "Enregistrée comme justifiée pour toute la période.";
+      aide.textContent = retard ? "Un retard se déclare pour un seul jour. Les heures sont facultatives." : ty.value === "non" ? "Enregistrée comme non justifiée, sur chaque jour de travail de la période." : "Enregistrée comme justifiée pour toute la période.";
     }
     ty.onchange = selonType; selonType();
     var ad = h("button", { c: "ed-b ed-p", t: "Enregistrer", type: "button" });
     ad.onclick = function () {
       var a = DATA.agents[sel.selectedIndex]; if (!a) return;
-      var type = ty.value, retard = type.indexOf("Retard") === 0, d1 = da.value, d2 = retard ? d1 : (df.value || d1), motif = mo.value.trim(), f = fi.files && fi.files[0];
+      var type = ty.value, d1 = da.value, d2 = retard ? d1 : (df.value || d1), motif = mo.value.trim(), f = fi.files && fi.files[0];
       if (!d1) { msg("Choisissez le premier jour.", true); return; }
       if (d2 < d1) { msg("Le dernier jour doit être après le premier.", true); return; }
       if (motif.length < 3) { msg("Le motif est obligatoire.", true); return; }
+      if (retard && (hp.value || ha.value)) motif += " — " + [hp.value ? "prévu " + hp.value : "", ha.value ? "arrivé " + ha.value : ""].filter(Boolean).join(", ");
       function envoyer(piece) {
         if (piece) msg("Envoi du justificatif…");
         if (type === "aut" || type === "exc" || type === "abs") {   // absence justifiée sur une période : une seule entrée, reconnue partout
@@ -905,15 +907,16 @@ var IrisVoix = (function () {
       rd.onerror = function () { msg("Lecture du fichier impossible.", true); };
       rd.readAsDataURL(f);
     };
-    place.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: "Déclarer une absence ou un retard pour un agent" }), h("div", { c: "ed-row" }, [lab("Agent", sel), lab("Type", ty), lab("Premier jour", da), champFin, lab("Justificatif", h("div", {}, [pj, fi]))]), h("div", { style: "margin-top:10px" }, [rapide]), aide, h("div", { style: "margin-top:10px" }, [boiteMotifs]), h("div", { style: "margin-top:10px" }, [lab("Motif", mo)]), h("div", { c: "ed-row", style: "margin-top:14px" }, [cor, ref, ann, mic, ad])]));
+    place.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: retard ? "Déclarer un retard pour un agent" : "Déclarer une absence pour un agent" }), h("div", { c: "ed-row" }, [lab("Agent", sel), lab("Type", ty), lab(retard ? "Jour du retard" : "Premier jour", da), retard ? lab("Heure prévue (facultatif)", hp) : champFin, retard ? lab("Heure d’arrivée (facultatif)", ha) : null, lab("Justificatif", h("div", {}, [pj, fi]))]), h("div", { style: "margin-top:10px" }, [rapide]), aide, h("div", { style: "margin-top:10px" }, [boiteMotifs]), h("div", { style: "margin-top:10px" }, [lab("Motif", mo)]), h("div", { c: "ed-row", style: "margin-top:14px" }, [cor, ref, ann, mic, ad])]));
     var dem = ((DATA && DATA.conges) || []).filter(function (x) { return x.type === "Absence exceptionnelle"; });
     var cdm = h("div", { c: "ed-card" }, [h("h3", { t: "Demandes d’absence des agents" })]);
     if (!dem.length) cdm.appendChild(h("p", { c: "ed-vide", t: "Aucune demande d’absence." }));
     dem.slice(0, 60).forEach(function (x) { cdm.appendChild(ligneDemAbs(x)); });
-    c.appendChild(cdm);
-    var liste = h("div", { c: "ed-card" }, [h("h3", { t: "Justificatifs enregistrés" })]);
-    if (!DATA.absences.length) liste.appendChild(h("p", { c: "ed-vide", t: "Aucun justificatif." }));
-    DATA.absences.forEach(function (x) {
+    if (!retard) c.appendChild(cdm);
+    var liste = h("div", { c: "ed-card" }, [h("h3", { t: retard ? "Retards enregistrés" : "Absences enregistrées" })]);
+    var lignesAb = DATA.absences.filter(function (x) { return (String(x.type || "").toLowerCase().indexOf("retard") === 0) === !!retard; });
+    if (!lignesAb.length) liste.appendChild(h("p", { c: "ed-vide", t: retard ? "Aucun retard enregistré." : "Aucune absence enregistrée." }));
+    lignesAb.forEach(function (x) {
       liste.appendChild(h("div", { c: "ed-la" }, [h("b", { t: x.nom + " " + x.prenom }), h("span", { t: x.date }), h("span", { t: tl(x.type) }), h("span", { t: x.motif, style: "white-space:pre-wrap" }), (x.pj && x.pj.indexOf("https://drive.google.com/") === 0) ? btnPiece("absence", x.l) : h("span", {}),
         sure("Supprimer", true, function () { action("adminAbsence", { action: "sup", l: x.l, av: [x.date, x.nom, x.prenom, x.type, x.motif] }); })]));
     });
@@ -928,7 +931,7 @@ var IrisVoix = (function () {
         appel("definirCleIA", v, function (r) { clearTimeout(libre); cb.disabled = false; if (r && r.ok) { ci.value = ""; msg(r.msg); } else msg((r && r.msg) || "Échec.", true); });
       } catch (e) { cb.disabled = false; msg("Erreur : " + (e && e.message ? e.message : e), true); }
     };
-    c.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: "Reformulation par IA (Gemini)" }), h("p", { c: "ed-vide", t: "Créez une clé gratuite sur aistudio.google.com/apikey, collez-la ici une seule fois, puis cliquez sur Enregistrer. Le texte du motif est envoyé à Google seulement quand vous cliquez sur « Reformuler (IA) »." }), h("div", { c: "ed-row" }, [lab("Clé Gemini", ci), cb])]));
+    if (!retard) c.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: "Reformulation par IA (Gemini)" }), h("p", { c: "ed-vide", t: "Créez une clé gratuite sur aistudio.google.com/apikey, collez-la ici une seule fois, puis cliquez sur Enregistrer. Le texte du motif est envoyé à Google seulement quand vous cliquez sur « Reformuler (IA) »." }), h("div", { c: "ed-row" }, [lab("Clé Gemini", ci), cb])]));
     c.appendChild(liste);
   }
   function finEff(a, b, type) { var d = new Date((b || a) + "T12:00:00"); if (type !== "Absence exceptionnelle" && d.getDay() === 5) d.setDate(d.getDate() + 1); return d; }
@@ -2130,7 +2133,7 @@ var IrisVoix = (function () {
   // Carte « À traiter maintenant » : une seule liste, chaque ligne ouvre l'onglet concerné ; absente quand il n'y a rien à traiter
   function carteATraiter() {
     var np = ((DATA && DATA.conges) || []).filter(function (x) { return x.statut === "En attente"; }).length, nsg = nbSgOuverts();
-    var lignes = [[retardsAttente(), "retard", "retards", "ab"], [np, "demande de congé", "demandes de congé", "cg"], [nsg, "signalement", "signalements", "sg"],
+    var lignes = [[retardsAttente(), "retard", "retards", "rt"], [np, "demande de congé", "demandes de congé", "cg"], [nsg, "signalement", "signalements", "sg"],
       [Number(QS.aTraiter) || 0, "question IRIS", "questions IRIS", "qs"], [gaNonLus(), "dossier administratif", "dossiers administratifs", "ga"], [LEG.n, "alerte de durée légale", "alertes de durée légale", "pt"]]
       .filter(function (x) { return x[0] > 0; });
     if (!lignes.length) return null;
@@ -3359,12 +3362,12 @@ var IrisVoix = (function () {
     var y = ov.scrollTop; ov.textContent = "";
     var np = ((DATA && DATA.conges) || []).filter(function (x) { return x.statut === "En attente"; }).length;
     var nsg = SG ? SG.signalements.filter(function (x) { return ["Correction acceptée", "Correction refusée", "Clôturée"].indexOf(x.statut) < 0; }).length : 0;
-    var seg = h("div", { c: "ed-seg" }, [["pt", "Pointages", nbRegul()], ["ab", "Absences et retards", retardsAttente()], ["cg", "Congés", np], ["sg", "Signalements", nsg], ["qs", "Questions IRIS" + qsBadge(), Number(QS.aTraiter) || 0], ["cm", "Communications" + cmBadge(), (typeof CM !== "undefined" && CM && Number(CM.nonLus)) || 0], ["ag", "Agents", 0], ["ga", "Gestion administrative", gaNonLus()], ["pa", "Paramètres", 0]].map(function (o) { var b = h("button", { t: o[1], type: "button" }); if (o[2] > 0) b.appendChild(pastilleOnglet(o[2])); if (o[0] === onglet) b.className = "on"; b.onclick = function () { onglet = o[0]; dessiner(); }; return b; }));
+    var seg = h("div", { c: "ed-seg" }, [["pt", "Pointages", nbRegul()], ["ab", "Absences", 0], ["rt", "Retards", retardsAttente()], ["cg", "Congés", np], ["sg", "Signalements", nsg], ["qs", "Questions IRIS" + qsBadge(), Number(QS.aTraiter) || 0], ["cm", "Communications" + cmBadge(), (typeof CM !== "undefined" && CM && Number(CM.nonLus)) || 0], ["ag", "Agents", 0], ["ga", "Gestion administrative", gaNonLus()], ["pa", "Paramètres", 0]].map(function (o) { var b = h("button", { t: o[1], type: "button" }); if (o[2] > 0) b.appendChild(pastilleOnglet(o[2])); if (o[0] === onglet) b.className = "on"; b.onclick = function () { onglet = o[0]; dessiner(); }; return b; }));
     var x = h("button", { c: "ed-x", t: "Fermer", type: "button" }); x.onclick = fermer;
     ov.appendChild(h("div", { c: "ed-top" }, [h("h2", { t: "Corrections" }), seg, x]));
     ov.appendChild(rechercheGlobale());
     var corps = h("div", { c: "ed-body" }); ov.appendChild(corps);
-    if (!DATA) corps.appendChild(h("p", { c: "ed-vide", t: "Chargement…" })); else (onglet === "pt" ? panePt : onglet === "ab" ? paneAb : onglet === "cg" ? paneCg : onglet === "sg" ? paneSg : onglet === "pa" ? paneParam : onglet === "ga" ? paneGa : onglet === "qs" ? paneQs : onglet === "cm" ? paneCm : paneAg)(corps);
+    if (!DATA) corps.appendChild(h("p", { c: "ed-vide", t: "Chargement…" })); else (onglet === "pt" ? panePt : onglet === "ab" ? paneAb : onglet === "rt" ? paneRt : onglet === "cg" ? paneCg : onglet === "sg" ? paneSg : onglet === "pa" ? paneParam : onglet === "ga" ? paneGa : onglet === "qs" ? paneQs : onglet === "cm" ? paneCm : paneAg)(corps);
     ov.scrollTop = y;
   }
   function fermer() { ov.className = ""; document.body.style.overflow = ""; }
