@@ -40,7 +40,7 @@
   function champRecherche(tb) {
     var zone = tb.parentElement;
     if (!zone) return null;
-    var q = zone.querySelector(".im-q[data-im-pour]");
+    var q = zone.querySelector('.im-q[data-im-pour="' + (tb.getAttribute("data-im-id") || "_") + '"]');
     if (q && q.getAttribute("data-im-pour") === (tb.getAttribute("data-im-id") || "")) return q;
     if (!tb.getAttribute("data-im-id")) tb.setAttribute("data-im-id", "t" + Math.random().toString(36).slice(2, 8));
     q = document.createElement("input");
@@ -69,7 +69,7 @@
         continue;
       }
       if (tb.querySelectorAll("tbody tr").length < 1) continue;
-      classer(tb); tb.classList.add("im-c");
+      classer(tb); if (!tb.classList.contains("im-c")) tb.classList.add("im-c");
       var q = champRecherche(tb); if (q) { q.style.display = ""; if (q.value) filtrer(tb, q.value); }
     }
   }

@@ -13,7 +13,7 @@
       var ths = tete.children, lib = [], n = 0, i;
       for (i = 0; i < ths.length; i++) { lib.push((ths[i].textContent || "").replace(/\s+/g, " ").trim()); if (lib[i]) n++; }
       if (n < 3 || /\bir-(tab|plan)\b/.test(tb.className)) continue;   // tableaux IRIS : leur propre mise en page téléphone
-      tb.classList.add("rc");
+      if (!tb.classList.contains("rc")) tb.classList.add("rc");
       var lignes = tb.querySelectorAll("tbody tr");
       for (var r = 0; r < lignes.length; r++) {
         var cel = lignes[r].children;
