@@ -542,8 +542,6 @@ var IrisVoix = (function () {
   };
   function panePt(c) {
     c.appendChild(carteBriefing());
-    var dab = h("button", { c: "ed-b ed-p", t: "＋ Déclarer une absence pour un agent", type: "button" }); dab.onclick = ouvrirAbsence;
-    c.appendChild(h("div", { c: "ed-card", style: "text-align:center" }, [dab, h("p", { c: "ed-vide", t: "Un agent vous appelle : choisissez son nom, les dates et le motif." })]));
     var cat = carteATraiter(); if (cat) c.appendChild(cat);
     c.appendChild(carteAlertesLegales());
     c.appendChild(carteCouverture());
@@ -591,8 +589,9 @@ var IrisVoix = (function () {
   function agenceFinale(age, site) { var a = String(age || "").trim() || "Samsic, Champéret 3", x = String(site || "").trim(); retenirSite(x); return (x ? a + " — " + x : a).slice(0, 80); }
   function motifFinal(mo, pr) { var m = String(mo || "").trim(), x = String(pr || "").trim(); return x ? (m ? m + " — " + x : x) : m; }
   var MOTIFS_ABS = ["Maladie ou problème de santé", "Rendez-vous médical", "Visite médicale", "Enfant malade ou problème de garde", "Urgence familiale", "Décès d’un proche", "Événement familial", "Problème de transport", "Grève des transports", "Panne ou problème de véhicule", "Démarches administratives", "Urgence personnelle", "Problème à domicile", "Convocation officielle", "Accident ou blessure", "Accident de trajet", "Accident du travail", "Hospitalisation", "Autre motif (à préciser)"];
-  function listeMotifs(mo) {
-    var s = h("select"); [""].concat(MOTIFS_ABS).forEach(function (m) { s.appendChild(h("option", { value: m, t: m || "— Choisir dans la liste —" })); });
+  var MOTIFS_RET = ["Transport en commun retardé ou supprimé", "Grève des transports", "Correspondance ou transport manqué", "Embouteillage ou déviation", "Panne de véhicule ou crevaison", "Incident ou accident sur le trajet", "Intempéries perturbant le trajet", "Difficulté de stationnement", "Réveil tardif ou alarme défaillante", "Départ tardif du domicile", "Imprévu de garde d’enfant", "Difficulté lors de la dépose d’un enfant", "Urgence familiale", "Problème de santé ponctuel", "Rendez-vous médical prolongé", "Urgence au domicile", "Intervention indispensable au domicile", "Démarche ou convocation ayant débordé", "Intervention professionnelle précédente prolongée", "Autre motif de retard"];
+  function listeMotifs(mo, liste) {
+    var s = h("select"); [""].concat(liste || MOTIFS_ABS).forEach(function (m) { s.appendChild(h("option", { value: m, t: m || "— Choisir dans la liste —" })); });
     s.onchange = function () { if (!s.value) return; if (s.value.indexOf("Autre motif") === 0) { mo.value = ""; mo.focus(); } else mo.value = s.value; DIRTY = true; };
     return lab("Motif dans la liste", s);
   }
@@ -604,37 +603,6 @@ var IrisVoix = (function () {
       z.appendChild(b);
     });
     return z;
-  }
-  function ouvrirAbsence() {
-    onglet = "ab"; dessiner();
-    setTimeout(function () { var z = ov.querySelector('[data-ajout-zone="dem"]'), b = ov.querySelector('[data-ajout="dem"]'); if (!z || !b) return; if (z.style.display !== "") b.click(); b.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
-  }
-  function blocAjoutDem() {
-    var zone = h("div", { c: "ed-det", style: "display:none" }), bt = h("button", { c: "ed-b ed-p", t: "＋ Ajouter une demande", type: "button" }); bt.setAttribute("data-ajout", "dem"); zone.setAttribute("data-ajout-zone", "dem");
-    bt.onclick = function () { if (zone.style.display === "") { zone.style.display = "none"; return; } zone.style.display = ""; formAjout(); };
-    function formAjout() {
-      zone.textContent = "";
-      var sel = agentSelect(), ty = h("select"), d1 = h("input", { type: "date" }), d2 = h("input", { type: "date" }), mo = h("textarea", { rows: "3", maxlength: "1000", placeholder: "Motif (obligatoire pour une absence)" });
-      var age = h("input", { type: "text", maxlength: "60" }), site = champSiteCg("iris-sites-aj"), pr = champPrecisionCg(); age.value = "Samsic, Champéret 3";
-      ["Absence exceptionnelle", "Congés payés", "Sans solde"].forEach(function (t) { ty.appendChild(h("option", { t: t })); });
-      d1.value = iso();
-      var ok = h("button", { c: "ed-b ed-p", t: "Enregistrer (autorisé)", type: "button" }), no = h("button", { c: "ed-b", t: "Annuler", type: "button" });
-      no.onclick = function () { zone.style.display = "none"; };
-      ok.onclick = function () {
-        var a = DATA.agents[sel.selectedIndex]; if (!a) return;
-        if (!d1.value) { msg("Choisissez le premier jour.", true); return; }
-        if (ty.value === "Absence exceptionnelle" && mo.value.trim().length < 3) { msg("Le motif est obligatoire pour une absence.", true); return; }
-        action("adminConges", { action: "ajout", nom: a.nom, prenom: a.prenom, debut: fr(d1.value), fin: fr(d2.value || d1.value), type: ty.value, motif: motifFinal(mo.value, pr.value), agence: agenceFinale(age.value, site.i.value) });
-      };
-      zone.appendChild(h("div", { c: "ed-row" }, [lab("Agent", sel), lab("Type", ty), lab("Premier jour", d1), lab("Dernier jour (facultatif)", d2)]));
-      zone.appendChild(h("div", { c: "ed-row", style: "margin-top:10px" }, [lab("Agence", age), lab("Site", site.el)]));
-      zone.appendChild(h("div", { style: "margin-top:10px" }, [joursRapides(d1)]));
-      zone.appendChild(h("div", { style: "margin-top:10px" }, [listeMotifs(mo)]));
-      zone.appendChild(h("div", { style: "margin-top:10px" }, [lab("Motif", mo)]));
-      zone.appendChild(h("div", { style: "margin-top:10px" }, [lab("Précision (facultatif)", pr)]));
-      zone.appendChild(h("div", { c: "ed-row", style: "margin-top:12px" }, [ok, no]));
-    }
-    return h("div", {}, [h("div", { c: "ed-row", style: "margin:6px 0 10px" }, [bt]), zone]);
   }
   function ligneDemAbs(x) {
     var ag = null; DATA.agents.forEach(function (a) { if (a.nom === x.nom && a.prenom === x.prenom) ag = a; });
@@ -849,12 +817,13 @@ var IrisVoix = (function () {
     return carte;
   }
   function paneAb(c) {
+    var place = h("div", {}); c.appendChild(place);
     c.appendChild(carteRetardsSignales());
     c.appendChild(carteAbsenteisme());
     c.appendChild(carteStatsRetards());
-    var sel = agentSelect(), da = h("input", { type: "date" }), ty = h("select"), mo = h("textarea", { placeholder: "Motif (obligatoire) : écrivez ici, le texte passe à la ligne et vous pouvez remonter pour relire", rows: "4", maxlength: "1000", spellcheck: "true", lang: "fr", autocapitalize: "sentences" });
+    var sel = agentSelect(), da = h("input", { type: "date" }), df = h("input", { type: "date" }), ty = h("select"), mo = h("textarea", { placeholder: "Motif (obligatoire) : écrivez ici, le texte passe à la ligne et vous pouvez remonter pour relire", rows: "4", maxlength: "1000", spellcheck: "true", lang: "fr", autocapitalize: "sentences" });
     da.value = iso(); mo.style.width = "100%"; mo.style.minHeight = "120px"; mo.style.resize = "vertical";
-    [["Absence", "Absence justifiée"], ["Retard", "Retard excusé"], ["Absence non justifiée", "Absence non justifiée"], ["Retard non excusé", "Retard non excusé"]].forEach(function (o) { ty.appendChild(h("option", { value: o[0], t: o[1] })); });
+    [["aut", "Absence autorisée"], ["exc", "Absence exceptionnelle"], ["non", "Absence non autorisée"], ["abs", "Absence (maladie…)"], ["Retard", "Retard excusé"], ["Retard non excusé", "Retard non excusé"]].forEach(function (o) { ty.appendChild(h("option", { value: o[0], t: o[1] })); });
     var fi = h("input", { type: "file", accept: "image/*,.pdf,.doc,.docx,.odt,.txt,.heic,.heif" }), pj = h("button", { c: "ed-b", t: "📎 Joindre un fichier", type: "button" });
     fi.style.display = "none";
     pj.onclick = function () { fi.click(); };
@@ -892,27 +861,54 @@ var IrisVoix = (function () {
       });
     };
     ann.onclick = function () { mo.value = avant; ann.style.display = "none"; };
-    var multi = h("button", { c: "ed-b", t: "Absence sur plusieurs jours →", type: "button" });
-    multi.onclick = function () {
-      var z = ov.querySelector('[data-ajout-zone="dem"]'), b = ov.querySelector('[data-ajout="dem"]'); if (!z || !b) return;
-      if (z.style.display !== "") b.click();
-      try { var s2 = z.querySelector("select"); if (s2) s2.selectedIndex = sel.selectedIndex; var d = z.querySelector('input[type="date"]'), m2 = z.querySelector("textarea"); if (d && da.value) d.value = da.value; if (m2 && mo.value) m2.value = mo.value; } catch (e) { }
-      setTimeout(function () { b.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60);
-    };
+    var boiteMotifs = h("div", {}), rapide = joursRapides(da), aide = h("p", { c: "ed-vide" }), champFin = lab("Dernier jour (facultatif)", df);
+    function selonType() {
+      var retard = ty.value.indexOf("Retard") === 0;
+      champFin.style.display = retard ? "none" : "";
+      boiteMotifs.textContent = ""; boiteMotifs.appendChild(listeMotifs(mo, retard ? MOTIFS_RET : MOTIFS_ABS));
+      aide.textContent = retard ? "Un retard se déclare pour un seul jour." : ty.value === "non" ? "Enregistrée comme non justifiée, sur chaque jour de travail de la période." : "Enregistrée comme justifiée pour toute la période.";
+    }
+    ty.onchange = selonType; selonType();
     var ad = h("button", { c: "ed-b ed-p", t: "Enregistrer", type: "button" });
     ad.onclick = function () {
       var a = DATA.agents[sel.selectedIndex]; if (!a) return;
-      var o = { action: "ajout", date: fr(da.value), nom: a.nom, prenom: a.prenom, type: ty.value, motif: mo.value }, f = fi.files && fi.files[0];
-      if (!f) { action("adminAbsence", o); return; }
+      var type = ty.value, retard = type.indexOf("Retard") === 0, d1 = da.value, d2 = retard ? d1 : (df.value || d1), motif = mo.value.trim(), f = fi.files && fi.files[0];
+      if (!d1) { msg("Choisissez le premier jour.", true); return; }
+      if (d2 < d1) { msg("Le dernier jour doit être après le premier.", true); return; }
+      if (motif.length < 3) { msg("Le motif est obligatoire.", true); return; }
+      function envoyer(piece) {
+        if (piece) msg("Envoi du justificatif…");
+        if (type === "aut" || type === "exc" || type === "abs") {   // absence justifiée sur une période : une seule entrée, reconnue partout
+          var o = { action: "ajout", nom: a.nom, prenom: a.prenom, debut: fr(d1), fin: fr(d2), type: "Absence exceptionnelle", motif: (ty.options[ty.selectedIndex].textContent.replace(" (maladie…)", "") + " — " + motif).slice(0, 200), agence: "Samsic, Champéret 3 — Neptune" };
+          if (piece) o.fichier = piece; action("adminConges", o); return;
+        }
+        var jours = [], d = new Date(d1 + "T12:00:00"), fin = new Date(d2 + "T12:00:00"), prevus = String(a.jours || "").toLowerCase(), NS = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
+        for (; d <= fin && jours.length < 31; d.setDate(d.getDate() + 1)) {
+          var prevu = prevus ? prevus.indexOf(NS[d.getDay()]) >= 0 : (d.getDay() >= 1 && d.getDay() <= 5);
+          if (prevu || d1 === d2) jours.push(d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2));
+        }
+        if (!jours.length) { msg("Aucun jour de travail prévu sur cette période.", true); return; }
+        var code = type === "non" ? "Absence non justifiée" : type, i = 0;
+        ad.disabled = true;
+        (function suivant() {
+          var o = { action: "ajout", date: fr(jours[i]), nom: a.nom, prenom: a.prenom, type: code, motif: motif }; if (piece && i === 0) o.fichier = piece;
+          appel("adminAbsence", o, function (r) {
+            if (!(r && r.ok)) { ad.disabled = false; msg((r && r.msg) || "Échec.", true); if (i) charger(); return; }
+            if (++i < jours.length) { suivant(); return; }
+            ad.disabled = false; msg(jours.length > 1 ? jours.length + " jours enregistrés." : (r.msg || "Enregistré")); charger(); if (typeof maj === "function") maj();
+          });
+        })();
+      }
+      if (!f) { envoyer(null); return; }
       var rd = new FileReader();
-      rd.onload = function () { var r = String(rd.result || ""), p = r.indexOf(","); o.fichier = { nom: f.name, b64: p >= 0 ? r.slice(p + 1) : "" }; msg("Envoi du justificatif…"); action("adminAbsence", o); };
+      rd.onload = function () { var r = String(rd.result || ""), p = r.indexOf(","); envoyer({ nom: f.name, b64: p >= 0 ? r.slice(p + 1) : "" }); };
       rd.onerror = function () { msg("Lecture du fichier impossible.", true); };
       rd.readAsDataURL(f);
     };
-    c.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: "Justifier une absence ou excuser un retard" }), h("div", { c: "ed-row" }, [lab("Agent", sel), lab("Jour", da), lab("Type", ty), lab("Justificatif", h("div", {}, [pj, fi]))]), h("div", { style: "margin-top:16px" }, [lab("Motif", mo)]), h("div", { c: "ed-row", style: "margin-top:14px" }, [cor, ref, ann, mic, ad]), h("div", { c: "ed-row", style: "margin-top:10px" }, [h("span", { c: "ed-vide", t: "Absent plusieurs jours (maladie, congé…) ? Saisissez du … au … :" }), multi])]));
+    place.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: "Déclarer une absence ou un retard pour un agent" }), h("div", { c: "ed-row" }, [lab("Agent", sel), lab("Type", ty), lab("Premier jour", da), champFin, lab("Justificatif", h("div", {}, [pj, fi]))]), h("div", { style: "margin-top:10px" }, [rapide]), aide, h("div", { style: "margin-top:10px" }, [boiteMotifs]), h("div", { style: "margin-top:10px" }, [lab("Motif", mo)]), h("div", { c: "ed-row", style: "margin-top:14px" }, [cor, ref, ann, mic, ad])]));
     var dem = ((DATA && DATA.conges) || []).filter(function (x) { return x.type === "Absence exceptionnelle"; });
     var cdm = h("div", { c: "ed-card" }, [h("h3", { t: "Demandes d’absence des agents" })]);
-    cdm.appendChild(blocAjoutDem()); if (!dem.length) cdm.appendChild(h("p", { c: "ed-vide", t: "Aucune demande d’absence." }));
+    if (!dem.length) cdm.appendChild(h("p", { c: "ed-vide", t: "Aucune demande d’absence." }));
     dem.slice(0, 60).forEach(function (x) { cdm.appendChild(ligneDemAbs(x)); });
     c.appendChild(cdm);
     var liste = h("div", { c: "ed-card" }, [h("h3", { t: "Justificatifs enregistrés" })]);
