@@ -19,7 +19,7 @@
 #ed .ed-top .ed-seg button:nth-child(10){--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%273%27/%3E%3Cpath%20d%3D%27M12%202v3M12%2019v3M2%2012h3M19%2012h3M5%205l2%202M17%2017l2%202M19%205l-2%202M7%2017l-2%202%27/%3E%3C/svg%3E")}
 @media(min-width:701px){#ed .ed-top .ed-seg{flex-wrap:wrap!important;overflow:visible!important;justify-content:center;row-gap:4px}}
 @media(min-width:701px) and (max-width:1500px){#ed .ed-top .ed-seg button{padding-left:10px;padding-right:10px;font-size:12.5px}}
-#ed .ir-tuiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+#ed .ir-tuiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
 #ed .ir-tuile{background:#fff;border:1px solid #e7dfc9;border-radius:16px;padding:12px 16px;text-align:center}
 #ed .ir-tuile span{display:block;font-size:13px;color:#6b6250}
 #ed .ir-tuile b{font-size:28px;color:#0b1a2e}
@@ -36,6 +36,23 @@
 #ed .ir-tag.att{background:#fff0d6;color:#8a5600}
 #ed details.ir-i summary{cursor:pointer;color:#8a6d1f;font-size:13px;list-style:none;margin:6px 0}
 @media(max-width:700px){#ed .ir-tuiles{gap:8px}#ed .ir-tuile{padding:8px 6px}#ed .ir-tuile b{font-size:22px}#ed .ir-choix button{padding:9px 13px}}
+/* confort de lecture */
+#ed .ed-top .ed-seg button{flex-direction:column;justify-content:center;gap:5px;border-radius:14px;font-size:15px;font-weight:600;padding:8px 12px;position:relative}
+#ed .ed-top .ed-seg button::before{width:22px;height:22px;flex:0 0 22px}
+#ed .ed-top .ed-seg button>*{position:absolute;top:2px;right:2px}
+@media(min-width:701px) and (max-width:1500px){#ed .ed-top .ed-seg button{font-size:14px;padding:8px 7px}}
+#ed .ed-top h2{font-size:28px}
+#ed .ed-body{width:100%;max-width:1240px;margin-left:auto;margin-right:auto;box-sizing:border-box}
+@media(min-width:1000px){#ed .ed-body{zoom:1.1}}
+#ed .ed-card{padding:24px 28px;margin-bottom:22px}
+#ed .ed-card>h3{text-align:center;font-size:19px;margin-bottom:16px}
+#ed .ed-card>h3[data-ico]::before{content:attr(data-ico);margin-right:10px}
+#ed .ed-card .ed-row{justify-content:center;align-items:flex-end;gap:12px}
+#ed .ed-card>.ed-vide,#ed .ed-card>.ed-note,#ed .ir-etape,#ed details.ir-i summary{text-align:center}
+#ed .ir-choix{justify-content:center}
+#ed .ed-card .ed-la>.ed-row{grid-column:1/-1;margin-top:6px}
+#ed .ir-etape{margin:22px 0 10px;font-size:15.5px}
+@media(max-width:700px){#ed .ed-card{padding:18px 16px}}
 </style>
 <script>(function shim(){
   var URL_APP = "https://script.google.com/macros/s/AKfycbzAc5Ge9XGmOE5bBbOxkN528oSBNvgw3MZEGRZVH15HxMZnVB_MwputipQMebgHXAxO/exec";
@@ -3425,8 +3442,25 @@ var IrisVoix = (function () {
     ov.appendChild(rechercheGlobale());
     var corps = h("div", { c: "ed-body" }); ov.appendChild(corps);
     if (!DATA) corps.appendChild(h("p", { c: "ed-vide", t: "Chargement…" })); else (onglet === "pt" ? panePt : onglet === "ab" ? paneAb : onglet === "rt" ? paneRt : onglet === "cg" ? paneCg : onglet === "sg" ? paneSg : onglet === "pa" ? paneParam : onglet === "ga" ? paneGa : onglet === "qs" ? paneQs : onglet === "cm" ? paneCm : paneAg)(corps);
+    if (DATA) try { chiffresCles(corps, nsg); } catch (e) { }
     ov.scrollTop = y;
   }
+  function chiffresCles(corps, nsg) {
+    var L = DATA.conges || [], auj = fr(iso()), num = function (d) { return String(d).slice(6, 10) + String(d).slice(3, 5) + String(d).slice(0, 2); };
+    var att = L.filter(function (x) { return x.statut === "En attente"; }).length, q = {};
+    L.forEach(function (x) { if (x.statut === "Autorisé" && num(x.debut) <= num(auj) && num(auj) <= num(x.fin)) q[x.nom + "|" + x.prenom] = 1; });
+    var absents = Object.keys(q).length, t = null;
+    if (onglet === "pt") t = [["Pointages affichés", visibles().length], ["À régulariser", nbRegul(), true], ["Agents", DATA.agents.length]];
+    else if (onglet === "cg") t = [["En congé ou absent aujourd’hui", absents], ["Demandes à valider", att, true], ["Demandes au total", L.length]];
+    else if (onglet === "ag") t = [["Agents enregistrés", DATA.agents.length], ["En congé ou absents aujourd’hui", absents], ["Demandes à valider", att, true]];
+    else if (onglet === "sg" && SG) t = [["Signalements à traiter", nsg, true], ["Signalements au total", SG.signalements.length], ["Corrections faites", SG.corrections.length]];
+    if (!t) return;
+    corps.insertBefore(h("div", { c: "ir-tuiles" }, t.map(function (x) { return h("div", { c: "ir-tuile" + (x[2] && x[1] ? " att" : "") }, [h("span", { t: x[0] }), h("b", { t: String(x[1]) })]); })), corps.firstChild);
+  }
+  var DESSINS = [[/retard/i, "⏰"], [/demande/i, "📨"], [/nouvel agent/i, "👤"], [/absent|absence/i, "🗓️"], [/congé/i, "🏖️"], [/pointage/i, "🕘"], [/planning|couverture/i, "📅"], [/agent/i, "👥"], [/signalement|alerte|traiter|blocage/i, "🚩"], [/notification|e-mail|message|communication/i, "✉️"], [/sauvegarde|export|import/i, "💾"], [/code|sécurité|mot de passe|facteurs|scellé|récup/i, "🔒"], [/\bIA\b|reformulation|briefing|résumé/i, "✨"], [/correction|historique|journal/i, "📋"], [/rapport|statistique|taux|absentéisme/i, "📊"], [/paie|certificat|justificatif|conservation|données/i, "📄"]];
+  new MutationObserver(function () {
+    Array.prototype.forEach.call(ov.querySelectorAll(".ed-card>h3:not([data-ico])"), function (t) { var d = DESSINS.filter(function (x) { return x[0].test(t.textContent); })[0]; t.setAttribute("data-ico", d ? d[1] : "✔️"); });
+  }).observe(ov, { childList: true, subtree: true });
   function fermer() { ov.className = ""; document.body.style.overflow = ""; }
   btn.onclick = function () { agFiltre = null; ov.className = "on"; document.body.style.overflow = "hidden"; if (!jourSel) jourSel = iso(); DATA = null; SG = null; dessiner(); charger(); };
   (function () { var ouvrir = btn.onclick; btn.onclick = function () { ouvrir.apply(this, arguments); qsCompteur(); gaCompteur(); sgCompteur(); retardsCompteur(); legCompteur(); try { cmCompteurMaj(); } catch (e) { } }; })();
