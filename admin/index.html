@@ -103,7 +103,6 @@
 @media(min-width:1000px){#ed .ed-body{zoom:1.1}}
 #ed .ed-card{padding:24px 28px;margin-bottom:22px}
 #ed .ed-card>h3{text-align:center;font-size:19px;margin-bottom:16px}
-#ed .ed-card>h3[data-ico]:not([data-ico=""])::before{content:attr(data-ico);margin-right:10px}
 #ed .ed-card .ed-row{justify-content:center;align-items:flex-end;gap:12px}
 #ed .ed-card>.ed-vide,#ed .ed-card>.ed-note,#ed .ir-etape,#ed details.ir-i summary{text-align:center}
 #ed .ed-card>.ed-tag{display:table;margin:0 auto 20px;padding:7px 18px;font-size:13.5px}
@@ -134,6 +133,16 @@
 #ed .ed-card .ed-la>.ed-row{grid-column:1/-1;margin-top:6px}
 #ed .ir-etape{margin:22px 0 10px;font-size:15.5px}
 @media(max-width:700px){#ed .ed-card{padding:18px 16px}}
+/* titres en cartouche bleu nuit et or, sans pictogrammes */
+#ed .ed-card>h3{display:flex;align-items:center;justify-content:center;gap:14px;font:600 17px/1.35 "Cormorant Garamond",Georgia,"Times New Roman",serif;text-transform:uppercase;letter-spacing:.2em;color:#f3ead2;background:linear-gradient(180deg,#14253f,#0b1a2e);border:1px solid #c9a24b;box-shadow:inset 0 0 0 3px #0b1a2e,inset 0 0 0 4px rgba(201,162,75,.45);border-radius:14px;width:fit-content;max-width:100%;margin:0 auto 22px;padding:14px 30px;text-align:center}
+#ed .ed-card>h3::before,#ed .ed-card>h3::after{content:"";width:22px;height:1px;background:#c9a24b;flex:0 0 22px}
+#ed .ed-card.ir-tdb .ir-leg{display:flex;flex-direction:column;gap:12px}
+#ed .ed-card.ir-tdb .ir-l{border:1px solid #e4d6ae;border-left:5px solid var(--t,#c9a24b);border-radius:14px;background:linear-gradient(90deg,#fffdf7,#fff);box-shadow:0 4px 14px rgba(11,26,46,.07);padding:14px 18px}
+#ed .ed-card.ir-tdb .ir-l span{font:500 17px/1.3 Georgia,"Times New Roman",serif;color:#0b1a2e}
+#ed .ed-card.ir-tdb .ir-l b{font:600 22px Georgia,serif;color:#0b1a2e}
+#ed .ed-card.ir-tdb .ir-centre b{font:600 38px Georgia,serif}
+#ed .ed-card.ir-tdb .ir-centre span{text-transform:uppercase;letter-spacing:.08em;font-size:10px}
+@media(max-width:700px){#ed .ed-card>h3{font-size:13.5px;letter-spacing:.12em;padding:11px 14px;gap:9px}#ed .ed-card>h3::before,#ed .ed-card>h3::after{width:12px;flex-basis:12px}#ed .ed-card.ir-tdb .ir-l{padding:11px 12px}#ed .ed-card.ir-tdb .ir-l span{font-size:15px}}
 </style>
 <script>(function shim(){
   var URL_APP = "https://script.google.com/macros/s/AKfycbzAc5Ge9XGmOE5bBbOxkN528oSBNvgw3MZEGRZVH15HxMZnVB_MwputipQMebgHXAxO/exec";
@@ -3641,7 +3650,7 @@ var IrisVoix = (function () {
     function montre(i) { arcs.forEach(function (a, k) { if (a) a.style.opacity = i === null || k === i ? "1" : ".25"; }); gros.textContent = String(i === null ? tot : parts[i].v); petit.textContent = i === null ? unite : parts[i].n; }
     var lignes = h("div", { c: "ir-leg" }, parts.map(function (p, i) {
       var pc = tot ? Math.round(100 * p.v / tot) : 0, pt = h("i", {}), trait = h("u", {}), et = h("em", { t: pc + " %" }); pt.style.background = p.c; trait.style.background = p.c; trait.style.width = pc + "%"; et.style.background = p.c + "22";
-      var l = cliquable(h("div", { c: "ir-l" }, [pt, h("span", { t: p.n }), h("b", { t: String(p.v) }), et, h("s", {}, [trait])]), p.go);
+      var l = cliquable(h("div", { c: "ir-l" }, [pt, h("span", { t: p.n }), h("b", { t: String(p.v) }), et, h("s", {}, [trait])]), p.go); l.style.setProperty("--t", p.c);
       l.onmouseenter = function () { montre(i); }; l.onmouseleave = function () { montre(null); }; return l;
     }));
     return [tuiles, h("div", { c: "ed-card ir-tdb" }, [h("h3", { t: titre }), h("div", { c: "ir-zone" }, [h("div", { c: "ir-anneau" }, [svg, h("div", { c: "ir-centre" }, [gros, petit])]), lignes])])];
