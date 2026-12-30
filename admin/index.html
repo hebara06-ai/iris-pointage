@@ -74,6 +74,10 @@
 #ed .ir-case.repos{background:#f1f1ee;color:#8a8a84;font-weight:400}
 #ed .ir-case.conge{background:#0b1a2e;color:#f3ead2}
 @media(max-width:700px){#ed .ir-tab thead,#ed .ir-plan thead{display:none}#ed .ir-tab tr,#ed .ir-tab td,#ed .ir-plan tr,#ed .ir-plan td,#ed .ir-tab tbody,#ed .ir-plan tbody,#ed .ir-tab,#ed .ir-plan{display:block;width:auto}#ed .ir-tab tr:not(.ir-rf),#ed .ir-plan tr{border:1px solid #e7dfc9;border-radius:14px;margin-bottom:12px;padding:6px}#ed .ir-tab td,#ed .ir-plan td{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;padding:6px 8px;text-align:right}#ed .ir-tab td::before,#ed .ir-plan td::before{content:attr(data-l);font-weight:700;color:#6b6250;text-align:left}#ed .ir-act{min-width:0;justify-content:flex-end}#ed .ir-tab tr.ir-rf td{display:block}}
+#ed .ir-sim{background:linear-gradient(160deg,#eef4ff,#f6efff 55%,#fff7e6);border-top-color:#7c3aed}
+#ed .ir-sim h3{color:#fff;background:linear-gradient(90deg,#3b82f6,#7c3aed,#e5399b);border-radius:14px;padding:12px 16px}
+#ed .ir-sim select,#ed .ir-sim input{background:#fff;border:2px solid #b5ccf5}
+#ed .ir-sim .ed-p{background:linear-gradient(90deg,#3b82f6,#7c3aed);color:#fff;border-color:transparent}
 #ed .ir-etape{margin:16px 0 6px;font-weight:700;color:#0b1a2e;font-size:14px}
 #ed .ir-etape i{font-style:normal;display:inline-block;width:22px;height:22px;line-height:22px;border-radius:50%;background:#0b1a2e;color:#d4af37;text-align:center;margin-right:8px;font-size:12px}
 #ed .ir-choix{display:flex;flex-wrap:wrap;gap:8px}
@@ -1180,7 +1184,7 @@ var IrisVoix = (function () {
   }
   // Simulateur « et si » : effet d'un congé ou d'une absence avant de répondre (n'enregistre rien)
   function carteSimulation() {
-    var carte = h("div", { c: "ed-card" }, [h("h3", { t: "Simuler une demande (et si ?)" })]), sel = agentSelect(), ty = h("select"), d1 = h("input", { type: "date" }), d2 = h("input", { type: "date" }), corps = h("div", {});
+    var carte = h("div", { c: "ed-card ir-sim" }, [h("h3", { t: "Simuler une demande (et si ?)" })]), sel = agentSelect(), ty = h("select"), d1 = h("input", { type: "date" }), d2 = h("input", { type: "date" }), corps = h("div", {});
     [["Congés payés", "Congés payés"], ["Sans solde", "Congé sans solde"], ["Absence exceptionnelle", "Absence autorisée"]].forEach(function (o) { var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; ty.appendChild(op); });
     d1.value = iso(); d2.value = iso();
     carte.appendChild(h("p", { c: "ed-vide", t: "Avant de répondre à une demande, voyez ce qu’elle changerait : jours comptés, solde de congés, demandes qui se chevauchent et couverture de l’équipe jour par jour. Rien n’est enregistré." }));
