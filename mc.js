@@ -4,7 +4,7 @@
   var DOM = [["SAMSIC SÉCURITÉ", "#b0394a"], ["EIFFAGE", "#1f6f78"], ["SODEXO", "#6b4c9a"], ["SAMSIC FLEX", "#c9821a"], ["SAMSIC PROPRETÉ", "#3a8f6b"], ["DILE (ALLIANZ)", "#2d5a8c"], ["ESSET", "#1f2430"]];
   var ETAGES = ["26ème", "25ème", "24ème", "23ème", "22ème", "21ème", "20ème", "19ème", "18ème", "17ème", "16ème", "15ème", "14ème", "13ème", "12ème", "11ème", "8ème", "7ème", "6ème", "5ème", "4ème", "3ème", "2ème", "1er", "RD", "N2", "N1", "RC", "-1", "-2"];
   var LIEUX = ["Open space", "Circulation / couloir", "Salle de réunion / bulle", "Sanitaires", "Douches", "Local technique", "Local archives", "Porte de secours", "Escalier", "Ascenseur / palier", "Fan zone", "Salle d’atelier", "Salle de sport", "Hub", "Espace café / cuisine", "Accueil / hall", "Local poubelles", "Sous-sol", "Parking", "Autre"];
-  var ELEMENTS = ["Bureau / table", "Chaise / fauteuil", "Casiers / rangement", "Tableau / écran", "Porte / poignée", "Fenêtre / vitre", "Sol / moquette", "Mur", "Faux plafond", "Éclairage / prise / câble", "Climatisation / chauffage", "Autre élément"], GENRES = ["Hommes", "Femmes", "PMR hommes", "PMR femmes"];
+  var MOBILIER = ["Bureau", "Table", "Chaise", "Fauteuil", "Canapé", "Casier", "Armoire"], BATIMENT = ["Porte", "Poignée", "Fenêtre", "Vitre", "Sol", "Moquette", "Mur", "Faux plafond", "Éclairage", "Prise", "Câble", "Tableau", "Écran", "Climatisation", "Chauffage", "Autre élément"], GENRES = ["Hommes", "Femmes", "PMR hommes", "PMR femmes"];
   var URG = ["Urgent", "Normal", "Faible"];
   var CSS = ".mc{width:100%;max-width:900px;margin:0 auto;text-align:center;color:#0b1a2e;box-sizing:border-box}.mc *{box-sizing:border-box}" +
     ".mc-carte{background:#fff;border-radius:22px;border-top:3px solid #c9a24b;box-shadow:0 8px 24px rgba(11,26,46,.07);padding:20px 16px;margin:0 0 18px}" +
@@ -14,10 +14,10 @@
     ".mc label{display:block;max-width:440px;margin:16px auto 0;font:600 11px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8a6d2a}" +
     ".mc select,.mc input[type=text],.mc textarea{display:block;width:100%;margin:7px 0 0;padding:13px 14px;font:500 16px system-ui,sans-serif;letter-spacing:0;text-transform:none;text-align:center;text-align-last:center;color:#0b1a2e;border:1px solid #e0d2a8;border-radius:12px;background:#fffefb;min-height:48px}.mc textarea{min-height:84px;text-align:left;text-align-last:left;resize:vertical}" +
     ".mc button.mc-b{display:inline-block;width:auto;margin:6px 4px;padding:12px 22px;border-radius:999px;border:1px solid #e0d2a8;background:#fff;color:#0b1a2e;font:600 14px system-ui,sans-serif;cursor:pointer;min-height:44px}.mc button.mc-or{background:linear-gradient(135deg,#e6c75f,#c9a24b);border-color:#c9a24b}.mc button.mc-b:disabled{opacity:.55}" +
-    ".mc-photo{display:block;max-width:440px;margin:6px auto 0;padding:18px;border:1.5px dashed #c9a24b;border-radius:16px;background:#fffdf6;cursor:pointer;font:600 15px system-ui,sans-serif;color:#0b1a2e}.mc img{max-width:100%;max-height:260px;border-radius:14px;margin-top:10px}" +
+    ".mc-photo{display:block;max-width:440px;margin:6px auto 0;padding:18px;border:1.5px dashed #c9a24b;border-radius:16px;background:#fffdf6;cursor:pointer;font:600 15px system-ui,sans-serif;color:#0b1a2e}.mc img{max-width:100%;max-height:260px;border-radius:14px;margin-top:10px}.mc-vignettes{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}.mc-vignettes div{width:30%;min-width:84px;text-align:center}.mc-vignettes img{width:100%;height:96px;object-fit:cover}" +
     ".mc-ia{max-width:520px;margin:14px auto 0;font:italic 17px/1.5 'Cormorant Garamond',Georgia,serif;color:#4a5268}.mc-deja{max-width:520px;margin:12px auto 0;background:#fdf0d5;border:1px solid #e0b45c;color:#7a5310;border-radius:12px;padding:10px;font:600 14px system-ui,sans-serif}" +
     ".mc-l{border:1px solid #e4d6ae;border-left:6px solid var(--k);border-radius:14px;padding:14px;margin:12px 0;background:#fffefb}.mc-l.non{background:#fbe4e7;border-color:#c0394a}.mc-l .ref{font:600 12px system-ui,sans-serif;letter-spacing:.1em;color:#8a6d2a}.mc-l .lieu{font:600 18px Georgia,serif;margin:4px 0}.mc-l .txt{font:17px/1.45 'Cormorant Garamond',Georgia,serif}" +
-    ".mc-p{display:inline-block;border-radius:999px;padding:3px 11px;margin:6px 3px 0;font:600 12px system-ui,sans-serif;background:#eee9dc}.mc-dest{display:flex;align-items:center;gap:12px;max-width:520px;margin:8px auto;padding:10px 14px;border:1px solid #e4d6ae;border-radius:14px;background:#fffefb;text-align:left}.mc-dest>span:nth-child(2){flex:1;min-width:0}.mc-dest b{display:block;font:600 16px Georgia,serif}.mc-dest small{display:block;font:13px system-ui,sans-serif;color:#6e6a60;overflow-wrap:anywhere}.mc .mc-case input{width:22px;height:22px;min-height:0;margin:0;accent-color:#c9a24b;cursor:pointer}.mc button.mc-retire{border:0;background:none;color:#b0394a;font:600 10.5px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;padding:8px 2px;width:auto;margin:0}.mc-choix{margin-top:12px;padding:10px;border:1px solid #c9a24b;border-radius:16px;background:#fffdf6}.mc-demo{background:#b0394a;color:#fff;border-radius:16px;padding:16px;margin:0 0 16px;font:700 17px/1.4 system-ui,sans-serif}.mc-msg{min-height:20px;margin:10px 0 0;font:600 14px system-ui,sans-serif;color:#8a6d2a}.mc-msg.ko{color:#b0394a}" +
+    ".mc-p{display:inline-block;border-radius:999px;padding:3px 11px;margin:6px 3px 0;font:600 12px system-ui,sans-serif;background:#eee9dc}.mc-dest{display:flex;align-items:center;gap:12px;max-width:520px;margin:8px auto;padding:10px 14px;border:1px solid #e4d6ae;border-radius:14px;background:#fffefb;text-align:left}.mc-dest>span:nth-child(2){flex:1;min-width:0}.mc-dest b{display:block;font:600 16px Georgia,serif}.mc-dest small{display:block;font:13px system-ui,sans-serif;color:#6e6a60;overflow-wrap:anywhere}.mc .mc-case input{width:22px;height:22px;min-height:0;margin:0;accent-color:#c9a24b;cursor:pointer}.mc button.mc-retire{border:0;background:none;color:#b0394a;font:600 10.5px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;padding:8px 2px;width:auto;margin:0}.mc-choix{margin-top:12px;padding:10px;border:1px solid #c9a24b;border-radius:16px;background:#fffdf6}.mc{margin-top:20px}.mc-demo{background:#b0394a;color:#fff;border-radius:16px;padding:16px;margin:0 0 16px;font:700 17px/1.4 system-ui,sans-serif}.mc-msg{min-height:20px;margin:10px 0 0;font:600 14px system-ui,sans-serif;color:#8a6d2a}.mc-msg.mc-err{color:#b0394a}" +
     "@media(max-width:520px){.mc-tuile b{font-size:24px}.mc-barre{grid-template-columns:minmax(0,118px) minmax(0,1fr) 24px;font-size:12.5px}}";
 
   function h(t, a, k) { var e = document.createElement(t); a = a || {}; Object.keys(a).forEach(function (n) { if (n === "c") e.className = a[n]; else if (n === "t") e.textContent = a[n]; else if (n === "clic") e.onclick = a[n]; else e.setAttribute(n, a[n]); }); (k || []).forEach(function (x) { if (x) e.appendChild(x); }); return e; }
@@ -36,7 +36,9 @@
       deux.textContent = "";
       deux.style.display = un.value && un.value !== "Autre" ? "" : "none";
       deux.appendChild(h("option", { value: "", t: genre ? "Hommes, femmes ou PMR ?" : "Qu’est-ce qui est concerné ?" }));
-      (genre ? GENRES : ELEMENTS).forEach(function (v) { deux.appendChild(h("option", { value: v, t: v })); });
+      var option = function (v) { return h("option", { value: v, t: v }); };
+      if (genre) GENRES.forEach(function (v) { deux.appendChild(option(v)); });
+      else [["Mobilier", MOBILIER], ["Bâtiment et équipements", BATIMENT]].forEach(function (g) { var og = h("optgroup"); og.label = g[0]; g[1].forEach(function (v) { og.appendChild(option(v)); }); deux.appendChild(og); });
     };
     Object.defineProperty(bloc, "value", { get: function () { if (un.value === "Autre") return un.value; return un.value && deux.value ? un.value + " · " + deux.value : ""; } });
     return bloc;
@@ -87,7 +89,7 @@
     if (!document.getElementById("mc-css")) document.head.appendChild(h("style", { id: "mc-css", t: CSS }));
     var racine = h("div", { c: "mc" }), zStats = h("div"), zForm = h("div", { c: "mc-carte" }), zEnvoi = h("div", { c: "mc-carte" }), zListe = h("div", { c: "mc-carte" });
     var photo = "", brouillon = null, donnees = null, demo = [], filtre = { dom: "", st: "" }, liste0 = [{ n: "Claire MARTIN (essai)", e: "claire@exemple.fr", a: true }, { n: "Lucas DUBOIS (essai)", e: "lucas@exemple.fr", a: false }];
-    if (o.demo()) racine.appendChild(h("div", { c: "mc-demo", t: "Mode démonstration : rien n’est enregistré ni envoyé. Quittez ce mode pour un vrai constat." })); var zFile = h("div"); racine.appendChild(zFile); racine.appendChild(zStats); racine.appendChild(zForm); if (o.admin) racine.appendChild(zEnvoi); racine.appendChild(zListe);
+    if (o.demo()) racine.appendChild(h("div", { c: "mc-demo", t: "Mode démonstration : rien n’est enregistré ni envoyé. Quittez ce mode pour un vrai constat." })); var zFile = h("div"); racine.appendChild(zFile); racine.appendChild(zForm); racine.appendChild(zStats); if (o.admin) racine.appendChild(zEnvoi); racine.appendChild(zListe);
 
     function appeler(nom, arg, ok, ko) {
       if (o.demo()) { setTimeout(function () { ok(faux(nom, arg)); }, 200); return; }
@@ -101,7 +103,7 @@
       if (nom === "mcStatut") { demo.forEach(function (x) { if (x.ref === a.ref) x.statut = a.fait ? "Fait" : "En attente"; }); return { ok: true, msg: "Essai." }; }
       return { ok: false, msg: "Indisponible en démonstration." };
     }
-    function message(z, t, ko) { var m = z.querySelector(".mc-msg"); if (m) { m.textContent = t || ""; m.className = "mc-msg" + (ko ? " ko" : ""); } }
+    function message(z, t, ko) { var m = z.querySelector(".mc-msg"); if (m) { m.textContent = t || ""; m.className = "mc-msg" + (ko ? " mc-err" : ""); } }
 
     function stats() {
       zStats.textContent = ""; var s = donnees.stats;
@@ -119,47 +121,62 @@
     }
 
     function formulaire() {
-      zForm.textContent = ""; photo = ""; brouillon = null;
-      var etage = liste(ETAGES, "", "Choisir l’étage"), lieu = choixLieu(), prec = h("input", { type: "text", maxlength: "120", placeholder: "Ex. porte 2235, côté fenêtres" }), texte = h("textarea", { maxlength: "500", placeholder: "Ex. la poignée de la porte est cassée. Vous pouvez dicter avec le micro du clavier." });
-      var fichier = h("input", { type: "file", accept: "image/*", style: "display:none", "data-iv-no": "1" }), apercu = h("div"), zone = h("span", { c: "mc-photo", t: "Prendre ou choisir une photo" });
-      fichier.onchange = function () { var f = fichier.files && fichier.files[0]; if (!f) return; reduire(f, function (u) { photo = u.split(",")[1]; apercu.textContent = ""; apercu.appendChild(h("img", { src: u, alt: "Photo du constat" })); zone.textContent = "Changer la photo"; revue.textContent = ""; brouillon = null; }); };
+      zForm.textContent = ""; var photos = [], retouche = false, tour = 0, minuterie = 0; brouillon = null;
+      var etage = liste(ETAGES, "", "Choisir l’étage"), lieu = choixLieu(), prec = h("input", { type: "text", "data-iv-no": "1", maxlength: "120", placeholder: "Ex. porte 2235, côté fenêtres" }), texte = h("textarea", { maxlength: "500", placeholder: "Ex. la poignée de la porte est cassée. Vous pouvez dicter avec le micro du clavier." });
+      var fichier = h("input", { type: "file", accept: "image/*", multiple: "multiple", style: "display:none", "data-iv-no": "1" }), apercu = h("div", { c: "mc-vignettes" }), zone = h("span", { c: "mc-photo", t: "Prendre ou choisir une photo" }), choix = h("label", {}, [zone, fichier]);
+      function montrer() {
+        apercu.textContent = "";
+        photos.forEach(function (p, i) { apercu.appendChild(h("div", {}, [h("img", { src: "data:image/jpeg;base64," + p, alt: "Photo " + (i + 1) }), h("button", { c: "mc-retire", type: "button", t: "Retirer", clic: function () { photos.splice(i, 1); montrer(); } })])); });
+        zone.textContent = photos.length ? "Ajouter une photo (" + photos.length + " sur 3)" : "Prendre ou choisir une photo";
+        choix.style.display = photos.length < 3 ? "" : "none"; revue.textContent = ""; brouillon = null; retouche = false;
+      }
+      fichier.onchange = function () {
+        var F = Array.prototype.slice.call(fichier.files || []), trop = F.length > 3 - photos.length; fichier.value = "";
+        F.slice(0, 3 - photos.length).reduce(function (p, f) { return p.then(function () { return new Promise(function (ok) { reduire(f, function (u) { if (photos.length < 3) photos.push(u.split(",")[1]); montrer(); ok(); }); }); }); }, Promise.resolve()).then(function () { if (trop) message(zForm, "Trois photos au maximum.", true); bientot(300); });
+      };
       var revue = h("div"), analyser = h("button", { c: "mc-b mc-or", type: "button", t: "Analyser la photo" }), envoi = identifiant();
-      function saisie() { return { id: envoi, quand: Date.now(), admin: !!o.admin, etage: etage.value, lieu: lieu.value, precision: prec.value, texte: texte.value, photo: photo }; }
+      function saisie() { return { id: envoi, quand: Date.now(), admin: !!o.admin, etage: etage.value, lieu: lieu.value, precision: prec.value, texte: texte.value, photo: photos[0], photos: photos.slice() }; }
       function mettreDeCote(q) {
         garder(q).then(function () { formulaire(); message(zForm, "Gardé sur ce téléphone. Il partira tout seul au retour du réseau."); }, function () { message(zForm, "Impossible de garder le constat sur ce téléphone : gardez cette page ouverte.", true); });
       }
       // sans réseau : l'agent choisit le service et l'urgence, ou laisse IRIS le faire à l'envoi
       function horsLigne() {
-        if (!photo || !etage.value || !lieu.value) return message(zForm, "Photo, étage et lieu sont nécessaires.", true);
+        if (!photos.length) return message(zForm, "Ajoutez une photo.", true);
         revue.textContent = ""; message(zForm, "");
         var dom = liste(DOM.map(function (d) { return d[0]; }), "", "IRIS choisira"), urg = liste(URG, "", "IRIS choisira");
         revue.appendChild(h("div", { c: "mc-deja", t: "Pas de réseau : votre constat sera gardé sur le téléphone puis envoyé automatiquement." }));
         revue.appendChild(champ("Service concerné", dom)); revue.appendChild(champ("Urgence", urg));
-        revue.appendChild(h("button", { c: "mc-b mc-or", type: "button", t: "Garder et envoyer plus tard", clic: function () { this.disabled = true; var q = saisie(); q.domaine = dom.value; q.urgence = urg.value; q.constat = ""; mettreDeCote(q); } }));
+        revue.appendChild(h("button", { c: "mc-b mc-or", type: "button", t: "Garder et envoyer plus tard", clic: function () { if (!etage.value || !lieu.value) return message(zForm, "Choisissez l’étage et le lieu avant de garder.", true); this.disabled = true; var q = saisie(); q.domaine = dom.value; q.urgence = urg.value; q.constat = ""; mettreDeCote(q); } }));
         revue.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
       analyser.onclick = function () {
-        if (!photo) return message(zForm, "Ajoutez une photo.", true);
-        if (!etage.value || !lieu.value) return message(zForm, "Choisissez l’étage et le lieu.", true);
+        if (!photos.length) return message(zForm, "Ajoutez une photo.", true);
         if (!o.demo() && !navigator.onLine) return horsLigne();
-        analyser.disabled = true; message(zForm, "IRIS regarde la photo…"); var q = saisie();
-        appeler("mcAnalyser", q, function (r) { analyser.disabled = false; if (!r || !r.ok) return message(zForm, (r && r.msg) || "Analyse impossible.", true); message(zForm, r.msg || ""); relecture(r, q); }, function () { analyser.disabled = false; horsLigne(); });
+        var moi = ++tour; analyser.disabled = true; message(zForm, "IRIS regarde la photo…"); var q = saisie();
+        appeler("mcAnalyser", q, function (r) { if (moi !== tour) return; analyser.disabled = false; if (!r || !r.ok) return message(zForm, (r && r.msg) || "Analyse impossible.", true); message(zForm, r.msg || ""); relecture(r, q); }, function () { if (moi !== tour) return; analyser.disabled = false; horsLigne(); });
       };
+      // relance après une photo, la remarque, l'étage ou le lieu (jamais par-dessus un constat retouché)
+      function bientot(ms) { clearTimeout(minuterie); minuterie = setTimeout(function () { if (photos.length && !retouche && zForm.contains(analyser) && (o.demo() || navigator.onLine)) analyser.onclick(); }, ms); }
+      texte.addEventListener("input", function () { bientot(2500); });
+      etage.addEventListener("change", function () { bientot(300); });
+      lieu.addEventListener("change", function () { bientot(1200); }, true);
       function relecture(r, q) {
         revue.textContent = ""; brouillon = r;
-        var constat = h("textarea", { maxlength: "400" }); constat.value = r.constat || "";
+        var constat = h("textarea", { maxlength: "400", "data-iv-no": "1" }); constat.value = r.constat || "";
+        constat.oninput = function () { retouche = true; };
         var dom = liste(DOM.map(function (d) { return d[0]; }), r.domaine), urg = liste(URG, r.urgence), envoyer = h("button", { c: "mc-b mc-or", type: "button", t: "Envoyer le constat" });
         if (r.analyse) revue.appendChild(h("p", { c: "mc-ia", t: "Ce qu’IRIS voit : " + r.analyse }));
         if (r.deja) revue.appendChild(h("div", { c: "mc-deja", t: r.deja }));
         revue.appendChild(champ("Constat envoyé au client", constat)); revue.appendChild(champ("Service concerné", dom)); revue.appendChild(champ("Urgence", urg)); revue.appendChild(envoyer);
         envoyer.onclick = function () {
-          envoyer.disabled = true; message(zForm, "Envoi…"); var q2 = saisie();
+          if (!etage.value || !lieu.value) return message(zForm, "Choisissez l’étage et le lieu avant d’envoyer.", true);
+          clearTimeout(minuterie); tour++; envoyer.disabled = true; message(zForm, "Envoi…"); var q2 = saisie();
           q2.constat = constat.value; q2.domaine = dom.value; q2.urgence = urg.value; q2.nature = brouillon.nature; q2.analyse = brouillon.analyse; q2.dejaRef = brouillon.dejaRef;
           appeler("mcEnregistrer", q2, function (x) { if (!x || !x.ok) { envoyer.disabled = false; return message(zForm, (x && x.msg) || "Envoi impossible.", true); } formulaire(); message(zForm, x.msg); charger(); }, function () { mettreDeCote(q2); });
         };
         revue.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
-      [h("h3", { c: "mc-t", t: "Nouveau constat" }), h("div", {}, [h("label", {}, [zone, fichier]), apercu]), champ("Étage", etage), champ("Lieu", lieu), champ("Précision", prec), champ("Votre remarque", texte), h("div", { style: "margin-top:14px" }, [analyser]), revue, h("div", { c: "mc-msg" })].forEach(function (x) { zForm.appendChild(x); });
+      [h("h3", { c: "mc-t", t: "Nouveau constat" }), h("div", {}, [choix, apercu]), champ("Étage", etage), champ("Lieu", lieu), champ("Localisation précise", prec), champ("Votre remarque", texte), h("div", { style: "margin-top:14px" }, [analyser]), revue, h("div", { c: "mc-msg" })].forEach(function (x) { zForm.appendChild(x); });
     }
 
     function envois() {
@@ -227,7 +244,7 @@
         c.appendChild(h("div", {}, [p, h("span", { c: "mc-p", t: x.urgence }), h("span", { c: "mc-p", t: x.retard ? "Non fait depuis plus de 48 h" : x.statut })]));
         if (x.deja) c.appendChild(h("div", { c: "mc-deja", t: x.deja }));
         var zp = h("div"), actions = h("div", { style: "margin-top:6px" });
-        if (x.photo) actions.appendChild(h("button", { c: "mc-b", type: "button", t: "Voir la photo", clic: function () { var b = this; b.disabled = true; appeler("mcPhoto", x.ref, function (r) { b.disabled = false; if (r && r.ok) { zp.textContent = ""; zp.appendChild(h("img", { src: "data:image/jpeg;base64," + r.b64, alt: x.ref })); } }, function () { b.disabled = false; }); } }));
+        if (x.photo) actions.appendChild(h("button", { c: "mc-b", type: "button", t: "Voir les photos", clic: function () { var b = this; b.disabled = true; appeler("mcPhoto", x.ref, function (r) { b.disabled = false; if (r && r.ok) { zp.textContent = ""; (r.photos || [r.b64]).forEach(function (p) { zp.appendChild(h("img", { src: "data:image/jpeg;base64," + p, alt: x.ref })); }); } }, function () { b.disabled = false; }); } }));
         if (o.admin) actions.appendChild(h("button", { c: "mc-b", type: "button", t: x.statut === "Fait" ? "Remettre en attente" : "Marquer fait", clic: function () { var b = this; b.disabled = true; appeler("mcStatut", { ref: x.ref, fait: x.statut !== "Fait" }, function (r) { if (r && r.ok) charger(); else { b.disabled = false; message(zListe, (r && r.msg) || "Impossible.", true); } }, function (m) { b.disabled = false; message(zListe, m, true); }); } }));
         c.appendChild(actions); c.appendChild(zp); zListe.appendChild(c);
       });
