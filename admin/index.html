@@ -19,11 +19,32 @@
 #ed .ed-top .ed-seg button:nth-child(10){--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%273%27/%3E%3Cpath%20d%3D%27M12%202v3M12%2019v3M2%2012h3M19%2012h3M5%205l2%202M17%2017l2%202M19%205l-2%202M7%2017l-2%202%27/%3E%3C/svg%3E")}
 @media(min-width:701px){#ed .ed-top .ed-seg{flex-wrap:wrap!important;overflow:visible!important;justify-content:center;row-gap:4px}}
 @media(min-width:701px) and (max-width:1500px){#ed .ed-top .ed-seg button{padding-left:10px;padding-right:10px;font-size:12.5px}}
-#ed .ir-tuiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
-#ed .ir-tuile{background:#fff;border:1px solid #e7dfc9;border-radius:16px;padding:12px 16px;text-align:center}
-#ed .ir-tuile span{display:block;font-size:13px;color:#6b6250}
-#ed .ir-tuile b{font-size:28px;color:#0b1a2e}
-#ed .ir-tuile.att b{color:#a86a00}
+#ed .ir-tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px}
+#ed .ir-tuile{background:#0b1a2e;border-radius:16px;border-top:4px solid #d4af37;padding:14px 10px;text-align:center;color:#fff;transition:transform .15s}
+#ed .ir-tuile b{display:block;font-size:32px;line-height:1.15;color:#fff}
+#ed .ir-tuile span{display:block;font-size:13px;color:#d7deea}
+#ed .ir-tuile i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+#ed .ir-tuile.go,#ed .ir-l.go{cursor:pointer}
+#ed .ir-tuile.go:hover{transform:translateY(-3px)}
+#ed .ed-card,#ed details.ir-pli{scroll-margin-top:175px}
+#ed .ir-zone{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:28px}
+#ed .ir-anneau{position:relative;width:190px;height:190px;flex:0 0 190px}
+#ed .ir-anneau svg{width:100%;height:100%}
+#ed .ir-anneau circle{transition:opacity .2s}
+#ed .ir-centre{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 34px}
+#ed .ir-centre b{font-size:34px;color:#0b1a2e;line-height:1.1}
+#ed .ir-centre span{font-size:12px;color:#6b6250;line-height:1.25}
+#ed .ir-leg{flex:1 1 320px;min-width:0}
+#ed .ir-l{display:grid;grid-template-columns:12px minmax(0,1.3fr) auto 58px minmax(60px,1fr);align-items:center;gap:10px;padding:11px 8px;border-bottom:1px solid #eee9dc;border-radius:10px;font-size:14.5px}
+#ed .ir-l:hover{background:#faf7ee}
+#ed .ir-l>i{width:11px;height:11px;border-radius:50%}
+#ed .ir-l em{font-style:normal;font-size:12.5px;font-weight:700;text-align:center;border-radius:999px;padding:2px 0;color:#0b1a2e}
+#ed .ir-l s{display:block;height:8px;border-radius:999px;background:#eee9dc;overflow:hidden;text-decoration:none}
+#ed .ir-l u{display:block;height:100%;text-decoration:none;border-radius:999px}
+#ed .ga-k button,#ed .qs-k button{background:#0b1a2e!important;color:#fff!important;border:0!important;border-top:4px solid #d4af37!important}
+#ed .ga-k button b,#ed .qs-k button b,#ed .ga-k button span,#ed .qs-k button span{color:#fff!important}
+#ed .qs-k button.on{background:#1d3461!important;border-top-color:#22C7D6!important}
+@media(max-width:700px){#ed .ir-tuiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#ed .ir-tuile b{font-size:24px}#ed .ir-l{grid-template-columns:12px minmax(0,1fr) auto 52px}#ed .ir-l s{grid-column:2/-1}#ed .ir-choix button{padding:9px 13px}}
 #ed .ir-etape{margin:16px 0 6px;font-weight:700;color:#0b1a2e;font-size:14px}
 #ed .ir-etape i{font-style:normal;display:inline-block;width:22px;height:22px;line-height:22px;border-radius:50%;background:#0b1a2e;color:#d4af37;text-align:center;margin-right:8px;font-size:12px}
 #ed .ir-choix{display:flex;flex-wrap:wrap;gap:8px}
@@ -35,7 +56,7 @@
 #ed .ir-tag.non{background:#fbe6e4;color:#9b2318}
 #ed .ir-tag.att{background:#fff0d6;color:#8a5600}
 #ed details.ir-i summary{cursor:pointer;color:#8a6d1f;font-size:13px;list-style:none;margin:6px 0}
-@media(max-width:700px){#ed .ir-tuiles{gap:8px}#ed .ir-tuile{padding:8px 6px}#ed .ir-tuile b{font-size:22px}#ed .ir-choix button{padding:9px 13px}}
+
 /* confort de lecture */
 #ed .ed-top .ed-seg button{flex-direction:column;justify-content:center;gap:5px;border-radius:14px;font-size:15px;font-weight:600;padding:8px 12px;position:relative}
 #ed .ed-top .ed-seg button::before{width:22px;height:22px;flex:0 0 22px}
@@ -1015,15 +1036,6 @@ var IrisVoix = (function () {
     });
     ad.textContent = retard ? "Enregistrer le retard" : "Enregistrer l’absence"; ad.className = "ed-b ed-p ir-valider";
     place.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: retard ? "Déclarer un retard" : "Déclarer une absence" }), etape(1, "Qui et quand"), h("div", { c: "ed-row" }, [lab("Agent", sel), lab(retard ? "Jour du retard" : "Premier jour", da), retard ? lab("Heure prévue (facultatif)", hp) : champFin, retard ? lab("Heure d’arrivée (facultatif)", ha) : null]), h("div", { style: "margin-top:8px" }, [rapide]), etape(2, retard ? "Décision" : "Type d’absence"), choix, aide, etape(3, "Motif"), puces, h("div", { style: "margin-top:10px" }, [boiteMotifs]), h("div", { style: "margin-top:10px" }, [lab("Motif", mo)]), h("div", { c: "ed-row", style: "margin-top:10px" }, [cor, ref, ann, mic, lab("Justificatif", h("div", {}, [pj, fi]))]), ad]));
-    // trois chiffres du haut
-    var auj = fr(iso()), moisC = auj.slice(2), num = function (d) { return d.slice(6, 10) + d.slice(3, 5) + d.slice(0, 2); };
-    var miens = DATA.absences.filter(function (x) { return (String(x.type || "").toLowerCase().indexOf("retard") === 0) === !!retard; });
-    var dA = retard ? [] : (DATA.conges || []).filter(function (x) { return x.type === "Absence exceptionnelle"; });
-    var qui = {}; miens.forEach(function (x) { if (x.date === auj) qui[x.nom + "|" + x.prenom] = 1; }); dA.forEach(function (x) { if (x.statut === "Autorisé" && num(x.debut) <= num(auj) && num(auj) <= num(x.fin)) qui[x.nom + "|" + x.prenom] = 1; });
-    var nMois = miens.filter(function (x) { return String(x.date).slice(2) === moisC; }).length + dA.filter(function (x) { return x.statut === "Autorisé" && String(x.debut).slice(2) === moisC; }).length;
-    var nAtt = retard ? retardsAttente() : dA.filter(function (x) { return x.statut === "En attente"; }).length;
-    function tuile(t, n, c2) { return h("div", { c: "ir-tuile" + (c2 && n ? " att" : "") }, [h("span", { t: t }), h("b", { t: String(n) })]); }
-    place.insertBefore(h("div", { c: "ir-tuiles" }, [tuile(retard ? "Retards aujourd’hui" : "Absents aujourd’hui", Object.keys(qui).length), tuile(retard ? "À décider" : "Demandes à valider", nAtt, true), tuile(retard ? "Retards ce mois" : "Absences ce mois", nMois)]), place.firstChild);
     var dem = ((DATA && DATA.conges) || []).filter(function (x) { return x.type === "Absence exceptionnelle"; });
     var cdm = h("div", { c: "ed-card" }, [h("h3", { t: "Demandes d’absence des agents" })]);
     if (!dem.length) cdm.appendChild(h("p", { c: "ed-vide", t: "Aucune demande d’absence." }));
@@ -3502,19 +3514,80 @@ var IrisVoix = (function () {
     if (DATA) try { chiffresCles(corps, nsg); } catch (e) { }
     ov.scrollTop = y;
   }
+  // Tableau de bord en tête de chaque onglet, aux couleurs d’IRIS : tuiles bleu nuit, anneau et barres
+  var C = { vert: "#22C55E", orange: "#F59E0B", rouge: "#EF4444", ciel: "#22C7D6", sable: "#cdb88a", violet: "#7c3aed", bleu: "#3b82f6", rose: "#e5399b" };
+  function versCadre(re) { return function () { var t = Array.prototype.filter.call(ov.querySelectorAll(".ed-card>h3"), function (x) { return re.test(x.textContent) && !x.parentNode.classList.contains("ir-tdb"); })[0]; if (t) t.parentNode.scrollIntoView({ behavior: "smooth", block: "start" }); }; }
+  function cliquable(el, go) { if (!go) return el; el.tabIndex = 0; el.setAttribute("role", "button"); el.classList.add("go"); el.onclick = go; el.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; return el; }
+  function irTdb(titre, unite, extra, parts) {
+    var NS = "http://www.w3.org/2000/svg", tot = parts.reduce(function (a, p) { return a + p.v; }, 0), R = 60, P = 2 * Math.PI * R, off = 0, arcs = [];
+    function sv(n, at) { var e = document.createElementNS(NS, n); for (var k in at) e.setAttribute(k, at[k]); return e; }
+    var tuiles = h("div", { c: "ir-tuiles" }, extra.concat(parts).map(function (p) {
+      var pt = h("i", {}); pt.style.background = p.c;
+      var t = cliquable(h("div", { c: "ir-tuile" }, [h("b", { t: String(p.v) }), h("span", {}, [pt, document.createTextNode(p.n)])]), p.go); t.style.borderTopColor = p.c; return t;
+    }));
+    var svg = sv("svg", { viewBox: "0 0 160 160", "aria-hidden": "true" });
+    svg.appendChild(sv("circle", { cx: 80, cy: 80, r: R, fill: "none", stroke: "#eee9dc", "stroke-width": 18 }));
+    parts.forEach(function (p, i) {
+      if (!tot || !p.v) return; var l = P * p.v / tot;
+      arcs[i] = sv("circle", { cx: 80, cy: 80, r: R, fill: "none", stroke: p.c, "stroke-width": 18, "stroke-dasharray": Math.max(l - 1.5, 1) + " " + (P - Math.max(l - 1.5, 1)), "stroke-dashoffset": -off, transform: "rotate(-90 80 80)" });
+      svg.appendChild(arcs[i]); off += l;
+    });
+    var gros = h("b", { t: String(tot) }), petit = h("span", { t: unite });
+    function montre(i) { arcs.forEach(function (a, k) { if (a) a.style.opacity = i === null || k === i ? "1" : ".25"; }); gros.textContent = String(i === null ? tot : parts[i].v); petit.textContent = i === null ? unite : parts[i].n; }
+    var lignes = h("div", { c: "ir-leg" }, parts.map(function (p, i) {
+      var pc = tot ? Math.round(100 * p.v / tot) : 0, pt = h("i", {}), trait = h("u", {}), et = h("em", { t: pc + " %" }); pt.style.background = p.c; trait.style.background = p.c; trait.style.width = pc + "%"; et.style.background = p.c + "22";
+      var l = cliquable(h("div", { c: "ir-l" }, [pt, h("span", { t: p.n }), h("b", { t: String(p.v) }), et, h("s", {}, [trait])]), p.go);
+      l.onmouseenter = function () { montre(i); }; l.onmouseleave = function () { montre(null); }; return l;
+    }));
+    return [tuiles, h("div", { c: "ed-card ir-tdb" }, [h("h3", { t: titre }), h("div", { c: "ir-zone" }, [h("div", { c: "ir-anneau" }, [svg, h("div", { c: "ir-centre" }, [gros, petit])]), lignes])])];
+  }
   function chiffresCles(corps, nsg) {
-    var L = DATA.conges || [], auj = fr(iso()), num = function (d) { return String(d).slice(6, 10) + String(d).slice(3, 5) + String(d).slice(0, 2); };
-    var att = L.filter(function (x) { return x.statut === "En attente"; }).length, q = {};
+    var L = DATA.conges || [], A = DATA.absences || [], auj = fr(iso()), num = function (d) { return String(d).slice(6, 10) + String(d).slice(3, 5) + String(d).slice(0, 2); };
+    var mois = auj.slice(2), retard = function (x) { return String(x.type || "").toLowerCase().indexOf("retard") === 0; };
+    var nb = function (l, f) { return l.filter(f).length; }, statut = function (l, v) { return nb(l, function (x) { return x.statut === v; }); };
+    var att = statut(L, "En attente"), q = {};
     L.forEach(function (x) { if (x.statut === "Autorisé" && num(x.debut) <= num(auj) && num(auj) <= num(x.fin)) q[x.nom + "|" + x.prenom] = 1; });
     var absents = Object.keys(q).length, t = null;
-    if (onglet === "pt") t = [["Pointages affichés", visibles().length], ["À régulariser", nbRegul(), true], ["Agents", DATA.agents.length]];
-    else if (onglet === "cg") t = [["En congé ou absent aujourd’hui", absents], ["Demandes à valider", att, true], ["Demandes au total", L.length]];
-    else if (onglet === "ag") t = [["Agents enregistrés", DATA.agents.length], ["En congé ou absents aujourd’hui", absents], ["Demandes à valider", att, true]];
-    else if (onglet === "sg" && SG) t = [["Signalements à traiter", nsg, true], ["Signalements au total", SG.signalements.length], ["Corrections faites", SG.corrections.length]];
+    if (onglet === "pt") {
+      var v = visibles(), finis = nb(v, function (p) { return !!p.depart; }), cours = nb(v, function (p) { var e = !p.depart && etatPt(p); return !!(e && e.cle === "encours"); });
+      var cg = Object.keys(CGJ[jourSel] || {}).filter(function (k) { return k !== "__echec"; }).length;
+      t = irTdb("Tableau de bord des pointages", "situations", [{ n: "pointages affichés", v: v.length, c: C.bleu }], [
+        { n: "Journées terminées", v: finis, c: C.vert, go: versCadre(/pointage\(s\)/) }, { n: "En cours", v: cours, c: C.ciel, go: versCadre(/pointage\(s\)/) },
+        { n: "À régulariser", v: nbRegul(), c: C.orange, go: versCadre(/régulariser/i) }, { n: "En congé ou absents", v: cg, c: C.violet, go: versCadre(/couverture/i) }]);
+    } else if (onglet === "ab") {
+      var dm = L.filter(function (x) { return x.type === "Absence exceptionnelle"; }), am = A.filter(function (x) { return !retard(x) && String(x.date).slice(2) === mois; });
+      var non = nb(am, function (x) { return /non/i.test(x.type); }), dmois = nb(dm, function (x) { return x.statut === "Autorisé" && String(x.debut).slice(2) === mois; });
+      var qa = {}; am.forEach(function (x) { if (x.date === auj) qa[x.nom + "|" + x.prenom] = 1; }); dm.forEach(function (x) { if (x.statut === "Autorisé" && num(x.debut) <= num(auj) && num(auj) <= num(x.fin)) qa[x.nom + "|" + x.prenom] = 1; });
+      t = irTdb("Tableau de bord des absences du mois", "absences", [{ n: "absents aujourd’hui", v: Object.keys(qa).length, c: C.bleu }], [
+        { n: "Justifiées", v: am.length - non + dmois, c: C.ciel, go: versCadre(/absences enregistrées/i) }, { n: "Non justifiées", v: non, c: C.rouge, go: versCadre(/absences enregistrées/i) },
+        { n: "Demandes à valider", v: statut(dm, "En attente"), c: C.orange, go: versCadre(/demandes d.absence/i) }, { n: "Demandes refusées", v: statut(dm, "Refusé"), c: C.rose, go: versCadre(/demandes d.absence/i) }]);
+    } else if (onglet === "rt") {
+      var rm = A.filter(function (x) { return retard(x) && String(x.date).slice(2) === mois; }), rnon = nb(rm, function (x) { return /non excus/i.test(x.type); }), simple = nb(rm, function (x) { return /précis/i.test(x.type); });
+      t = irTdb("Tableau de bord des retards du mois", "retards", [{ n: "retards aujourd’hui", v: nb(rm, function (x) { return x.date === auj; }), c: C.bleu }], [
+        { n: "Excusés", v: rm.length - rnon - simple, c: C.vert, go: versCadre(/retards enregistrés/i) }, { n: "Non excusés", v: rnon, c: C.rouge, go: versCadre(/retards enregistrés/i) },
+        { n: "Retard simple", v: simple, c: C.orange, go: versCadre(/retards enregistrés/i) }, { n: "À décider", v: retardsAttente(), c: C.violet, go: versCadre(/signalés/i) }]);
+    } else if (onglet === "cg") {
+      t = irTdb("Tableau de bord des congés", "demandes", [{ n: "en congé aujourd’hui", v: absents, c: C.ciel }], [
+        { n: "En attente", v: att, c: C.orange, go: versCadre(/en attente/i) }, { n: "Autorisées", v: statut(L, "Autorisé"), c: C.vert }, { n: "Refusées", v: statut(L, "Refusé"), c: C.rouge }, { n: "Annulées", v: statut(L, "Annulé"), c: C.sable }]);
+    } else if (onglet === "ag") {
+      var avecTel = nb(DATA.agents, function (a) { return !!a.tel; });
+      t = irTdb("Tableau de bord des agents", "agents", [{ n: "avec un téléphone", v: avecTel, c: C.bleu }, { n: "demandes à valider", v: att, c: C.orange }], [
+        { n: "Sans absence aujourd’hui", v: Math.max(DATA.agents.length - absents, 0), c: C.vert }, { n: "En congé ou absents", v: absents, c: C.violet, go: versCadre(/planning/i) }]);
+    } else if (onglet === "sg" && SG) {
+      var S = SG.signalements;
+      t = irTdb("Tableau de bord des signalements", "signalements", [{ n: "corrections faites", v: SG.corrections.length, c: C.bleu, go: versCadre(/historique/i) }], [
+        { n: "À traiter", v: nsg, c: C.orange, go: versCadre(/signalements d/i) }, { n: "Acceptés", v: statut(S, "Correction acceptée"), c: C.vert }, { n: "Refusés", v: statut(S, "Correction refusée"), c: C.rouge }, { n: "Clôturés", v: statut(S, "Clôturée"), c: C.ciel }]);
+    } else if (onglet === "cm" && typeof CM !== "undefined" && CM.liste && CM.vue === "liste") {
+      var k = CM.liste.compteurs, lus = 0, dest = 0;
+      (CM.liste.communications || []).forEach(function (x) { if (x.statut === "Publiée") { lus += Number(x.nbLus) || 0; dest += Number(x.nbDest) || 0; } });
+      var filtre = function (val) { return function () { CM.filtre = val; cmDess(); }; };
+      t = irTdb("Tableau de bord des communications", "messages", [{ n: "lectures sur " + dest, v: lus, c: C.ciel }, { n: "lectures attendues", v: Math.max(dest - lus, 0), c: C.rose }], [
+        { n: "Publiées", v: k.publiees, c: C.vert, go: filtre("Publiée") }, { n: "Programmées", v: k.programmees, c: C.violet, go: filtre("Programmée") }, { n: "Brouillons", v: k.brouillons, c: C.orange, go: filtre("Brouillon") }, { n: "Archives", v: k.archivees, c: C.sable, go: filtre("Archivée") }]);
+    }
     if (!t) return;
-    corps.insertBefore(h("div", { c: "ir-tuiles" }, t.map(function (x) { return h("div", { c: "ir-tuile" + (x[2] && x[1] ? " att" : "") }, [h("span", { t: x[0] }), h("b", { t: String(x[1]) })]); })), corps.firstChild);
+    var avant = corps.firstChild; t.forEach(function (e) { corps.insertBefore(e, avant); });
   }
-  var DESSINS = [[/régulariser/i, "✍️"], [/retard/i, "⏰"], [/demande/i, "📨"], [/nouvel agent/i, "👤"], [/absent|absence/i, "🗓️"], [/congé/i, "🏖️"], [/pointage/i, "🕘"], [/planning|couverture/i, "📅"], [/agent/i, "👥"], [/signalement|alerte|traiter|blocage/i, "🚩"], [/notification|e-mail|message|communication/i, "✉️"], [/sauvegarde|export|import/i, "💾"], [/code|sécurité|mot de passe|facteurs|scellé|récup/i, "🔒"], [/\bIA\b|reformulation|briefing|résumé/i, "✨"], [/correction|historique|journal/i, "📋"], [/rapport|statistique|taux|absentéisme/i, "📊"], [/paie|certificat|justificatif|conservation|données/i, "📄"]];
+  var DESSINS = [[/tableau de bord/i, "📊"], [/régulariser/i, "✍️"], [/retard/i, "⏰"], [/demande/i, "📨"], [/nouvel agent/i, "👤"], [/absent|absence/i, "🗓️"], [/congé/i, "🏖️"], [/pointage/i, "🕘"], [/planning|couverture/i, "📅"], [/agent/i, "👥"], [/signalement|alerte|traiter|blocage/i, "🚩"], [/notification|e-mail|message|communication/i, "✉️"], [/sauvegarde|export|import/i, "💾"], [/code|sécurité|mot de passe|facteurs|scellé|récup/i, "🔒"], [/\bIA\b|reformulation|briefing|résumé/i, "✨"], [/correction|historique|journal/i, "📋"], [/rapport|statistique|taux|absentéisme/i, "📊"], [/paie|certificat|justificatif|conservation|données/i, "📄"]];
   new MutationObserver(function () {
     Array.prototype.forEach.call(ov.querySelectorAll(".ed-card>h3:not([data-ico])"), function (t) { var d = DESSINS.filter(function (x) { return x[0].test(t.textContent); })[0]; t.setAttribute("data-ico", d && !t.parentNode.classList.contains("ir-msg") ? d[1] : ""); });
   }).observe(ov, { childList: true, subtree: true });
