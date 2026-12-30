@@ -3,7 +3,7 @@
   "use strict";
   var DOM = [["SAMSIC SÉCURITÉ", "#b0394a"], ["EIFFAGE", "#1f6f78"], ["SODEXO", "#6b4c9a"], ["SAMSIC FLEX", "#c9821a"], ["SAMSIC PROPRETÉ", "#3a8f6b"], ["DILE (ALLIANZ)", "#2d5a8c"], ["ESSET", "#1f2430"]];
   var ETAGES = ["26ème", "25ème", "24ème", "23ème", "22ème", "21ème", "20ème", "19ème", "18ème", "17ème", "16ème", "15ème", "14ème", "13ème", "12ème", "11ème", "8ème", "7ème", "6ème", "5ème", "4ème", "3ème", "2ème", "1er", "RD", "N2", "N1", "RC", "-1", "-2"];
-  var LIEUX = ["Open space", "Circulation / couloir", "Salle de réunion / bulle", "Sanitaires", "Douches", "Local technique", "Local archives", "Porte de secours", "Escalier", "Ascenseur / palier", "Fan zone", "Salle d’atelier", "Salle de sport", "Hub", "Espace café / cuisine", "Accueil / hall", "Local poubelles", "Sous-sol", "Parking", "Autre"];
+  var LIEUX = ["Open space", "Circulation / couloir", "Salle de réunion", "Bulle", "Amphithéâtre 1", "Amphithéâtre 2", "Studio", "Accueil", "Foyer", "Cafétéria", "Tisanerie (salle de pause)", "Kitchenette", "Restaurant", "Sanitaires", "Douches", "Local technique", "Local archives", "Porte de secours", "Escalier", "Ascenseur / palier", "Fan zone", "Salle d’atelier", "Salle de sport", "Hub", "Local poubelles", "Sous-sol", "Parking", "Autre"], SECONDS = { "Accueil": ["RC", "RD"], "Restaurant": ["Grand self", "Petit self"] };
   var MOBILIER = ["Bureau", "Table", "Chaise", "Fauteuil", "Canapé", "Casier", "Armoire"], BATIMENT = ["Porte", "Poignée", "Fenêtre", "Vitre", "Sol", "Moquette", "Mur", "Faux plafond", "Éclairage", "Prise", "Câble", "Tableau", "Écran", "Climatisation", "Chauffage", "Autre élément"], GENRES = ["Hommes", "Femmes", "PMR hommes", "PMR femmes"];
   var URG = ["Urgent", "Normal", "Faible"];
   var CSS = ".mc{width:100%;max-width:900px;margin:0 auto;text-align:center;color:#0b1a2e;box-sizing:border-box}.mc *{box-sizing:border-box}" +
@@ -32,15 +32,16 @@
   function choixLieu() {
     var un = liste(LIEUX, "", "Choisir le lieu"), deux = h("select", { style: "display:none;margin-top:10px" }), bloc = h("div", {}, [un, deux]);
     un.onchange = function () {
-      var genre = un.value === "Sanitaires" || un.value === "Douches";
+      var propres = SECONDS[un.value], genre = un.value === "Sanitaires" || un.value === "Douches";
       deux.textContent = "";
       deux.style.display = un.value && un.value !== "Autre" ? "" : "none";
-      deux.appendChild(h("option", { value: "", t: genre ? "Hommes, femmes ou PMR ?" : "Qu’est-ce qui est concerné ?" }));
+      deux.appendChild(h("option", { value: "", t: propres ? (un.value === "Accueil" ? "RC ou RD ?" : "Grand self ou petit self ?") : genre ? "Hommes, femmes ou PMR ?" : "Élément (facultatif)" }));
       var option = function (v) { return h("option", { value: v, t: v }); };
-      if (genre) GENRES.forEach(function (v) { deux.appendChild(option(v)); });
+      if (propres) propres.forEach(function (v) { deux.appendChild(option(v)); });
+      else if (genre) GENRES.forEach(function (v) { deux.appendChild(option(v)); });
       else [["Mobilier", MOBILIER], ["Bâtiment et équipements", BATIMENT]].forEach(function (g) { var og = h("optgroup"); og.label = g[0]; g[1].forEach(function (v) { og.appendChild(option(v)); }); deux.appendChild(og); });
     };
-    Object.defineProperty(bloc, "value", { get: function () { if (un.value === "Autre") return un.value; return un.value && deux.value ? un.value + " · " + deux.value : ""; } });
+    Object.defineProperty(bloc, "value", { get: function () { return un.value && un.value !== "Autre" && deux.value ? un.value + " · " + deux.value : un.value; } });
     return bloc;
   }
   function champ(titre, el) { return h("label", {}, [document.createTextNode(titre), el]); }
@@ -158,6 +159,7 @@
       // relance après une photo, la remarque, l'étage ou le lieu (jamais par-dessus un constat retouché)
       function bientot(ms) { clearTimeout(minuterie); minuterie = setTimeout(function () { if (photos.length && !retouche && zForm.contains(analyser) && (o.demo() || navigator.onLine)) analyser.onclick(); }, ms); }
       texte.addEventListener("input", function () { bientot(2500); });
+      prec.addEventListener("input", function () { bientot(2500); });
       etage.addEventListener("change", function () { bientot(300); });
       lieu.addEventListener("change", function () { bientot(1200); }, true);
       function relecture(r, q) {
@@ -169,7 +171,7 @@
         if (r.deja) revue.appendChild(h("div", { c: "mc-deja", t: r.deja }));
         revue.appendChild(champ("Constat envoyé au client", constat)); revue.appendChild(champ("Service concerné", dom)); revue.appendChild(champ("Urgence", urg)); revue.appendChild(envoyer);
         envoyer.onclick = function () {
-          if (!etage.value || !lieu.value) return message(zForm, "Choisissez l’étage et le lieu avant d’envoyer.", true);
+          if (!etage.value || !lieu.value) return message(zForm, "Choisissez " + (!etage.value ? "l’étage" + (!lieu.value ? " et le lieu" : "") : "le lieu") + " avant d’envoyer.", true);
           clearTimeout(minuterie); tour++; envoyer.disabled = true; message(zForm, "Envoi…"); var q2 = saisie();
           q2.constat = constat.value; q2.domaine = dom.value; q2.urgence = urg.value; q2.nature = brouillon.nature; q2.analyse = brouillon.analyse; q2.dejaRef = brouillon.dejaRef;
           appeler("mcEnregistrer", q2, function (x) { if (!x || !x.ok) { envoyer.disabled = false; return message(zForm, (x && x.msg) || "Envoi impossible.", true); } formulaire(); message(zForm, x.msg); charger(); }, function () { mettreDeCote(q2); });
