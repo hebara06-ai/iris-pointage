@@ -7,7 +7,7 @@
   var MOBILIER = ["Bureau", "Table", "Chaise", "Fauteuil", "Canapé", "Casier", "Armoire"], BATIMENT = ["Porte", "Poignée", "Fenêtre", "Vitre", "Sol", "Moquette", "Mur", "Faux plafond", "Éclairage", "Prise", "Câble", "Tableau", "Écran", "Climatisation", "Chauffage", "Autre élément"], GENRES = ["Hommes", "Femmes", "PMR hommes", "PMR femmes"];
   var URG = ["Urgent", "Normal", "Faible"];
   var CSS = ".mc{width:100%;max-width:900px;margin:0 auto;text-align:center;color:#0b1a2e;box-sizing:border-box}.mc *{box-sizing:border-box}" +
-    ".mc-carte{background:#fff;border-radius:22px;border-top:3px solid #c9a24b;box-shadow:0 8px 24px rgba(11,26,46,.07);padding:20px 16px;margin:0 0 18px}" +
+    "" + ".mc-cag{max-width:560px;margin:0 auto 18px;border-radius:22px;border:1px solid #c9a24b;background:#fff;box-shadow:0 8px 24px rgba(11,26,46,.08);overflow:hidden}.mc-cag summary{list-style:none;cursor:pointer;text-align:center;padding:16px;background:linear-gradient(135deg,#04333a,#08786f 52%,#15bfa0);color:#fff}.mc-cag summary::-webkit-details-marker{display:none}.mc-cag summary b{display:block;font:700 15px Georgia,serif;letter-spacing:.18em;text-transform:uppercase;color:#fff6cf}.mc-cag summary b::after{content:\" \\25BE\"}.mc-cag[open] summary b::after{content:\" \\25B4\"}.mc-cag summary small{display:block;margin-top:4px;font:600 13.5px system-ui,sans-serif}.mc-cagf{display:flex;flex-wrap:wrap;gap:10px;padding:14px 14px 6px}.mc-cagf select{flex:1 1 180px;min-width:0;text-align:center}.mc-cagl{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:12px 16px;border-top:1px solid #efe6cf}.mc-cagl>b{font:700 15px system-ui,sans-serif;color:#05080f;text-align:left}.mc-cagl em{font:700 12.5px system-ui,sans-serif;font-style:normal;border-radius:999px;padding:4px 12px;background:#f1ede2;color:#3a3420}.mc-cagl.paye em{background:#f2cf6b;color:#0b1a2e}.mc-cagl span{grid-column:1/-1;position:relative;display:block;height:12px;border-radius:99px;background:#ece6d6;overflow:hidden}.mc-cagl span i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#08786f,#15bfa0)}.mc-cagl span u{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#c9a24b}.mc-cagl small{grid-column:1/-1;font:500 12.5px system-ui,sans-serif;color:#2b2f3a;text-align:left}" + ".mc-carte{background:#fff;border-radius:22px;border-top:3px solid #c9a24b;box-shadow:0 8px 24px rgba(11,26,46,.07);padding:20px 16px;margin:0 0 18px}" +
     ".mc h3.mc-t{display:inline-block;margin:0 0 14px;background:#0b1a2e;color:#f3e3b3;border:1px solid #c9a24b;border-radius:12px;padding:11px 22px;font:700 14px Georgia,serif;letter-spacing:.18em;text-transform:uppercase}" +
     ".mc-tuiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px}.mc-tuile{background:#0b1a2e;border-radius:16px;border-top:4px solid var(--k);color:#fff;padding:12px 4px}.mc-tuile b{display:block;font-size:30px;line-height:1.1}.mc-tuile span{font-size:12px;color:#d7deea}" +
     ".mc-barre{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 28px;gap:10px;align-items:center;margin:8px 0;font:14px Georgia,serif;text-align:right}.mc-barre s{display:block;height:9px;border-radius:99px;background:#eee9dc;overflow:hidden;text-decoration:none}.mc-barre u{display:block;height:100%;border-radius:99px;text-decoration:none}.mc-barre b{text-align:left}" +
@@ -90,7 +90,7 @@
     if (!document.getElementById("mc-css")) document.head.appendChild(h("style", { id: "mc-css", t: CSS }));
     var racine = h("div", { c: "mc" }), zStats = h("div"), zForm = h("div", { c: "mc-carte" }), zEnvoi = h("div", { c: "mc-carte" }), zListe = h("div", { c: "mc-carte" });
     var photo = "", brouillon = null, donnees = null, demo = [], filtre = { dom: "", st: "" }, liste0 = [{ n: "Claire MARTIN (essai)", e: "claire@exemple.fr", a: true }, { n: "Lucas DUBOIS (essai)", e: "lucas@exemple.fr", a: false }];
-    if (o.demo()) racine.appendChild(h("div", { c: "mc-demo", t: "Mode démonstration : rien n’est enregistré ni envoyé. Quittez ce mode pour un vrai constat." })); var zFile = h("div"); racine.appendChild(zFile); racine.appendChild(zForm); racine.appendChild(zStats); if (o.admin) racine.appendChild(zEnvoi); racine.appendChild(zListe);
+    if (o.demo()) racine.appendChild(h("div", { c: "mc-demo", t: "Mode démonstration : rien n’est enregistré ni envoyé. Quittez ce mode pour un vrai constat." })); var zFile = h("div"); var zPrimes = h("div"); if (o.admin) racine.appendChild(zPrimes); racine.appendChild(zFile); racine.appendChild(zForm); racine.appendChild(zStats); if (o.admin) racine.appendChild(zEnvoi); racine.appendChild(zListe);
 
     function appeler(nom, arg, ok, ko) {
       if (o.demo()) { setTimeout(function () { ok(faux(nom, arg)); }, 200); return; }
@@ -99,7 +99,7 @@
     function faux(nom, a) {
       if (nom === "mcAnalyser") return { ok: true, ia: true, constat: a.texte || "Poignée de porte cassée.", analyse: "Essai : la photo n’est pas analysée en mode démonstration.", domaine: "EIFFAGE", nature: "Poignée", urgence: "Normal", deja: demo.length ? "Déjà signalé le " + demo[0].date + " (" + demo[0].ref + ") – toujours présent" : "", dejaRef: "" };
       if (nom === "mcEnregistrer") { demo.unshift({ ref: "ESSAI-" + (demo.length + 1), date: new Date().toLocaleDateString("fr-FR"), etage: a.etage, lieu: a.lieu, precision: a.precision, constat: a.constat, domaine: a.domaine, urgence: a.urgence, statut: "En attente", deja: "", auteur: "Essai" }); return { ok: true, msg: "DÉMONSTRATION : ce constat n’a pas été gardé. Quittez le mode démonstration pour l’envoyer vraiment." }; }
-      if (nom === "mcListe") { var p = {}; demo.forEach(function (x) { p[x.domaine] = (p[x.domaine] || 0) + 1; }); var f = demo.filter(function (x) { return x.statut === "Fait"; }).length; return { ok: true, constats: demo, stats: { total: demo.length, mois: demo.length, attente: demo.length - f, faits: f, urgents: demo.filter(function (x) { return x.urgence === "Urgent"; }).length, redits: 0, domaines: p } }; }
+      if (nom === "mcListe") { var p = {}; demo.forEach(function (x) { p[x.domaine] = (p[x.domaine] || 0) + 1; }); var f = demo.filter(function (x) { return x.statut === "Fait"; }).length; return { ok: true, primes: { paliers: [[100, 10], [200, 20]], courant: "2612", agents: [{ cle: "a", nom: "Claire MARTIN (essai)" }, { cle: "b", nom: "Lucas DUBOIS (essai)" }, { cle: "c", nom: "Inès BERNARD (essai)" }], comptes: { "2612": { a: 137, b: 204, c: 12 }, "2611": { a: 80 } } }, constats: demo, stats: { total: demo.length, mois: demo.length, attente: demo.length - f, faits: f, urgents: demo.filter(function (x) { return x.urgence === "Urgent"; }).length, redits: 0, domaines: p } }; }
       if (nom === "mcConfig") { if (a.liste) liste0 = a.liste; return { ok: true, liste: liste0, actif: false, msg: a.liste ? "Essai : rien n’est enregistré." : "" }; }
       if (nom === "mcStatut") { demo.forEach(function (x) { if (x.ref === a.ref) x.statut = a.fait ? "Fait" : "En attente"; }); return { ok: true, msg: "Essai." }; }
       return { ok: false, msg: "Indisponible en démonstration." };
@@ -255,8 +255,30 @@
       });
     }
 
+    var choix = { mois: "", agent: "", ouvert: false };
+    function cagnottes(p) {
+      zPrimes.textContent = ""; if (!p) return;
+      var P1 = p.paliers[0], P2 = p.paliers[1], mois = choix.mois && p.comptes[choix.mois] ? choix.mois : p.courant;
+      var nomMois = function (m) { return new Date(2000 + +m.slice(0, 2), +m.slice(2) - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }); };
+      var du = function (n) { return n >= P2[0] ? P2[1] : n >= P1[0] ? P1[1] : 0; };
+      var lignes = p.agents.map(function (a) { return { cle: a.cle, nom: a.nom, n: (p.comptes[mois] || {})[a.cle] || 0 }; }).sort(function (a, b) { return b.n - a.n || a.nom.localeCompare(b.nom, "fr"); });
+      var gagnants = lignes.filter(function (x) { return du(x.n); }), total = gagnants.reduce(function (s, x) { return s + du(x.n); }, 0);
+      var det = h("details", { c: "mc-cag" }); det.open = choix.ouvert; det.ontoggle = function () { choix.ouvert = det.open; };
+      det.appendChild(h("summary", {}, [h("b", { t: "Cagnottes des agents" }), h("small", { t: gagnants.length ? gagnants.length + (gagnants.length > 1 ? " primes" : " prime") + " à verser · " + total + " €" : "Aucune prime atteinte pour " + nomMois(mois) })]));
+      var option = function (v, t, sel) { var e = h("option", { value: v, t: t }); e.selected = v === sel; return e; };
+      var sm = h("select", { "aria-label": "Mois" }, Object.keys(p.comptes).sort().reverse().map(function (m) { return option(m, nomMois(m), mois); }));
+      var sa = h("select", { "aria-label": "Agent" }, [option("", "Tous les agents", choix.agent)].concat(p.agents.slice().sort(function (a, b) { return a.nom.localeCompare(b.nom, "fr"); }).map(function (a) { return option(a.cle, a.nom, choix.agent); })));
+      sm.onchange = function () { choix.mois = sm.value; choix.ouvert = true; cagnottes(p); };
+      sa.onchange = function () { choix.agent = sa.value; choix.ouvert = true; cagnottes(p); };
+      det.appendChild(h("div", { c: "mc-cagf" }, [sm, sa]));
+      lignes.filter(function (x) { return !choix.agent || x.cle === choix.agent; }).forEach(function (x) {
+        var trait = h("i", {}); trait.style.width = (x.n ? Math.max(3, Math.min(100, 100 * x.n / P2[0])) : 0) + "%";
+        det.appendChild(h("div", { c: "mc-cagl" + (du(x.n) ? " paye" : "") }, [h("b", { t: x.nom }), h("em", { t: du(x.n) ? du(x.n) + " € acquis" : "0 €" }), h("span", {}, [trait, h("u", {})]), h("small", { t: x.n + (x.n > 1 ? " constats" : " constat") + (x.n >= P2[0] ? " · maximum atteint" : " · encore " + ((x.n < P1[0] ? P1[0] : P2[0]) - x.n) + " pour " + (x.n < P1[0] ? P1[1] : P2[1]) + " €") })]));
+      });
+      zPrimes.appendChild(det);
+    }
     function charger() {
-      appeler("mcListe", {}, function (r) { if (!r || !r.ok) { zStats.textContent = ""; zStats.appendChild(h("p", { c: "mc-ia", t: (r && r.msg) || "Indisponible." })); return; } donnees = r; zListe.style.display = ""; stats(); dessinerListe(); }, function (m) { zStats.textContent = ""; zStats.appendChild(h("p", { c: "mc-ia", t: navigator.onLine ? m : "Hors ligne : vos compteurs reviendront avec le réseau." })); if (!donnees) zListe.style.display = "none"; });
+      appeler("mcListe", {}, function (r) { if (!r || !r.ok) { zStats.textContent = ""; zStats.appendChild(h("p", { c: "mc-ia", t: (r && r.msg) || "Indisponible." })); return; } donnees = r; zListe.style.display = ""; stats(); dessinerListe(); if (o.admin) cagnottes(r.primes); }, function (m) { zStats.textContent = ""; zStats.appendChild(h("p", { c: "mc-ia", t: navigator.onLine ? m : "Hors ligne : vos compteurs reviendront avec le réseau." })); if (!donnees) zListe.style.display = "none"; });
     }
     function attente(msg) {
       file().then(function (L) {
