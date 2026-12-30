@@ -3,7 +3,7 @@
   "use strict";
   var DOM = [["SAMSIC SÉCURITÉ", "#b0394a"], ["EIFFAGE", "#1f6f78"], ["SODEXO", "#6b4c9a"], ["SAMSIC FLEX", "#c9821a"], ["SAMSIC PROPRETÉ", "#3a8f6b"], ["DILE (ALLIANZ)", "#2d5a8c"], ["ESSET", "#1f2430"]];
   var ETAGES = ["26ème", "25ème", "24ème", "23ème", "22ème", "21ème", "20ème", "19ème", "18ème", "17ème", "16ème", "15ème", "14ème", "13ème", "12ème", "11ème", "8ème", "7ème", "6ème", "5ème", "4ème", "3ème", "2ème", "1er", "RD", "N2", "N1", "RC", "-1", "-2"];
-  var LIEUX = ["Open space", "Circulation / couloir", "Salle de réunion", "Bulle", "Amphithéâtre 1", "Amphithéâtre 2", "Studio", "Accueil", "Foyer", "Cafétéria", "Tisanerie (salle de pause)", "Kitchenette", "Restaurant", "Sanitaires", "Douches", "Local technique", "Local archives", "Porte de secours", "Escalier", "Ascenseur / palier", "Fan zone", "Salle d’atelier", "Salle de sport", "Hub", "Local poubelles", "Sous-sol", "Parking", "Autre"], SECONDS = { "Accueil": ["RC", "RD"], "Restaurant": ["Grand self", "Petit self"] };
+  var LIEUX = ["Open space", "Circulation / couloir", "Salle de réunion", "Bulle", "Amphithéâtre 1", "Amphithéâtre 2", "Studio", "Accueil", "Foyer", "Cafétéria", "Tisanerie (salle de pause)", "Kitchenette", "Restaurant", "Sanitaires", "Douches", "Local technique", "Local archives", "PC de sécurité", "PC de sûreté", "Poste de vidéosurveillance (sécurité)", "Porte de secours", "Escalier", "Ascenseur / palier", "Fan zone", "Salle d’atelier", "Salle de sport", "Hub", "Local poubelles", "Sous-sol", "Parking", "Autre"], SECONDS = { "Accueil": ["RC", "RD"], "Restaurant": ["Grand self", "Petit self"] };
   var MOBILIER = ["Bureau", "Table", "Chaise", "Fauteuil", "Canapé", "Casier", "Armoire"], BATIMENT = ["Porte", "Poignée", "Fenêtre", "Vitre", "Sol", "Moquette", "Mur", "Faux plafond", "Éclairage", "Prise", "Câble", "Tableau", "Écran", "Climatisation", "Chauffage", "Autre élément"], GENRES = ["Hommes", "Femmes", "PMR hommes", "PMR femmes"];
   var URG = ["Urgent", "Normal", "Faible"];
   var CSS = ".mc{width:100%;max-width:900px;margin:0 auto;text-align:center;color:#0b1a2e;box-sizing:border-box}.mc *{box-sizing:border-box}" +
@@ -14,7 +14,7 @@
     ".mc label{display:block;max-width:440px;margin:16px auto 0;font:600 11px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8a6d2a}" +
     ".mc select,.mc input[type=text],.mc textarea{display:block;width:100%;margin:7px 0 0;padding:13px 14px;font:500 16px system-ui,sans-serif;letter-spacing:0;text-transform:none;text-align:center;text-align-last:center;color:#0b1a2e;border:1px solid #e0d2a8;border-radius:12px;background:#fffefb;min-height:48px}.mc textarea{min-height:84px;text-align:left;text-align-last:left;resize:vertical}" +
     ".mc button.mc-b{display:inline-block;width:auto;margin:6px 4px;padding:12px 22px;border-radius:999px;border:1px solid #e0d2a8;background:#fff;color:#0b1a2e;font:600 14px system-ui,sans-serif;cursor:pointer;min-height:44px}.mc button.mc-or{background:linear-gradient(135deg,#e6c75f,#c9a24b);border-color:#c9a24b}.mc button.mc-b:disabled{opacity:.55}" +
-    ".mc-photo{display:block;max-width:440px;margin:6px auto 0;padding:18px;border:1.5px dashed #c9a24b;border-radius:16px;background:#fffdf6;cursor:pointer;font:600 15px system-ui,sans-serif;color:#0b1a2e}.mc img{max-width:100%;max-height:260px;border-radius:14px;margin-top:10px}.mc-vignettes{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}.mc-vignettes div{width:30%;min-width:84px;text-align:center}.mc-vignettes img{width:100%;height:96px;object-fit:cover}" +
+    ".mc-photo{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:440px;margin:8px auto 0;padding:24px 16px;border:2px solid #c9a24b;border-radius:20px;background:linear-gradient(135deg,#0b1a2e,#1c3f66 55%,#1f6f78);color:#fff;cursor:pointer;box-shadow:0 10px 24px rgba(11,26,46,.25);text-align:center}.mc-photo i{display:flex;align-items:center;justify-content:center;width:66px;height:66px;border-radius:50%;background:linear-gradient(145deg,#f4dc97,#c9a24b);color:#0b1a2e;box-shadow:0 0 0 7px rgba(240,220,164,.18)}.mc-photo svg{width:34px;height:34px}.mc-photo b{font:700 17px system-ui,sans-serif}.mc-photo small{font:500 12.5px system-ui,sans-serif;color:#f0dca4}.mc-photo:active{transform:scale(.98)}.mc img{max-width:100%;max-height:260px;border-radius:14px;margin-top:10px}.mc-vignettes{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}.mc-vignettes div{width:30%;min-width:84px;text-align:center}.mc-vignettes img{width:100%;height:96px;object-fit:cover}" +
     ".mc-ia{max-width:520px;margin:14px auto 0;font:italic 17px/1.5 'Cormorant Garamond',Georgia,serif;color:#4a5268}.mc-deja{max-width:520px;margin:12px auto 0;background:#fdf0d5;border:1px solid #e0b45c;color:#7a5310;border-radius:12px;padding:10px;font:600 14px system-ui,sans-serif}" +
     ".mc-l{border:1px solid #e4d6ae;border-left:6px solid var(--k);border-radius:14px;padding:14px;margin:12px 0;background:#fffefb}.mc-l.non{background:#fbe4e7;border-color:#c0394a}.mc-l .ref{font:600 12px system-ui,sans-serif;letter-spacing:.1em;color:#8a6d2a}.mc-l .lieu{font:600 18px Georgia,serif;margin:4px 0}.mc-l .txt{font:17px/1.45 'Cormorant Garamond',Georgia,serif}" +
     ".mc-p{display:inline-block;border-radius:999px;padding:3px 11px;margin:6px 3px 0;font:600 12px system-ui,sans-serif;background:#eee9dc}.mc-dest{display:flex;align-items:center;gap:12px;max-width:520px;margin:8px auto;padding:10px 14px;border:1px solid #e4d6ae;border-radius:14px;background:#fffefb;text-align:left}.mc-dest>span:nth-child(2){flex:1;min-width:0}.mc-dest b{display:block;font:600 16px Georgia,serif}.mc-dest small{display:block;font:13px system-ui,sans-serif;color:#6e6a60;overflow-wrap:anywhere}.mc .mc-case input{width:22px;height:22px;min-height:0;margin:0;accent-color:#c9a24b;cursor:pointer}.mc button.mc-retire{border:0;background:none;color:#b0394a;font:600 10.5px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;padding:8px 2px;width:auto;margin:0}.mc-choix{margin-top:12px;padding:10px;border:1px solid #c9a24b;border-radius:16px;background:#fffdf6}.mc{margin-top:20px}.mc-demo{background:#b0394a;color:#fff;border-radius:16px;padding:16px;margin:0 0 16px;font:700 17px/1.4 system-ui,sans-serif}.mc-msg{min-height:20px;margin:10px 0 0;font:600 14px system-ui,sans-serif;color:#8a6d2a}.mc-msg.mc-err{color:#b0394a}" +
@@ -36,7 +36,7 @@
       deux.textContent = "";
       deux.style.display = un.value && un.value !== "Autre" ? "" : "none";
       deux.appendChild(h("option", { value: "", t: propres ? (un.value === "Accueil" ? "RC ou RD ?" : "Grand self ou petit self ?") : genre ? "Hommes, femmes ou PMR ?" : "Élément (facultatif)" }));
-      var option = function (v) { return h("option", { value: v, t: v }); };
+      var option = function (v) { return h("option", { value: v, t: un.value === "Accueil" ? "Accueil " + v : v }); };
       if (propres) propres.forEach(function (v) { deux.appendChild(option(v)); });
       else if (genre) GENRES.forEach(function (v) { deux.appendChild(option(v)); });
       else [["Mobilier", MOBILIER], ["Bâtiment et équipements", BATIMENT]].forEach(function (g) { var og = h("optgroup"); og.label = g[0]; g[1].forEach(function (v) { og.appendChild(option(v)); }); deux.appendChild(og); });
@@ -124,17 +124,18 @@
     function formulaire() {
       zForm.textContent = ""; var photos = [], retouche = false, tour = 0, minuterie = 0; brouillon = null;
       var etage = liste(ETAGES, "", "Choisir l’étage"), lieu = choixLieu(), prec = h("input", { type: "text", "data-iv-no": "1", maxlength: "120", placeholder: "Ex. porte 2235, côté fenêtres" }), texte = h("textarea", { maxlength: "500", placeholder: "Ex. la poignée de la porte est cassée. Vous pouvez dicter avec le micro du clavier." });
-      var fichier = h("input", { type: "file", accept: "image/*", multiple: "multiple", style: "display:none", "data-iv-no": "1" }), apercu = h("div", { c: "mc-vignettes" }), zone = h("span", { c: "mc-photo", t: "Prendre ou choisir une photo" }), choix = h("label", {}, [zone, fichier]);
+      var fichier = h("input", { type: "file", accept: "image/*", multiple: "multiple", style: "display:none", "data-iv-no": "1" }), apercu = h("div", { c: "mc-vignettes" }), titre = h("b", { t: "Prendre ou choisir une photo" }), rond = h("i"), zone = h("span", { c: "mc-photo" }, [rond, titre, h("small", { t: "Touchez ici · 3 photos maximum" })]), choix = h("label", {}, [zone, fichier]);
       function montrer() {
         apercu.textContent = "";
         photos.forEach(function (p, i) { apercu.appendChild(h("div", {}, [h("img", { src: "data:image/jpeg;base64," + p, alt: "Photo " + (i + 1) }), h("button", { c: "mc-retire", type: "button", t: "Retirer", clic: function () { photos.splice(i, 1); montrer(); } })])); });
-        zone.textContent = photos.length ? "Ajouter une photo (" + photos.length + " sur 3)" : "Prendre ou choisir une photo";
+        titre.textContent = photos.length ? "Ajouter une photo (" + photos.length + " sur 3)" : "Prendre ou choisir une photo";
         choix.style.display = photos.length < 3 ? "" : "none"; revue.textContent = ""; brouillon = null; retouche = false;
       }
       fichier.onchange = function () {
         var F = Array.prototype.slice.call(fichier.files || []), trop = F.length > 3 - photos.length; fichier.value = "";
         F.slice(0, 3 - photos.length).reduce(function (p, f) { return p.then(function () { return new Promise(function (ok) { reduire(f, function (u) { if (photos.length < 3) photos.push(u.split(",")[1]); montrer(); ok(); }); }); }); }, Promise.resolve()).then(function () { if (trop) message(zForm, "Trois photos au maximum.", true); bientot(300); });
       };
+      rond.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>';
       var revue = h("div"), analyser = h("button", { c: "mc-b mc-or", type: "button", t: "Analyser la photo" }), envoi = identifiant();
       function saisie() { return { id: envoi, quand: Date.now(), admin: !!o.admin, etage: etage.value, lieu: lieu.value, precision: prec.value, texte: texte.value, photo: photos[0], photos: photos.slice() }; }
       function mettreDeCote(q) {
@@ -158,6 +159,8 @@
       };
       // relance après une photo, la remarque, l'étage ou le lieu (jamais par-dessus un constat retouché)
       function bientot(ms) { clearTimeout(minuterie); minuterie = setTimeout(function () { if (photos.length && !retouche && zForm.contains(analyser) && (o.demo() || navigator.onLine)) analyser.onclick(); }, ms); }
+      function accueil() { var s = lieu.querySelectorAll("select"); if (s[0].value === "Accueil" && (etage.value === "RC" || etage.value === "RD")) s[1].value = etage.value; }
+      etage.addEventListener("change", accueil); lieu.addEventListener("change", accueil);
       texte.addEventListener("input", function () { bientot(2500); });
       prec.addEventListener("input", function () { bientot(2500); });
       etage.addEventListener("change", function () { bientot(300); });
