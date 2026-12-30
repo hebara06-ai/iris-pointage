@@ -97,7 +97,9 @@
     "Plus": '<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/></svg>'
   };
   var PRINCIPAUX = ["Pointages", "Absences", "Congés", "Agents"];
-  var nav = null, plus = null;
+  var nav = null, plus = null, signature = "";
+  // Ouvre l'onglet voulu en le cherchant au moment du toucher (il a pu être redessiné entre-temps)
+  function ouvrir(nom) { plus.classList.remove("im-on"); var o = onglets().filter(function (b) { return libelle(b) === nom; })[0]; if (o) o.click(); }
   function onglets() {
     var ed = document.getElementById("ed");
     var seg = ed && ed.querySelector(".ed-top .ed-seg");
@@ -122,23 +124,26 @@
     var tabs = onglets();
     if (!tabs.length) return;
     construireNav();
-    var actifCle = "", actifAutre = false, autres = [], totalAutres = 0;
+    // La barre n'est reconstruite que si son contenu change : sinon le doigt appuierait sur un bouton qui disparaît
+    var etat = tabs.map(function (b) { return libelle(b) + "|" + (b.className.indexOf("on") >= 0 ? 1 : 0) + "|" + nbNonLu(b); }).join(";");
+    if (etat === signature && nav.firstChild) { nav.classList.add("im-on"); return; }
+    signature = etat;
+    var actifAutre = false, totalAutres = 0;
     nav.textContent = ""; plus.textContent = "";
     PRINCIPAUX.forEach(function (nom) {
       var o = tabs.filter(function (b) { return cle(b) === nom; })[0];
       if (!o) return;
       var b = document.createElement("button"); b.type = "button";
-      var on = o.className.indexOf("on") >= 0; if (on) { b.className = "im-actif"; actifCle = nom; }
+      var on = o.className.indexOf("on") >= 0; if (on) b.className = "im-actif";
       b.innerHTML = ICONES[nom] + pastille(nbNonLu(o)) + "<span>" + nom + "</span>";
-      b.addEventListener("click", function () { plus.classList.remove("im-on"); o.click(); });
+      var vise = libelle(o); b.addEventListener("click", function () { ouvrir(vise); });
       nav.appendChild(b);
     });
     tabs.forEach(function (o) {
       if (cle(o)) return;
-      autres.push(o);
       var on = o.className.indexOf("on") >= 0; if (on) actifAutre = true;
       var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem"); b.innerHTML = "<span></span>" + pastille(nbNonLu(o)); b.firstChild.textContent = libelle(o); totalAutres += nbNonLu(o); if (on) b.className = "im-actif";
-      b.addEventListener("click", function () { plus.classList.remove("im-on"); o.click(); });
+      var vise = libelle(o); b.addEventListener("click", function () { ouvrir(vise); });
       plus.appendChild(b);
     });
     var bp = document.createElement("button"); bp.type = "button"; bp.innerHTML = ICONES.Plus + pastille(totalAutres) + "<span>Plus</span>"; if (actifAutre) bp.className = "im-actif";
