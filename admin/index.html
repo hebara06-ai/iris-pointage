@@ -133,6 +133,10 @@
 #ed .ed-card .ed-la>.ed-row{grid-column:1/-1;margin-top:6px}
 #ed .ir-etape{margin:22px 0 10px;font-size:15.5px}
 @media(max-width:700px){#ed .ed-card{padding:18px 16px}}
+#ed .cg-ttl{display:block;width:fit-content;max-width:100%;margin:0 auto 18px!important;padding:14px 30px;text-align:center;font:600 17px/1.35 "Cormorant Garamond",Georgia,serif!important;text-transform:uppercase;letter-spacing:.2em;color:#f3ead2!important;background:linear-gradient(180deg,#14253f,#0b1a2e)!important;border:1px solid #c9a24b!important;border-radius:14px;box-shadow:inset 0 0 0 3px #0b1a2e,inset 0 0 0 4px rgba(201,162,75,.45)}
+#ed details.ir-pli>summary{font:600 14px/1.35 "Cormorant Garamond",Georgia,serif!important;text-transform:uppercase;letter-spacing:.16em;text-align:center;color:#0b1a2e!important;background:linear-gradient(90deg,#fffdf7,#fbf3dc)!important;border:1px solid #c9a24b!important;border-radius:14px;padding:14px 18px}
+#ed .ed-card h4{font:600 15px/1.35 "Cormorant Garamond",Georgia,serif;text-transform:uppercase;letter-spacing:.14em;text-align:center;color:#0b1a2e;width:fit-content;max-width:100%;margin:22px auto 14px;padding:0 6px 7px;border-bottom:2px solid #c9a24b}
+@media(max-width:700px){#ed .cg-ttl{font-size:13.5px!important;letter-spacing:.12em;padding:11px 14px}#ed details.ir-pli>summary{font-size:12.5px!important;letter-spacing:.1em}}
 /* titres en cartouche bleu nuit et or, sans pictogrammes */
 #ed .ed-card>h3{display:flex;align-items:center;justify-content:center;gap:14px;font:600 17px/1.35 "Cormorant Garamond",Georgia,"Times New Roman",serif;text-transform:uppercase;letter-spacing:.2em;color:#f3ead2;background:linear-gradient(180deg,#14253f,#0b1a2e);border:1px solid #c9a24b;box-shadow:inset 0 0 0 3px #0b1a2e,inset 0 0 0 4px rgba(201,162,75,.45);border-radius:14px;width:fit-content;max-width:100%;margin:0 auto 22px;padding:14px 30px;text-align:center}
 #ed .ed-card>h3::before,#ed .ed-card>h3::after{content:"";width:22px;height:1px;background:#c9a24b;flex:0 0 22px}
@@ -541,14 +545,18 @@ var IrisVoix = (function () {
   function msg(t, ko) { toast.textContent = t; toast.className = ko ? "ko" : ""; toast.style.display = "block"; clearTimeout(tt); tt = setTimeout(function () { toast.style.display = "none"; }, ko ? 6500 : 2800); }
   // Lectures gardées en mémoire (le temps de la page) : le dernier contenu s’affiche tout de suite, puis il est rafraîchi seulement s’il a changé
   var MEM = {}, LECT = { adminPlanning: 1, adminBlocages: 1, adminRecuperations: 1, adminCodesLire: 1, adminAbsenteisme: 1, adminRetardsStats: 1, adminBulletins: 1 };
-  function appel(nom, arg, ok) {
+  function appel(nom, arg, ok, essai) {
     if (window.__paie && nom !== "adminExport") return;
     var cle = LECT[nom] && (nom !== "adminRecuperations" || arg.action === "liste") ? nom + JSON.stringify(arg) : null, vu = null;
-    if (cle && MEM[cle]) { vu = MEM[cle]; try { ok(JSON.parse(vu)); } catch (e) { vu = null; } }
+    if (cle && MEM[cle] && !essai) { vu = MEM[cle]; try { ok(JSON.parse(vu)); } catch (e) { vu = null; } }
     google.script.run.withSuccessHandler(function (r) {
       if (cle && r && r.ok) { var n = JSON.stringify(r); MEM[cle] = n; if (n === vu) return; }
       ok(r);
-    }).withFailureHandler(function () { msg("Connexion impossible, réessayez.", true); })[nom](CLE, arg);
+    }).withFailureHandler(function () {
+      // lecture seule : nouvel essai automatique (serveur momentanément occupé) avant de prévenir ; jamais pour une écriture
+      if (LECT[nom] && (nom !== "adminRecuperations" || arg.action === "liste") && (essai || 0) < 2) setTimeout(function () { appel(nom, arg, ok, (essai || 0) + 1); }, 2500 * ((essai || 0) + 1));
+      else msg("Connexion impossible, réessayez.", true);
+    })[nom](CLE, arg);
   }
   var PRE = false;
   function prechargement() {
@@ -731,8 +739,8 @@ var IrisVoix = (function () {
     c.appendChild(liste);
     // « À régulariser » en premier ; les deux cadres longs, repliés, à la fin
     var haut = c.firstChild; regul.forEach(function (x) { c.insertBefore(x, haut); });
-    c.appendChild(cmPli("legal", "⚖️ Alertes de durée légale", legal, false));
-    c.appendChild(cmPli("essai", "🧪 Simulation de pointage", essai, false));
+    c.appendChild(cmPli("legal", "Alertes de durée légale", legal, false));
+    c.appendChild(cmPli("essai", "Simulation de pointage", essai, false));
   }
   // Site (Neptune par défaut, modifiable) et précision facultative pour les congés / absences ajoutés par l'administrateur
   function sitesConnus() {
