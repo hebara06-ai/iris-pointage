@@ -7,7 +7,7 @@
   var MOBILIER = ["Bureau", "Table", "Chaise", "Fauteuil", "Canapé", "Casier", "Armoire"], BATIMENT = ["Porte", "Poignée", "Fenêtre", "Vitre", "Sol", "Moquette", "Mur", "Faux plafond", "Éclairage", "Prise", "Câble", "Tableau", "Écran", "Climatisation", "Chauffage", "Autre élément"], GENRES = ["Hommes", "Femmes", "PMR hommes", "PMR femmes"];
   var URG = ["Urgent", "Normal", "Faible"];
   var CSS = ".mc{width:100%;max-width:900px;margin:0 auto;text-align:center;color:#0b1a2e;box-sizing:border-box}.mc *{box-sizing:border-box}" +
-    "" + ".mc-cag{max-width:560px;margin:0 auto 18px;border-radius:22px;border:1px solid #c9a24b;background:#fff;box-shadow:0 8px 24px rgba(11,26,46,.08);overflow:hidden}.mc-cag summary{list-style:none;cursor:pointer;text-align:center;padding:16px;background:linear-gradient(135deg,#04333a,#08786f 52%,#15bfa0);color:#fff}.mc-cag summary::-webkit-details-marker{display:none}.mc-cag summary b{display:block;font:700 15px Georgia,serif;letter-spacing:.18em;text-transform:uppercase;color:#fff6cf}.mc-cag summary b::after{content:\" \\25BE\"}.mc-cag[open] summary b::after{content:\" \\25B4\"}.mc-cag summary small{display:block;margin-top:4px;font:600 13.5px system-ui,sans-serif}.mc-cagf{display:flex;flex-wrap:wrap;gap:10px;padding:14px 14px 6px}.mc-cagf select{flex:1 1 180px;min-width:0;text-align:center}.mc-cagl{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:12px 16px;border-top:1px solid #efe6cf}.mc-cagl>b{font:700 15px system-ui,sans-serif;color:#05080f;text-align:left}.mc-cagl em{font:700 12.5px/1 system-ui,sans-serif;font-style:normal;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:92px;height:28px;padding:0 12px;text-align:center;white-space:nowrap;background:#f1ede2;color:#3a3420}.mc-cagl.b10 em{background:linear-gradient(135deg,#96183a,#d2456a 55%,#ee8aa0);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}.mc-cagl.b20 em{background:linear-gradient(135deg,#0f3570,#2467b8 55%,#63a4e8);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}.mc-cagl span{grid-column:1/-1;position:relative;display:block;height:12px;border-radius:99px;background:#ece6d6;overflow:hidden}.mc-cagl span i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#08786f,#15bfa0)}.mc-cagl span u{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#c9a24b}.mc-cagl small{grid-column:1/-1;font:500 12.5px system-ui,sans-serif;color:#2b2f3a;text-align:left}" + ".mc-carte{background:#fff;border-radius:22px;border-top:3px solid #c9a24b;box-shadow:0 8px 24px rgba(11,26,46,.07);padding:20px 16px;margin:0 0 18px}" +
+    "" + ".mc-cag{max-width:560px;margin:0 auto 18px;border-radius:22px;border:1px solid #c9a24b;background:#fff;box-shadow:0 8px 24px rgba(11,26,46,.08);overflow:hidden}.mc-cag summary{list-style:none;cursor:pointer;text-align:center;padding:16px;background:linear-gradient(135deg,#04333a,#08786f 52%,#15bfa0);color:#fff}.mc-cag summary::-webkit-details-marker{display:none}.mc-cag summary b{display:block;font:700 15px Georgia,serif;letter-spacing:.18em;text-transform:uppercase;color:#fff6cf}.mc-cag summary b::after{content:\" \\25BE\"}.mc-cag[open] summary b::after{content:\" \\25B4\"}.mc-cag summary small{display:block;margin-top:4px;font:600 13.5px system-ui,sans-serif}.mc-cagf{display:flex;flex-wrap:wrap;gap:10px;padding:14px 14px 6px}.mc-cagf select{flex:1 1 180px;min-width:0;text-align:center}.mc-cagl{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:12px 16px;border-top:1px solid #efe6cf}.mc-cagl>b{font:700 15px system-ui,sans-serif;color:#05080f;text-align:left}.mc-cagl em{font:700 12.5px/1 system-ui,sans-serif;font-style:normal;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:92px;height:28px;padding:0 12px;text-align:center;white-space:nowrap;background:#f1ede2;color:#3a3420}.mc-ver{display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 14px 14px}.mc-veri{margin:0;text-align:center;font:600 13px system-ui,sans-serif;color:#0b1a2e}.mc-veri:empty{display:none}.mc-verb{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.mc-verd{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;width:100%;box-sizing:border-box;margin-bottom:8px;padding:10px;border-radius:12px;border:1px solid #e3b7a0;background:#fff7f2;font:13px system-ui,sans-serif;color:#0b1a2e}.mc-verd i{color:#9b1c2e;font-weight:700;font-style:normal}.mc-verp img{max-width:100%;border-radius:10px;margin-top:6px}.mc-ver .mc-b{min-height:40px;justify-content:center;text-align:center}.mc-ver .mc-oui{background:#0b6e5f!important;color:#fff!important;border-color:#0b6e5f!important}.mc-ver .mc-non{color:#9b1c2e!important;border-color:#c98a92!important}.mc-cagl.attend em{background:#fbecc8;color:#6d4c05}.mc-cagl.b10 em{background:linear-gradient(135deg,#96183a,#d2456a 55%,#ee8aa0);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}.mc-cagl.b20 em{background:linear-gradient(135deg,#0f3570,#2467b8 55%,#63a4e8);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}.mc-cagl span{grid-column:1/-1;position:relative;display:block;height:12px;border-radius:99px;background:#ece6d6;overflow:hidden}.mc-cagl span i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#08786f,#15bfa0)}.mc-cagl span u{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#c9a24b}.mc-cagl small{grid-column:1/-1;font:500 12.5px system-ui,sans-serif;color:#2b2f3a;text-align:left}" + ".mc-carte{background:#fff;border-radius:22px;border-top:3px solid #c9a24b;box-shadow:0 8px 24px rgba(11,26,46,.07);padding:20px 16px;margin:0 0 18px}" +
     ".mc h3.mc-t{display:inline-block;margin:0 0 14px;background:#0b1a2e;color:#f3e3b3;border:1px solid #c9a24b;border-radius:12px;padding:11px 22px;font:700 14px Georgia,serif;letter-spacing:.18em;text-transform:uppercase}" +
     ".mc-tuiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px}.mc-tuile{background:#0b1a2e;border-radius:16px;border-top:4px solid var(--k);color:#fff;padding:12px 4px}.mc-tuile b{display:block;font-size:30px;line-height:1.1}.mc-tuile span{font-size:12px;color:#d7deea}" +
     ".mc-barre{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 28px;gap:10px;align-items:center;margin:8px 0;font:14px Georgia,serif;text-align:right}.mc-barre s{display:block;height:9px;border-radius:99px;background:#eee9dc;overflow:hidden;text-decoration:none}.mc-barre u{display:block;height:100%;border-radius:99px;text-decoration:none}.mc-barre b{text-align:left}" +
@@ -101,6 +101,7 @@
       if (nom === "mcEnregistrer") { demo.unshift({ ref: "ESSAI-" + (demo.length + 1), date: new Date().toLocaleDateString("fr-FR"), etage: a.etage, lieu: a.lieu, precision: a.precision, constat: a.constat, domaine: a.domaine, urgence: a.urgence, statut: "En attente", deja: "", auteur: "Essai" }); return { ok: true, msg: "DÉMONSTRATION : ce constat n’a pas été gardé. Quittez le mode démonstration pour l’envoyer vraiment." }; }
       if (nom === "mcListe") { var p = {}; demo.forEach(function (x) { p[x.domaine] = (p[x.domaine] || 0) + 1; }); var f = demo.filter(function (x) { return x.statut === "Fait"; }).length; return { ok: true, primes: { paliers: [[100, 10], [200, 20]], courant: "2612", agents: [{ cle: "a", nom: "Claire MARTIN (essai)" }, { cle: "b", nom: "Lucas DUBOIS (essai)" }, { cle: "c", nom: "Inès BERNARD (essai)" }], comptes: { "2612": { a: 137, b: 204, c: 12 }, "2611": { a: 80 } } }, constats: demo, stats: { total: demo.length, mois: demo.length, attente: demo.length - f, faits: f, urgents: demo.filter(function (x) { return x.urgence === "Urgent"; }).length, redits: 0, domaines: p } }; }
       if (nom === "mcConfig") { if (a.liste) liste0 = a.liste; return { ok: true, liste: liste0, actif: false, msg: a.liste ? "Essai : rien n’est enregistré." : "" }; }
+      if (nom === "mcAction") { if (a.action === "verifier") return { ok: true, total: 3, suite: null, resultats: [{ ref: "NEP-311226-001", date: "31/12/2026 09:10", constat: "Fauteuil déchiré (essai)", h: ["a"], analyse: true, douteux: false, motif: "" }, { ref: "NEP-311226-002", date: "31/12/2026 09:12", constat: "Vitre fissurée (essai)", h: ["a"], analyse: true, douteux: false, motif: "" }, { ref: "NEP-311226-003", date: "31/12/2026 09:15", constat: "Sol taché (essai)", h: ["b"], analyse: true, douteux: true, motif: "Photo d’un écran (essai)." }] }; return { ok: true, msg: "Essai : rien n’est enregistré." }; }
       if (nom === "mcStatut") { demo.forEach(function (x) { if (x.ref === a.ref) x.statut = a.fait ? "Fait" : "En attente"; }); return { ok: true, msg: "Essai." }; }
       return { ok: false, msg: "Indisponible en démonstration." };
     }
@@ -255,16 +256,20 @@
       });
     }
 
-    var choix = { mois: "", agent: "", ouvert: false };
+    var choix = { mois: "", agent: "", ouvert: false, verif: {} };
     function cagnottes(p) {
       zPrimes.textContent = ""; if (!p) return;
       var P1 = p.paliers[0], P2 = p.paliers[1], mois = choix.mois && p.comptes[choix.mois] ? choix.mois : p.courant;
       var nomMois = function (m) { return new Date(2000 + +m.slice(0, 2), +m.slice(2) - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }); };
       var du = function (n) { return n >= P2[0] ? P2[1] : n >= P1[0] ? P1[1] : 0; };
       var lignes = p.agents.map(function (a) { return { cle: a.cle, nom: a.nom, n: (p.comptes[mois] || {})[a.cle] || 0 }; }).sort(function (a, b) { return b.n - a.n || a.nom.localeCompare(b.nom, "fr"); });
-      var gagnants = lignes.filter(function (x) { return du(x.n); }), total = gagnants.reduce(function (s, x) { return s + du(x.n); }, 0);
+      var E = p.etats || {}, etat = function (c, pal) { return ((E[mois + "_" + pal + "_" + c] || {}).etat) || ""; };
+      var valide = function (x) { return etat(x.cle, P2[0]) === "valide" ? P2[1] : etat(x.cle, P1[0]) === "valide" ? P1[1] : 0; };
+      var palierDe = function (n) { return n >= P2[0] ? P2 : n >= P1[0] ? P1 : null; };
+      var aVerifier = lignes.filter(function (x) { var q = palierDe(x.n); return q && !etat(x.cle, q[0]); }).length, total = lignes.reduce(function (t, x) { return t + valide(x); }, 0);
+      var resume = [aVerifier ? aVerifier + (aVerifier > 1 ? " primes" : " prime") + " à vérifier" : "", total ? total + " € validés" : ""].filter(String).join(" · ");
       var det = h("details", { c: "mc-cag" }); det.open = choix.ouvert; det.ontoggle = function () { choix.ouvert = det.open; };
-      det.appendChild(h("summary", {}, [h("b", { t: "Cagnottes des agents" }), h("small", { t: gagnants.length ? gagnants.length + (gagnants.length > 1 ? " primes" : " prime") + " à verser · " + total + " €" : "Aucune prime atteinte pour " + nomMois(mois) })]));
+      det.appendChild(h("summary", {}, [h("b", { t: "Cagnottes des agents" }), h("small", { t: resume || "Aucune prime atteinte pour " + nomMois(mois) })]));
       var option = function (v, t, sel) { var e = h("option", { value: v, t: t }); e.selected = v === sel; return e; };
       var sm = h("select", { "aria-label": "Mois" }, Object.keys(p.comptes).sort().reverse().map(function (m) { return option(m, nomMois(m), mois); }));
       var sa = h("select", { "aria-label": "Agent" }, [option("", "Tous les agents", choix.agent)].concat(p.agents.slice().sort(function (a, b) { return a.nom.localeCompare(b.nom, "fr"); }).map(function (a) { return option(a.cle, a.nom, choix.agent); })));
@@ -273,9 +278,55 @@
       det.appendChild(h("div", { c: "mc-cagf" }, [sm, sa]));
       lignes.filter(function (x) { return !choix.agent || x.cle === choix.agent; }).forEach(function (x) {
         var trait = h("i", {}); trait.style.width = (x.n ? Math.max(3, Math.min(100, 100 * x.n / P2[0])) : 0) + "%";
-        det.appendChild(h("div", { c: "mc-cagl" + (du(x.n) ? " paye b" + du(x.n) : "") }, [h("b", { t: x.nom }), h("em", { t: du(x.n) ? du(x.n) + " € acquis" : "0 €" }), h("span", {}, [trait, h("u", {})]), h("small", { t: x.n + (x.n > 1 ? " constats" : " constat") + (x.n >= P2[0] ? " · maximum atteint" : " · encore " + ((x.n < P1[0] ? P1[0] : P2[0]) - x.n) + " pour " + (x.n < P1[0] ? P1[1] : P2[1]) + " €") })]));
+        var q = palierDe(x.n), e = q ? etat(x.cle, q[0]) : "", acquis = valide(x);
+        var pastille = e === "valide" ? q[1] + " € validés" : e === "refuse" ? "Refusée" : q ? q[1] + " € à vérifier" : acquis ? acquis + " € validés" : "0 €";
+        var ligne = h("div", { c: "mc-cagl" + (acquis ? " paye b" + acquis : "") + (q && !e ? " attend" : "") }, [h("b", { t: x.nom }), h("em", { t: pastille }), h("span", {}, [trait, h("u", {})]), h("small", { t: x.n + (x.n > 1 ? " constats" : " constat") + (x.n >= P2[0] ? " · maximum atteint" : " · encore " + ((x.n < P1[0] ? P1[0] : P2[0]) - x.n) + " pour " + (x.n < P1[0] ? P1[1] : P2[1]) + " €") })]);
+        det.appendChild(ligne);
+        if (q && !e) det.appendChild(controle(p, x, mois, q));
       });
       zPrimes.appendChild(det);
+    }
+    // Contrôle avant de payer : l'IA signale les doutes, le responsable décide.
+    function controle(p, x, mois, q) {
+      var zone = h("div", { c: "mc-ver" }), id = mois + "|" + x.cle, v = choix.verif[id];
+      var info = h("p", { c: "mc-veri" }), liste = h("div");
+      var bouton = function (t, cl, f) { return h("button", { c: "mc-b " + cl, type: "button", t: t, clic: f }); };
+      var decider = function (accord) {
+        if (!window.confirm(accord ? "Valider " + q[1] + " € pour " + x.nom + " ? La borne le félicitera à son prochain badge et l’e-mail partira." : "Refuser la prime de " + x.nom + " pour ce palier ?")) return;
+        appeler("mcAction", { action: "decider", cle: x.cle, mois: mois, palier: q[0], accord: accord }, function (r) { window.alert((r && r.msg) || "Impossible."); charger(); }, function (m) { window.alert(m); });
+      };
+      var lancer = function (debut) {
+        if (!debut) v = choix.verif[id] = { resultats: [], fini: false };
+        v.encours = true; peindre();
+        appeler("mcAction", { action: "verifier", cle: x.cle, mois: mois, debut: debut }, function (r) {
+          if (!r || !r.ok) { v.encours = false; v.erreur = (r && r.msg) || "Vérification impossible."; return peindre(); }
+          v.total = r.total; v.resultats = v.resultats.concat(r.resultats); v.erreur = "";
+          if (r.suite !== null && document.body.contains(zone)) return lancer(r.suite);
+          v.encours = false; v.fini = r.suite === null; peindre();
+        }, function (m) { v.encours = false; v.erreur = m; peindre(); });
+      };
+      var peindre = function () {
+        liste.textContent = ""; if (!v) { info.textContent = ""; return; }
+        var vus = {}, douteux = [], nonLus = 0;
+        v.resultats.forEach(function (r) {
+          var meme = ""; (r.h || []).forEach(function (k) { if (vus[k] && vus[k] !== r.ref) meme = vus[k]; else vus[k] = r.ref; });
+          if (!r.analyse) nonLus++;
+          if (meme || r.douteux) douteux.push({ r: r, motif: (meme ? "Même photo que " + meme + ". " : "") + (r.motif || "") });
+        });
+        info.textContent = v.erreur ? v.erreur : v.encours ? "Contrôle en cours : " + v.resultats.length + (v.total ? " sur " + v.total : "") + " constats…" : v.resultats.length + " constats contrôlés · " + (douteux.length ? douteux.length + " douteux" : "aucun doute signalé") + (nonLus ? " · " + nonLus + " non analysés par l’IA" : "");
+        douteux.forEach(function (d) {
+          var zp = h("div", { c: "mc-verp" });
+          var ecarter = bouton("Écarter", "mc-non", function () {
+            if (!window.confirm("Écarter " + d.r.ref + " ? Il ne comptera plus dans la cagnotte.")) return;
+            appeler("mcAction", { action: "ecarter", ref: d.r.ref }, function (r) { if (r && r.ok) { v.resultats = v.resultats.filter(function (y) { return y.ref !== d.r.ref; }); if (v.total) v.total--; charger(); } else window.alert((r && r.msg) || "Impossible."); }, function (m) { window.alert(m); });
+          });
+          liste.appendChild(h("div", { c: "mc-verd" }, [h("b", { t: d.r.ref + " · " + d.r.date }), h("small", { t: d.r.constat }), h("i", { t: d.motif }), h("div", { c: "mc-verb" }, [bouton("Voir les photos", "", function () { var b = this; b.disabled = true; appeler("mcPhoto", d.r.ref, function (r) { b.disabled = false; if (r && r.ok) { zp.textContent = ""; (r.photos || [r.b64]).forEach(function (im) { zp.appendChild(h("img", { src: "data:image/jpeg;base64," + im, alt: d.r.ref })); }); } }, function () { b.disabled = false; }); }), ecarter]), zp]));
+        });
+      };
+      zone.appendChild(bouton("Vérifier avec l’IA", "mc-ia-b", function () { lancer(0); }));
+      zone.appendChild(info); zone.appendChild(liste);
+      zone.appendChild(h("div", { c: "mc-verb" }, [bouton("Valider la prime", "mc-oui", function () { decider(true); }), bouton("Refuser", "mc-non", function () { decider(false); })]));
+      peindre(); return zone;
     }
     function charger() {
       appeler("mcListe", {}, function (r) { if (!r || !r.ok) { zStats.textContent = ""; zStats.appendChild(h("p", { c: "mc-ia", t: (r && r.msg) || "Indisponible." })); return; } donnees = r; zListe.style.display = ""; stats(); dessinerListe(); if (o.admin) cagnottes(r.primes); }, function (m) { zStats.textContent = ""; zStats.appendChild(h("p", { c: "mc-ia", t: navigator.onLine ? m : "Hors ligne : vos compteurs reviendront avec le réseau." })); if (!donnees) zListe.style.display = "none"; });
