@@ -3,7 +3,7 @@
   "use strict";
   var DOM = [["SAMSIC SÉCURITÉ", "#b0394a"], ["EIFFAGE", "#1f6f78"], ["SODEXO", "#6b4c9a"], ["SAMSIC FLEX", "#c9821a"], ["SAMSIC PROPRETÉ", "#3a8f6b"], ["DILE (ALLIANZ)", "#2d5a8c"], ["ESSET", "#1f2430"]];
   var ETAGES = ["26ème", "25ème", "24ème", "23ème", "22ème", "21ème", "20ème", "19ème", "18ème", "17ème", "16ème", "15ème", "14ème", "13ème", "12ème", "11ème", "8ème", "7ème", "6ème", "5ème", "4ème", "3ème", "2ème", "1er", "RD", "N2", "N1", "RC", "-1", "-2"];
-  var LIEUX = ["Open space", "Circulation / couloir", "Salle de réunion / bulle", "Sanitaires hommes", "Sanitaires femmes", "Sanitaires PMR hommes", "Sanitaires PMR femmes", "Douches", "Local technique", "Local archives", "Porte de secours", "Escalier", "Ascenseur / palier", "Fan zone (porte)", "Salle d’atelier", "Salle de sport", "Hub", "Espace café / cuisine", "Accueil / hall", "Local poubelles", "Parking", "Autre"];
+  var LIEUX = ["Open space", "Circulation / couloir", "Salle de réunion / bulle", "Sanitaires hommes", "Sanitaires femmes", "Sanitaires PMR hommes", "Sanitaires PMR femmes", "Douches", "Local technique", "Local archives", "Porte de secours", "Escalier", "Ascenseur / palier", "Fan zone (porte)", "Salle d’atelier", "Salle de sport", "Hub", "Espace café / cuisine", "Accueil / hall", "Local poubelles", "Sous-sol", "Parking", "Autre"];
   var URG = ["Urgent", "Normal", "Faible"];
   var CSS = ".mc{width:100%;max-width:900px;margin:0 auto;text-align:center;color:#0b1a2e;box-sizing:border-box}.mc *{box-sizing:border-box}" +
     ".mc-carte{background:#fff;border-radius:22px;border-top:3px solid #c9a24b;box-shadow:0 8px 24px rgba(11,26,46,.07);padding:20px 16px;margin:0 0 18px}" +
