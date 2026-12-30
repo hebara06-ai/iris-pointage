@@ -45,6 +45,35 @@
 #ed .ga-k button b,#ed .qs-k button b,#ed .ga-k button span,#ed .qs-k button span{color:#fff!important}
 #ed .qs-k button.on{background:#1d3461!important;border-top-color:#22C7D6!important}
 @media(max-width:700px){#ed .ir-tuiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#ed .ir-tuile b{font-size:24px}#ed .ir-l{grid-template-columns:12px minmax(0,1fr) auto 52px}#ed .ir-l s{grid-column:2/-1}#ed .ir-choix button{padding:9px 13px}}
+#ed .ir-ok{margin:0 auto;max-width:520px;text-align:center;font-weight:700;color:#14663a;background:#e3f4e8;border-radius:14px;padding:14px}
+#ed .ed-card{border-top:4px solid #d4af37}
+#ed .ir-wrap{overflow-x:auto}
+#ed .ir-tab,#ed .ir-plan{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+#ed .ir-tab th{background:#0b1a2e;color:#e9d9a8;padding:12px 8px;font-weight:600;text-align:center}
+#ed .ir-tab th:first-child,#ed .ir-plan th:first-child{border-radius:12px 0 0 0}
+#ed .ir-tab th:last-child,#ed .ir-plan th:last-child{border-radius:0 12px 0 0}
+#ed .ir-tab td{padding:12px 8px;text-align:center;vertical-align:middle;border-bottom:1px solid #eee4cc}
+#ed .ir-tab tbody tr:nth-child(4n+3),#ed .ir-tab tbody tr:nth-child(4n+4){background:#fbf8ef}
+#ed .ir-act{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-width:190px}
+#ed .ir-mini{padding:6px 12px!important;font-size:12.5px!important;min-height:0!important;margin:0!important}
+#ed .ir-v{background:#e3f4e8!important;color:#14663a!important;border-color:#9fd8b1!important}
+#ed .ir-r{background:#fbe6e4!important;color:#9b2318!important;border-color:#f0b4ae!important}
+#ed .ir-o{background:#fff0d6!important;color:#8a5600!important;border-color:#f2cf8c!important}
+#ed .ir-b{background:#e6effd!important;color:#1c4fa8!important;border-color:#b5ccf5!important}
+#ed .ir-tag.ciel{background:#d8f6f9;color:#0b6a75}
+#ed .ir-tag.gris{background:#eef0f4;color:#55607a}
+#ed .ir-form .ed-row{margin-top:8px}
+#ed .ir-plan th{padding:10px 4px;color:#fff;background:#0b1a2e;text-align:center}
+#ed .ir-plan th small{display:block;font-weight:400;opacity:.85}
+#ed .ir-plan th.j0{background:#3b82f6}#ed .ir-plan th.j1{background:#16a34a}#ed .ir-plan th.j2{background:#7c3aed}#ed .ir-plan th.j3{background:#d97706}#ed .ir-plan th.j4{background:#e5399b}#ed .ir-plan th.j5{background:#0e99a8}#ed .ir-plan th.j6{background:#dc2626}
+#ed .ir-plan td{padding:6px 3px;text-align:center;border-bottom:1px solid #eee4cc}
+#ed .ir-plan td.ir-ag,#ed .ir-plan th.ir-ag{text-align:left;padding-left:12px}
+#ed .ir-plan td.ir-ag small{display:block;color:#6b6250;font-size:11.5px}
+#ed .ir-case{display:block;border-radius:10px;padding:8px 4px;font-size:12px;font-weight:600;line-height:1.25}
+#ed .ir-case.j0{background:#e6effd;color:#1c4fa8}#ed .ir-case.j1{background:#e3f4e8;color:#14663a}#ed .ir-case.j2{background:#f0e8fd;color:#5b21b6}#ed .ir-case.j3{background:#fff0d6;color:#8a5600}#ed .ir-case.j4{background:#fde7f3;color:#a3196b}#ed .ir-case.j5{background:#d8f6f9;color:#0b6a75}#ed .ir-case.j6{background:#fbe6e4;color:#9b2318}
+#ed .ir-case.repos{background:#f1f1ee;color:#8a8a84;font-weight:400}
+#ed .ir-case.conge{background:#0b1a2e;color:#f3ead2}
+@media(max-width:700px){#ed .ir-tab thead,#ed .ir-plan thead{display:none}#ed .ir-tab tr,#ed .ir-tab td,#ed .ir-plan tr,#ed .ir-plan td,#ed .ir-tab tbody,#ed .ir-plan tbody,#ed .ir-tab,#ed .ir-plan{display:block;width:auto}#ed .ir-tab tr:not(.ir-rf),#ed .ir-plan tr{border:1px solid #e7dfc9;border-radius:14px;margin-bottom:12px;padding:6px}#ed .ir-tab td,#ed .ir-plan td{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;padding:6px 8px;text-align:right}#ed .ir-tab td::before,#ed .ir-plan td::before{content:attr(data-l);font-weight:700;color:#6b6250;text-align:left}#ed .ir-act{min-width:0;justify-content:flex-end}#ed .ir-tab tr.ir-rf td{display:block}}
 #ed .ir-etape{margin:16px 0 6px;font-weight:700;color:#0b1a2e;font-size:14px}
 #ed .ir-etape i{font-style:normal;display:inline-block;width:22px;height:22px;line-height:22px;border-radius:50%;background:#0b1a2e;color:#d4af37;text-align:center;margin-right:8px;font-size:12px}
 #ed .ir-choix{display:flex;flex-wrap:wrap;gap:8px}
@@ -464,7 +493,7 @@ var IrisVoix = (function () {
   var toast = document.createElement("div"); toast.id = "edm"; document.body.appendChild(toast);
   var onglet = (location.search.indexOf("qs=1") >= 0 ? "qs" : location.search.indexOf("cm=1") >= 0 ? "cm" : "pt"), DATA = null, jourSel = "", tt = null, NJ = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
   function h(t, a, k) { var e = document.createElement(t); if (a) for (var x in a) { if (x === "c") e.className = a[x]; else if (x === "t") e.textContent = a[x]; else e.setAttribute(x, a[x]); } (k || []).forEach(function (c) { if (c) e.appendChild(c); }); return e; }
-  function tl(t) { var l = String(t || "").toLowerCase(), n = l.indexOf("non") >= 0; if (l.indexOf("précisé") >= 0) return "Retard"; return l.indexOf("retard") === 0 ? (n ? "Retard non excusé" : "Retard excusé") : (n ? "Absence non justifiée" : "Absence justifiée"); }
+  function tl(t) { var l = String(t || "").toLowerCase(), n = l.indexOf("non") >= 0; if (l.indexOf("précisé") >= 0) return "Retard"; if (l.indexOf("attente") >= 0) return "Absence en attente"; return l.indexOf("retard") === 0 ? (n ? "Retard non excusé" : "Retard excusé") : (n ? "Absence non justifiée" : "Absence justifiée"); }
 
   (function () { var st = document.createElement("style"); st.textContent = ".ed-nm{border:0;background:none;padding:0;font:inherit;font-weight:700;color:#0e1b2a;text-align:left;cursor:pointer;text-decoration:underline dotted #c9a24d;text-underline-offset:4px}.ed-nm:hover{color:#8a6a1f}.ed-pjb{border:1px solid #e6dfcf;background:#f6f0dd;color:#7a5d00;border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}.ed-det{grid-column:1/-1;background:#faf9f5;border:1px solid #e6dfcf;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.6}.ed-det dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0 0 10px}.ed-det dt{color:#7a6c4c;font-weight:600}.ed-det dd{margin:0;white-space:pre-wrap}.ovp{position:fixed;inset:0;background:rgba(7,18,31,.93);z-index:100000;display:flex;flex-direction:column}.ovp .bar{display:flex;gap:8px;justify-content:center;align-items:center;padding:12px;flex-wrap:wrap;color:#fff;font-size:14px}.ovp .bar button{border:0;background:#fff;color:#0b1a2b;border-radius:999px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}.ovp .vue{flex:1;overflow:auto;text-align:center}.ovp img{display:block;margin:0 auto;width:100%;max-width:none}.ovp iframe{width:100%;height:100%;border:0;background:#fff}.ovp .nf{color:#fff;padding:40px 20px}.ed-code{font-family:ui-monospace,Consolas,monospace;font-weight:700;letter-spacing:.08em}"; document.head.appendChild(st); })();
   function visionneuse(p) {
@@ -1045,10 +1074,7 @@ var IrisVoix = (function () {
     var lignesAb = DATA.absences.filter(function (x) { return (String(x.type || "").toLowerCase().indexOf("retard") === 0) === !!retard; });
     if (!lignesAb.length) liste.appendChild(h("p", { c: "ed-vide", t: retard ? "Aucun retard enregistré." : "Aucune absence enregistrée." }));
     Array.prototype.forEach.call(c.querySelectorAll("p.ed-vide"), function (p) { if (p.textContent.length < 110) return; var d = h("details", { c: "ir-i" }, [h("summary", { t: "ⓘ En savoir plus" })]); p.parentNode.insertBefore(d, p); d.appendChild(p); });
-    lignesAb.forEach(function (x) {
-      liste.appendChild(h("div", { c: "ed-la" }, [h("b", { t: x.nom + " " + x.prenom }), h("span", { t: x.date }), h("span", { c: "ir-tag" + (/non (excus|justifi)/i.test(tl(x.type)) ? " non" : /excus|justifi/i.test(tl(x.type)) ? " ok" : " att"), t: tl(x.type) }), h("span", { t: x.motif, style: "white-space:pre-wrap" }), (x.pj && x.pj.indexOf("https://drive.google.com/") === 0) ? btnPiece("absence", x.l) : h("span", {}),
-        sure("Supprimer", true, function () { action("adminAbsence", { action: "sup", l: x.l, av: [x.date, x.nom, x.prenom, x.type, x.motif] }); })]));
-    });
+    if (lignesAb.length) liste.appendChild(tableAbsences(lignesAb, !!retard));
     var ci = h("input", { type: "password", placeholder: "Clé Gemini (AIza… ou AQ.…)", autocomplete: "off" }), cb = h("button", { c: "ed-b ed-p", t: "Enregistrer la clé", type: "button" });
     ci.style.minWidth = "320px";
     cb.onclick = function () {
@@ -1177,6 +1203,74 @@ var IrisVoix = (function () {
     carte.appendChild(h("div", { c: "ed-row" }, [go])); carte.appendChild(corps);
     return carte;
   }
+  // ---- Tableaux des demandes : mêmes boutons partout (Accepter, Refuser, En attente, Modifier, Supprimer) ----
+  function bascule(z, dessine) { if (z.style.display === "") { z.style.display = "none"; return; } z.style.display = ""; dessine(); }
+  function tableIris(cols, lignes) {
+    var tr = h("tr"), tb = h("tbody");
+    cols.forEach(function (c) { tr.appendChild(h("th", { t: c })); });
+    lignes.forEach(function (l) {
+      var r = h("tr"); l.cases.forEach(function (v, i) { var td = h("td", { "data-l": cols[i] }); if (v && v.nodeType) td.appendChild(v); else td.textContent = v === undefined || v === null || v === "" ? "—" : String(v); r.appendChild(td); }); tb.appendChild(r);
+      if (l.form) { var td2 = h("td", { colspan: String(cols.length) }); td2.appendChild(l.form); var r2 = h("tr", { c: "ir-rf" }); r2.appendChild(td2); tb.appendChild(r2); l.form.__tr = r2; r2.style.display = "none"; }
+    });
+    return h("div", { c: "ir-wrap" }, [h("table", { c: "ir-tab" }, [h("thead", {}, [tr]), tb])]);
+  }
+  function btnL(t, cls, fn) { var b = h("button", { c: "ed-b ir-mini " + cls, t: t, type: "button" }); b.onclick = fn; return b; }
+  function supL(fn) { var b = sure("Supprimer", true, fn); b.className += " ir-mini"; return b; }
+  function pasteille(t, k) { return h("span", { c: "ir-tag " + k, t: t }); }
+  function champsForm(z, champs, valider) {
+    z.textContent = "";
+    var ok = h("button", { c: "ed-b ed-p", t: "Enregistrer les modifications", type: "button" }), no = h("button", { c: "ed-b", t: "Annuler", type: "button" });
+    ok.onclick = valider; no.onclick = function () { z.style.display = "none"; if (z.__tr) z.__tr.style.display = "none"; };
+    z.appendChild(h("div", { c: "ed-row" }, champs)); z.appendChild(h("div", { c: "ed-row", style: "margin-top:12px" }, [ok, no]));
+  }
+  function choisir(opts, val) { var s = h("select"); if (opts.indexOf(val) < 0 && val) opts = [val].concat(opts); opts.forEach(function (t) { var o = h("option", { t: t }); if (t === val) o.selected = true; s.appendChild(o); }); return s; }
+  function formConge(z, x) {
+    var ty = choisir(["Congés payés", "Sans solde", "Absence exceptionnelle"], x.type), d1 = h("input", { type: "date" }), d2 = h("input", { type: "date" }), stt = choisir(["En attente", "Autorisé", "Refusé"], x.statut), mo = h("textarea", { rows: "2", maxlength: "1000" }), cm = h("textarea", { rows: "2", maxlength: "500", placeholder: "Facultatif. Visible par l’agent." });
+    d1.value = en(x.debut); d2.value = en(x.fin); mo.value = x.motif || ""; cm.value = x.commentaire || "";
+    var md = /^([0-9]{2}\/[0-9]{2}\/[0-9]{4})\s+([0-9]{1,2}:[0-9]{2})/.exec(x.depot || "");
+    champsForm(z, [lab("Type", ty), lab("Premier jour", d1), lab("Dernier jour", d2), lab("Situation", stt), lab("Motif", mo), lab("Commentaire pour l’agent", cm)], function () {
+      if (!d1.value) { msg("Choisissez le premier jour.", true); return; }
+      if (ty.value === "Absence exceptionnelle" && mo.value.trim().length < 3) { msg("Le motif est obligatoire pour une absence.", true); return; }
+      action("adminConges", { action: "modifier", l: x.l, id: x.id, type: ty.value, debut: fr(d1.value), fin: fr(d2.value || d1.value), depot: md ? md[1] + " " + ("0" + md[2]).slice(-5) : "", motif: mo.value, statut: stt.value, commentaire: cm.value });
+    });
+  }
+  function momentConge(x) { var a = en(x.debut), b = en(x.fin || x.debut), j = iso(); return x.statut !== "Autorisé" ? "" : a > j ? "avenir" : b < j ? "fini" : "cours"; }
+  function tableConges(L) {
+    var ordre = { "En attente": 0, cours: 1, avenir: 2, fini: 3 };
+    var T = L.slice().sort(function (p, q) { var a = ordre[momentConge(p) || p.statut], b = ordre[momentConge(q) || q.statut]; return (a === undefined ? 4 : a) - (b === undefined ? 4 : b); });
+    return tableIris(["Agent", "Type", "Début", "Fin", "Jours", "Site", "Motif", "Situation", "Actions"], T.map(function (x) {
+      var m = momentConge(x), sit = m === "cours" ? pasteille("En congé en ce moment", "ciel") : m === "avenir" ? pasteille("Accepté · à venir", "ok") : m === "fini" ? pasteille("Terminé", "gris") : x.statut === "En attente" ? pasteille("En attente", "att") : pasteille(x.statut, x.statut === "Refusé" ? "non" : "gris");
+      var z = h("div", { c: "ir-form" }), ch = function (st) { return function () { action("adminConges", { action: "statut", l: x.l, id: x.id, statut: st }); }; };
+      var act = h("div", { c: "ir-act" });
+      if (x.statut !== "Autorisé") act.appendChild(btnL("Accepter", "ir-v", ch("Autorisé")));
+      if (x.statut !== "Refusé") act.appendChild(btnL("Refuser", "ir-r", ch("Refusé")));
+      if (x.statut !== "En attente") act.appendChild(btnL("En attente", "ir-o", ch("En attente")));
+      act.appendChild(btnL("Modifier", "ir-b", function () { if (z.__tr.style.display === "") { z.__tr.style.display = "none"; return; } z.__tr.style.display = ""; z.style.display = ""; formConge(z, x); }));
+      act.appendChild(supL(function () { action("adminConges", { action: "supprimer", l: x.l, id: x.id }); }));
+      if (x.pj && x.pj.indexOf("https://drive.google.com/") === 0) act.appendChild(btnPiece("conge", x.id));
+      return { form: z, cases: [h("b", { t: x.nom + " " + x.prenom }), x.type === "Absence exceptionnelle" ? "Absence" : x.type, x.debut, x.fin || x.debut, x.jours, x.agence, x.motif, sit, act] };
+    }));
+  }
+  function tableAbsences(L, retard) {
+    var oui = retard ? "Retard" : "Absence", non = retard ? "Retard non excusé" : "Absence non justifiée", att = retard ? "Retard (non précisé)" : "Absence en attente";
+    return tableIris(["Agent", "Date", "Situation", "Motif", "Actions"], L.map(function (x) {
+      var t = tl(x.type), k = /non (excus|justifi)/i.test(t) ? "non" : /excus|justifi/i.test(t) ? "ok" : "att", z = h("div", { c: "ir-form" }), av = [x.date, x.nom, x.prenom, x.type, x.motif];
+      var maj = function (type, date, motif) { action("adminAbsence", { action: "maj", l: x.l, av: av, date: date || x.date, type: type, motif: motif !== undefined ? motif : (x.motif || "Non précisé") }); };
+      var act = h("div", { c: "ir-act" });
+      if (k !== "ok") act.appendChild(btnL("Accepter", "ir-v", function () { maj(oui); }));
+      if (k !== "non") act.appendChild(btnL("Refuser", "ir-r", function () { maj(non); }));
+      if (k !== "att") act.appendChild(btnL("En attente", "ir-o", function () { maj(att); }));
+      act.appendChild(btnL("Modifier", "ir-b", function () {
+        if (z.__tr.style.display === "") { z.__tr.style.display = "none"; return; } z.__tr.style.display = "";
+        var d = h("input", { type: "date" }), ty = choisir(retard ? ["Retard (non précisé)", "Retard excusé", "Retard non excusé"] : ["Absence justifiée", "Absence non justifiée", "Absence en attente"], k === "att" ? att : t), mo = h("textarea", { rows: "2", maxlength: "1000" });
+        d.value = en(x.date); mo.value = x.motif || "";
+        champsForm(z, [lab("Date", d), lab("Type", ty), lab("Motif", mo)], function () { if (!d.value || mo.value.trim().length < 2) { msg("La date et le motif sont obligatoires.", true); return; } maj(ty.value === "Retard excusé" ? "Retard" : ty.value === "Absence justifiée" ? "Absence" : ty.value, fr(d.value), mo.value); });
+      }));
+      act.appendChild(supL(function () { action("adminAbsence", { action: "sup", l: x.l, av: av }); }));
+      if (x.pj && x.pj.indexOf("https://drive.google.com/") === 0) act.appendChild(btnPiece("absence", x.l));
+      return { form: z, cases: [h("b", { t: x.nom + " " + x.prenom }), x.date, pasteille(t, k), x.motif, act] };
+    }));
+  }
   function paneCg(c) {
     var L = DATA.conges || [], att = L.filter(function (x) { return x.statut === "En attente"; });
     function ligne(x) {
@@ -1199,11 +1293,12 @@ var IrisVoix = (function () {
       bar.appendChild(sure("Supprimer", true, function () { action("adminConges", { action: "supprimer", l: x.l, id: x.id }); }));
       var kids = [h("b", { t: x.nom + " " + x.prenom }), h("span", { t: x.debut + (x.fin !== x.debut ? " → " + x.fin : "") + " · " + x.jours + " j" }), h("span", { t: (x.type === "Absence exceptionnelle" ? "Absence" : x.type) + (x.agence ? " · " + x.agence : "") }), h("span", { t: x.motif || "", style: "white-space:pre-wrap" }), (x.pj && x.pj.indexOf("https://drive.google.com/") === 0) ? btnPiece("conge", x.id) : h("span", {}), h("span", { c: "ed-tag", t: x.etat || st }), bar];
       if (x.pjRecu) kids.push(h("div", { c: "ed-rc", t: "Justificatif transmis : " + (x.pjNom || "pièce jointe") + " · reçu le " + x.pjRecu }));if (x.cpl) kids.push(h("div", { c: "ed-rc", t: "Demande envoyée à l’agent : " + x.cpl.msg }));if (x.commentaire) kids.push(h("div", { c: "ed-rc", t: "Votre commentaire : " + x.commentaire }));
-      kids.push(pan);
+      var fmC = h("div", { c: "ir-form", style: "display:none" }), md = h("button", { c: "ed-b", t: "Modifier", type: "button" }); md.onclick = function () { bascule(fmC, function () { formConge(fmC, x); }); }; bar.insertBefore(md, bar.lastChild);
+      kids.push(pan); kids.push(fmC);
       return h("div", { c: "ed-la" }, kids);
     }
     var c1 = h("div", { c: "ed-card" }, [h("h3", { t: att.length ? att.length + " demande(s) en attente" : "Demandes en attente" })]);
-    if (!att.length) c1.appendChild(h("p", { c: "ed-vide", t: "Aucune demande en attente." }));
+    if (!att.length) c1.appendChild(h("div", { c: "ir-ok", t: "✅ Tout est à jour : aucune demande en attente." }));
     var lotC = att.length > 1 ? lotUI("adminConges", [{ label: "Autoriser la sélection", fabrique: function (x) { return { action: "statut", l: x.l, id: x.id, statut: "Autorisé" }; } }, { label: "Refuser la sélection", danger: true, fabrique: function (x, com) { return { action: "statut", l: x.l, id: x.id, statut: "Refusé", commentaire: com }; } }], function () { charger(); if (typeof maj === "function") maj(); }) : null;
     if (lotC) c1.appendChild(lotC.barre);
     att.forEach(function (x) { var e = ligne(x); if (lotC) e.insertBefore(lotC.ajouter(x), e.firstChild); c1.appendChild(e); });
@@ -1376,7 +1471,7 @@ var IrisVoix = (function () {
     so.appendChild(h("p", { c: "ed-vide", t: "Seuils d’affichage proposés pour IRIS (pas des règles légales). La jauge représente les jours disponibles : vide à 0 %. « Estimé » = droits non vérifiés (indépendant de la couleur). Droit annuel (30 j) et acquis à ce jour (2,5 j par mois écoulé) sont deux bases différentes." }));
     var tout = h("div", { c: "ed-card" }, [h("h3", { t: "Toutes les demandes" })]);
     if (!L.length) tout.appendChild(h("p", { c: "ed-vide", t: "Aucune demande." }));
-    L.forEach(function (x) { tout.appendChild(ligne(x)); });
+    if (L.length) tout.appendChild(tableConges(L));
     c.appendChild(so); c.appendChild(tout);
   }
   function carteAg(a, neuf) {
@@ -2184,14 +2279,17 @@ var IrisVoix = (function () {
         if (!(r && r.ok)) { corps.appendChild(h("p", { c: "ed-vide", t: (r && r.msg) || "Planning indisponible." })); return; }
         lundi = r.lundi; titre.textContent = "Semaine du " + r.lundi;
         if (!r.agents.length) { corps.appendChild(h("p", { c: "ed-vide", t: "Aucun agent." })); return; }
+        var noms = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"], tete = h("tr", {}, [h("th", { c: "ir-ag", t: "Agent" })]), corpsT = h("tbody");
+        r.agents[0].jours.forEach(function (x, i) { tete.appendChild(h("th", { c: "j" + i }, [h("b", { t: noms[i] }), h("small", { t: x.date.slice(0, 5) })])); });
         r.agents.forEach(function (a) {
-          var jours = h("div", {}); jours.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:6px";
-          a.jours.forEach(function (x) {
-            var fond = x.etat === "travail" ? ["#e3f5ea", "#13813e"] : x.etat === "repos" ? ["#eeeeee", "#6b7280"] : ["#f3ecd6", "#8a6d1d"];
-            var ch = h("span", { t: x.jour.slice(0, 3) + " " + x.date.slice(0, 2) + " · " + x.libelle }); ch.style.cssText = "background:" + fond[0] + ";color:" + fond[1] + ";font-size:13px;padding:4px 10px;border-radius:999px;white-space:nowrap"; jours.appendChild(ch);
+          var tr = h("tr", {}, [h("td", { c: "ir-ag" }, [h("b", { t: a.nom + " " + a.prenom }), h("small", { t: a.service || "" })])]);
+          a.jours.forEach(function (x, i) {
+            var k = x.etat === "travail" ? "j" + i : x.etat === "repos" ? "repos" : "conge";
+            tr.appendChild(h("td", { "data-l": noms[i] }, [h("span", { c: "ir-case " + k, t: x.libelle })]));
           });
-          corps.appendChild(h("div", { c: "sg-l" }, [h("b", { t: a.nom + " " + a.prenom + (a.service ? " — " + a.service : "") }), jours]));
+          corpsT.appendChild(tr);
         });
+        corps.appendChild(h("div", { c: "ir-wrap" }, [h("table", { c: "ir-plan" }, [h("thead", {}, [tete]), corpsT])]));
         corps.appendChild(h("p", { c: "ed-vide", t: "Les jours fériés ne sont pas gérés : ils apparaissent comme des jours de travail habituels." }));
       });
     }
@@ -3567,8 +3665,8 @@ var IrisVoix = (function () {
         { n: "Excusés", v: rm.length - rnon - simple, c: C.vert, go: versCadre(/retards enregistrés/i) }, { n: "Non excusés", v: rnon, c: C.rouge, go: versCadre(/retards enregistrés/i) },
         { n: "Retard simple", v: simple, c: C.orange, go: versCadre(/retards enregistrés/i) }, { n: "À décider", v: retardsAttente(), c: C.violet, go: versCadre(/signalés/i) }]);
     } else if (onglet === "cg") {
-      t = irTdb("Tableau de bord des congés", "demandes", [{ n: "en congé aujourd’hui", v: absents, c: C.ciel }], [
-        { n: "En attente", v: att, c: C.orange, go: versCadre(/en attente/i) }, { n: "Autorisées", v: statut(L, "Autorisé"), c: C.vert }, { n: "Refusées", v: statut(L, "Refusé"), c: C.rouge }, { n: "Annulées", v: statut(L, "Annulé"), c: C.sable }]);
+      t = irTdb("Tableau de bord des congés", "demandes", [], [
+        { n: "En attente", v: att, c: C.orange, go: versCadre(/en attente/i) }, { n: "En congé en ce moment", v: nb(L, function (x) { return momentConge(x) === "cours"; }), c: C.ciel, go: versCadre(/toutes les demandes/i) }, { n: "Acceptés, à venir", v: nb(L, function (x) { return momentConge(x) === "avenir"; }), c: C.vert, go: versCadre(/toutes les demandes/i) }, { n: "Terminés", v: nb(L, function (x) { return momentConge(x) === "fini"; }), c: C.bleu, go: versCadre(/toutes les demandes/i) }, { n: "Refusées", v: statut(L, "Refusé"), c: C.rouge }, { n: "Annulées", v: statut(L, "Annulé"), c: C.sable }]);
     } else if (onglet === "ag") {
       var avecTel = nb(DATA.agents, function (a) { return !!a.tel; });
       t = irTdb("Tableau de bord des agents", "agents", [{ n: "avec un téléphone", v: avecTel, c: C.bleu }, { n: "demandes à valider", v: att, c: C.orange }], [
@@ -3777,7 +3875,7 @@ g("tbDel").onclick=function(){var ks=cles(),D=this;if(!ks.length||occ)return;
    var p=sel[i++];google.script.run.withSuccessHandler(function(z){if(z&&z.ok){ok++;suite()}else{occ=false;msg((z&&z.msg)||"Échec de la suppression.");if(ok){try{maj();admMaj()}catch(e){}}}}).withFailureHandler(function(){occ=false;msg("Connexion impossible : suppression interrompue après "+ok+".")}).adminPointage(CLE,{action:"sup",l:p.l,av:[p.date,p.nom,p.prenom,p.tel,p.arrivee,p.depart]})}
   suite()}).withFailureHandler(function(){occ=false;msg("Connexion impossible, réessayez.");maj2()}).adminLire(CLE,"")};
 if(DERN)window.tbDraw(DERN);else maj2();
-})();</script><link rel="stylesheet" href="../iris.css"><style id="ir-confort">@media(min-width:1000px){body>.tb,body>.w{zoom:1.1}}</style><script src="../iris.js"></script><link rel="stylesheet" href="../iris-mobile.css"><script src="../iris-mobile.js"></script><script>(function () {
+})();</script><link rel="stylesheet" href="../iris.css"><style id="ir-confort">@media(min-width:1000px){body>.tb,body>.w{zoom:1.1}}</style><script src="../iris.js?v=30122"></script><link rel="stylesheet" href="../iris-mobile.css"><script src="../iris-mobile.js"></script><script>(function () {
   if (window.IRISHIST) return;
   var CSS = ".ih{margin:0 22px 18px;padding:16px 18px;border:1px solid #e6e8ec;border-radius:14px;background:#fff;text-align:left}" +
     ".ih h3{margin:0 0 10px;font-size:17px;color:#07152e}.ih .ihs{color:#6b7280;font-size:13px;margin:0 0 10px}" +
