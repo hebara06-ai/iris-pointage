@@ -46,7 +46,7 @@
 @media(min-width:1000px){#ed .ed-body{zoom:1.1}}
 #ed .ed-card{padding:24px 28px;margin-bottom:22px}
 #ed .ed-card>h3{text-align:center;font-size:19px;margin-bottom:16px}
-#ed .ed-card>h3[data-ico]::before{content:attr(data-ico);margin-right:10px}
+#ed .ed-card>h3[data-ico]:not([data-ico=""])::before{content:attr(data-ico);margin-right:10px}
 #ed .ed-card .ed-row{justify-content:center;align-items:flex-end;gap:12px}
 #ed .ed-card>.ed-vide,#ed .ed-card>.ed-note,#ed .ir-etape,#ed details.ir-i summary{text-align:center}
 #ed .ed-card>.ed-tag{display:table;margin:0 auto 20px;padding:7px 18px;font-size:13.5px}
@@ -58,6 +58,21 @@
 #ed .ir-bul{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:18px}
 #ed .ir-bul>p{grid-column:1/-1;text-align:center;margin:0 0 6px}
 #ed .ir-bul>.sg-m{border:1px solid #ece6d6;border-radius:12px;padding:10px 12px;text-align:center;font-size:13.5px}
+#ed details.ir-pli{margin:16px 0 0;text-align:center}
+#ed details.ir-pli>summary{display:inline-block;list-style:none;cursor:pointer;padding:11px 22px;border:1px solid #d9d0b8;border-radius:999px;background:#fff;font-weight:700;color:#0b1a2e}
+#ed details.ir-pli>summary::-webkit-details-marker{display:none}
+#ed details.ir-pli>summary::after{content:" ▾"}
+#ed details.ir-pli[open]>summary::after{content:" ▴"}
+#ed details.ir-pli>.ed-card{margin-top:14px;text-align:left}
+#ed details.ir-pli>.ed-row{margin-top:12px;justify-content:center}
+#ed .ed-body>details.ir-pli{margin:0 0 22px}
+#ed .ir-msg{text-align:center}
+#ed .ed-body .cm-ligne{justify-content:center!important}
+#ed .ir-lu{max-width:420px;margin:4px auto 12px}
+#ed .ir-lu b{display:block;font-size:14.5px;margin-bottom:6px;color:#0b1a2e}
+#ed .ir-lu span{display:block;height:9px;border-radius:999px;background:#ece6d6;overflow:hidden}
+#ed .ir-lu i{display:block;height:100%;background:#d4af37}
+#ed .ir-lu.tout i{background:#16a34a}
 #ed .ir-choix{justify-content:center}
 #ed .ed-card .ed-la>.ed-row{grid-column:1/-1;margin-top:6px}
 #ed .ir-etape{margin:22px 0 10px;font-size:15.5px}
@@ -2869,18 +2884,26 @@ var IrisVoix = (function () {
     var ligne = h("div", {}, [onglet("annonces", "Information", cmPastille(pub, true), false), onglet("prives", "Messages privés", cmPastille(nl), nl > 0)]);
     ligne = cmLigne([].slice.call(ligne.children)); ligne.style.margin = "10px 0"; Array.prototype.forEach.call(ligne.children, function (e) { e.style.minWidth = "170px"; }); c.appendChild(ligne);
   }
+  var CM_PLI = {};
+  function cmPli(cle, titre, contenu, force) {
+    var d = h("details", { c: "ir-pli" }, [h("summary", { t: titre }), contenu]);
+    if (CM_PLI[cle] === undefined ? force : CM_PLI[cle]) d.open = true;
+    d.addEventListener("toggle", function () { CM_PLI[cle] = d.open; });
+    return d;
+  }
   function cmPaneListe(c) {
     var k = CM.liste.compteurs, cat = CM.cat;
     var nv = cmBtn("Nouvelle communication", function () { cmNouveau(null); }, true);
     var ac = cmBtn("Actualiser", function () { CM.liste = null; cmDess(); msg("Liste actualisée."); });
     var sv = cmBtn("Tableau de suivi", function () { cmOuvrirSuivi(); }), em = cmBtn("E-mails", function () { cmOuvrirEmails(""); }), ms = cmBtn("Gérer mes sites", function () { cmOuvrirSites(); }), gr = cmBtn("Gérer mes groupes", function () { cmOuvrirGroupes(); }), ag = cmBtn("Agents autorisés", function () { cmOuvrirAgents(); }), sa = cmBtn("Sauvegardes", function () { cmOuvrirSauv(); }), vo = cmBtn("Voix naturelle", function () { cmOuvrirVoix(); });
-    var bar = cmLigne([nv, ac, sv, em, ms, gr, ag, sa, vo]);
+    var bar = h("div", {}, [cmLigne([nv, ac]), cmPli("reglages", "⚙️ Réglages et suivi", cmLigne([sv, em, ms, gr, ag, sa, vo]), false)]);
     var filtres = []; [["tous", "En cours"], ["Brouillon", "Brouillons (" + k.brouillons + ")"], ["Programmée", "Programmées (" + k.programmees + ")"], ["Publiée", "Publiées (" + k.publiees + ")"], ["Archivée", "Archives (" + k.archivees + ")"]].forEach(function (f) {
       var b = h("button", { c: "ed-b" + (CM.filtre === f[0] ? " ed-p" : ""), t: f[1], type: "button" }); b.onclick = function () { CM.filtre = f[0]; cmDess(); }; filtres.push(b);
     }); filtres = cmLigne(filtres);
     var etat = cat.emailReel ? "Les e-mails réels sont activés : les agents reçoivent aussi un e-mail." : "Les e-mails réels sont désactivés : aucun e-mail n’est envoyé, les agents lisent les annonces dans IRIS.";
     c.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: "Communications" }), h("p", { c: "ed-note", t: "Annoncez une réunion, un événement ou une consigne aux agents de votre choix. " + etat }), bar, filtres]));
-    c.appendChild(cmCarteFiltres());
+    var actif = Object.keys(CM.flt).some(function (z) { return !!CM.flt[z] && !(z === "site" && CM.flt[z] === "Neptune"); });
+    c.appendChild(cmPli("filtres", "🔍 Filtrer la liste" + (actif ? " (filtre actif)" : ""), cmCarteFiltres(), actif));
     var L = cmFiltreListe();
     if (!L.length) c.appendChild(h("p", { c: "ed-vide", t: "Aucune communication dans cette liste." }));
     L.forEach(function (x) {
@@ -2896,10 +2919,12 @@ var IrisVoix = (function () {
         if (x.emails) st.push("E-mails : " + (x.emails.envoye || 0) + " envoyé(s), " + (x.emails.attente || 0) + " en attente, " + (x.emails.echec || 0) + " en échec, " + (x.emails.invalide || 0) + " invalide(s)");
         if (x.rappelsProgrammes || x.rappelsEnvoyes) st.push("Rappels : " + (x.rappelsEnvoyes || 0) + " envoyé(s), " + (x.rappelsProgrammes || 0) + " programmé(s)");
       }
-      var k2 = [h("div", { c: "ed-row" }, tags), h("h3", { t: x.titre }), h("p", { c: "ed-note", t: meta + (x.publication && x.statut === "Publiée" ? " · publiée le " + cmQuand(x.publication) : "") })];
+      var lus = x.statut === "Publiée" && Number(x.nbDest) > 0, pc = lus ? Math.min(100, Math.round(100 * (Number(x.nbLus) || 0) / x.nbDest)) : 0, jauge = null;
+      if (lus) { var trait = h("i", {}); trait.style.width = pc + "%"; jauge = h("div", { c: "ir-lu" + (pc === 100 ? " tout" : "") }, [h("b", { t: "Lu par " + (x.nbLus || 0) + " sur " + x.nbDest }), h("span", {}, [trait])]); meta = nbp ? nbp + " pièce(s) jointe(s)" : "Annonce"; }
+      var k2 = [h("div", { c: "ed-row" }, tags), h("h3", { t: x.titre }), jauge, h("p", { c: "ed-note", t: meta + (x.publication && x.statut === "Publiée" ? " · publiée le " + cmQuand(x.publication) : "") })];
       if (x.cree) k2.push(h("p", { c: "ed-note cm-cree", t: "Créée le " + cmDate(x.cree) }));
       if (st.length) k2.push(h("p", { c: "ed-note cm-stats", t: st.join(" — ") }));
-      k2.push(h("div", { c: "ed-row" }, acts)); c.appendChild(h("div", { c: "ed-card" }, k2));
+      k2.push(h("div", { c: "ed-row" }, acts)); c.appendChild(h("div", { c: "ed-card ir-msg" }, k2.filter(Boolean)));
     });
   }
   function cmCarteFiltres() {
@@ -3487,7 +3512,7 @@ var IrisVoix = (function () {
   }
   var DESSINS = [[/retard/i, "⏰"], [/demande/i, "📨"], [/nouvel agent/i, "👤"], [/absent|absence/i, "🗓️"], [/congé/i, "🏖️"], [/pointage/i, "🕘"], [/planning|couverture/i, "📅"], [/agent/i, "👥"], [/signalement|alerte|traiter|blocage/i, "🚩"], [/notification|e-mail|message|communication/i, "✉️"], [/sauvegarde|export|import/i, "💾"], [/code|sécurité|mot de passe|facteurs|scellé|récup/i, "🔒"], [/\bIA\b|reformulation|briefing|résumé/i, "✨"], [/correction|historique|journal/i, "📋"], [/rapport|statistique|taux|absentéisme/i, "📊"], [/paie|certificat|justificatif|conservation|données/i, "📄"]];
   new MutationObserver(function () {
-    Array.prototype.forEach.call(ov.querySelectorAll(".ed-card>h3:not([data-ico])"), function (t) { var d = DESSINS.filter(function (x) { return x[0].test(t.textContent); })[0]; t.setAttribute("data-ico", d ? d[1] : "✔️"); });
+    Array.prototype.forEach.call(ov.querySelectorAll(".ed-card>h3:not([data-ico])"), function (t) { var d = DESSINS.filter(function (x) { return x[0].test(t.textContent); })[0]; t.setAttribute("data-ico", d && !t.parentNode.classList.contains("ir-msg") ? d[1] : ""); });
   }).observe(ov, { childList: true, subtree: true });
   function fermer() { ov.className = ""; document.body.style.overflow = ""; }
   btn.onclick = function () { agFiltre = null; ov.className = "on"; document.body.style.overflow = "hidden"; if (!jourSel) jourSel = iso(); DATA = null; SG = null; dessiner(); charger(); };
