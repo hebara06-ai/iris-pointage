@@ -24,11 +24,51 @@
   function liste(valeurs, choisi, vide) { var s = h("select"); if (vide) s.appendChild(h("option", { value: "", t: vide })); valeurs.forEach(function (v) { s.appendChild(h("option", { value: v, t: v })); }); if (choisi) s.value = choisi; return s; }
   function champ(titre, el) { return h("label", {}, [document.createTextNode(titre), el]); }
 
+  // ----- file d'attente sur le téléphone : un constat hors ligne part dès que le réseau revient -----
+  var cleAdmin = null, ecouteurs = [], enCours = false;
+  function base(mode, fn) {
+    return new Promise(function (ok, ko) {
+      var q = indexedDB.open("iris-mc", 1);
+      q.onupgradeneeded = function () { q.result.createObjectStore("file", { keyPath: "id" }); };
+      q.onerror = function () { ko(q.error); };
+      q.onsuccess = function () { var t = q.result.transaction("file", mode), r = fn(t.objectStore("file")); t.oncomplete = function () { q.result.close(); ok(r.result); }; t.onerror = t.onabort = function () { q.result.close(); ko(t.error); }; };
+    });
+  }
+  function file() { return base("readonly", function (s) { return s.getAll(); }).catch(function () { return []; }); }
+  function prevenir(msg) { ecouteurs.forEach(function (f) { f(msg); }); }
+  function garder(x) { return base("readwrite", function (s) { return s.put(x); }).then(function () { prevenir(); }); }
+  function oter(id) { return base("readwrite", function (s) { return s["delete"](id); }).then(function () { prevenir(); }); }
+  function identifiant() { var a = new Uint8Array(12); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (n) { return ("0" + n.toString(16)).slice(-2); }).join(""); }
+  function serveur(nom, cle, arg) { return new Promise(function (ok, ko) { window.google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[nom](cle, arg); }); }
+  function envoyerUn(x) {
+    var cle = x.admin ? cleAdmin : window.DEV;
+    if (!cle) return Promise.resolve();
+    var avant = x.domaine && x.urgence && x.constat ? Promise.resolve(null) : serveur("mcAnalyser", cle, x);
+    return avant.then(function (r) {
+      if (r && !r.ok) { x.erreur = r.msg; return garder(x); }
+      var q = {}; Object.keys(x).forEach(function (k) { q[k] = x[k]; });
+      if (r) { q.constat = x.constat || (r.ia && r.constat) || x.texte || "Constat avec photo."; q.domaine = x.domaine || r.domaine; q.urgence = x.urgence || r.urgence; q.nature = r.nature; q.analyse = r.analyse; q.dejaRef = r.dejaRef; }
+      return serveur("mcEnregistrer", cle, q).then(function (y) {
+        if (!y || !y.ok) { x.erreur = (y && y.msg) || "Refusé par le serveur."; return garder(x); }
+        return oter(x.id).then(function () { prevenir(y.msg); });
+      });
+    });
+  }
+  function synchroniser() {
+    if (enCours || !navigator.onLine || window.DEMO) return;
+    enCours = true;
+    file().then(function (L) { return L.reduce(function (p, x) { return p.then(function () { return envoyerUn(x); }); }, Promise.resolve()); }).then(function () { enCours = false; }, function () { enCours = false; });
+  }
+  window.addEventListener("online", synchroniser);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) synchroniser(); });
+  setInterval(synchroniser, 45000);
+  setTimeout(synchroniser, 4000);
+
   function creer(o) {
     if (!document.getElementById("mc-css")) document.head.appendChild(h("style", { id: "mc-css", t: CSS }));
     var racine = h("div", { c: "mc" }), zStats = h("div"), zForm = h("div", { c: "mc-carte" }), zEnvoi = h("div", { c: "mc-carte" }), zListe = h("div", { c: "mc-carte" });
     var photo = "", brouillon = null, donnees = null, demo = [], filtre = { dom: "", st: "" }, liste0 = [{ n: "Claire MARTIN (essai)", e: "claire@exemple.fr", a: true }, { n: "Lucas DUBOIS (essai)", e: "lucas@exemple.fr", a: false }];
-    if (o.demo()) racine.appendChild(h("div", { c: "mc-demo", t: "Mode démonstration : rien n’est enregistré ni envoyé. Quittez ce mode pour un vrai constat." })); racine.appendChild(zStats); racine.appendChild(zForm); if (o.admin) racine.appendChild(zEnvoi); racine.appendChild(zListe);
+    if (o.demo()) racine.appendChild(h("div", { c: "mc-demo", t: "Mode démonstration : rien n’est enregistré ni envoyé. Quittez ce mode pour un vrai constat." })); var zFile = h("div"); racine.appendChild(zFile); racine.appendChild(zStats); racine.appendChild(zForm); if (o.admin) racine.appendChild(zEnvoi); racine.appendChild(zListe);
 
     function appeler(nom, arg, ok, ko) {
       if (o.demo()) { setTimeout(function () { ok(faux(nom, arg)); }, 200); return; }
@@ -64,13 +104,27 @@
       var etage = liste(ETAGES, "", "Choisir l’étage"), lieu = liste(LIEUX, "", "Choisir le lieu"), prec = h("input", { type: "text", maxlength: "120", placeholder: "Ex. porte 2235, côté fenêtres" }), texte = h("textarea", { maxlength: "500", placeholder: "Ex. la poignée de la porte est cassée. Vous pouvez dicter avec le micro du clavier." });
       var fichier = h("input", { type: "file", accept: "image/*", style: "display:none", "data-iv-no": "1" }), apercu = h("div"), zone = h("span", { c: "mc-photo", t: "Prendre ou choisir une photo" });
       fichier.onchange = function () { var f = fichier.files && fichier.files[0]; if (!f) return; reduire(f, function (u) { photo = u.split(",")[1]; apercu.textContent = ""; apercu.appendChild(h("img", { src: u, alt: "Photo du constat" })); zone.textContent = "Changer la photo"; revue.textContent = ""; brouillon = null; }); };
-      var revue = h("div"), analyser = h("button", { c: "mc-b mc-or", type: "button", t: "Analyser la photo" });
-      function saisie() { return { etage: etage.value, lieu: lieu.value, precision: prec.value, texte: texte.value, photo: photo }; }
+      var revue = h("div"), analyser = h("button", { c: "mc-b mc-or", type: "button", t: "Analyser la photo" }), envoi = identifiant();
+      function saisie() { return { id: envoi, quand: Date.now(), admin: !!o.admin, etage: etage.value, lieu: lieu.value, precision: prec.value, texte: texte.value, photo: photo }; }
+      function mettreDeCote(q) {
+        garder(q).then(function () { formulaire(); message(zForm, "Gardé sur ce téléphone. Il partira tout seul au retour du réseau."); }, function () { message(zForm, "Impossible de garder le constat sur ce téléphone : gardez cette page ouverte.", true); });
+      }
+      // sans réseau : l'agent choisit le service et l'urgence, ou laisse IRIS le faire à l'envoi
+      function horsLigne() {
+        if (!photo || !etage.value || !lieu.value) return message(zForm, "Photo, étage et lieu sont nécessaires.", true);
+        revue.textContent = ""; message(zForm, "");
+        var dom = liste(DOM.map(function (d) { return d[0]; }), "", "IRIS choisira"), urg = liste(URG, "", "IRIS choisira");
+        revue.appendChild(h("div", { c: "mc-deja", t: "Pas de réseau : votre constat sera gardé sur le téléphone puis envoyé automatiquement." }));
+        revue.appendChild(champ("Service concerné", dom)); revue.appendChild(champ("Urgence", urg));
+        revue.appendChild(h("button", { c: "mc-b mc-or", type: "button", t: "Garder et envoyer plus tard", clic: function () { this.disabled = true; var q = saisie(); q.domaine = dom.value; q.urgence = urg.value; q.constat = ""; mettreDeCote(q); } }));
+        revue.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
       analyser.onclick = function () {
         if (!photo) return message(zForm, "Ajoutez une photo.", true);
         if (!etage.value || !lieu.value) return message(zForm, "Choisissez l’étage et le lieu.", true);
+        if (!o.demo() && !navigator.onLine) return horsLigne();
         analyser.disabled = true; message(zForm, "IRIS regarde la photo…"); var q = saisie();
-        appeler("mcAnalyser", q, function (r) { analyser.disabled = false; if (!r || !r.ok) return message(zForm, (r && r.msg) || "Analyse impossible.", true); message(zForm, r.msg || ""); relecture(r, q); }, function (m) { analyser.disabled = false; message(zForm, m, true); });
+        appeler("mcAnalyser", q, function (r) { analyser.disabled = false; if (!r || !r.ok) return message(zForm, (r && r.msg) || "Analyse impossible.", true); message(zForm, r.msg || ""); relecture(r, q); }, function () { analyser.disabled = false; horsLigne(); });
       };
       function relecture(r, q) {
         revue.textContent = ""; brouillon = r;
@@ -82,7 +136,7 @@
         envoyer.onclick = function () {
           envoyer.disabled = true; message(zForm, "Envoi…"); var q2 = saisie();
           q2.constat = constat.value; q2.domaine = dom.value; q2.urgence = urg.value; q2.nature = brouillon.nature; q2.analyse = brouillon.analyse; q2.dejaRef = brouillon.dejaRef;
-          appeler("mcEnregistrer", q2, function (x) { if (!x || !x.ok) { envoyer.disabled = false; return message(zForm, (x && x.msg) || "Envoi impossible.", true); } formulaire(); message(zForm, x.msg); charger(); }, function (m) { envoyer.disabled = false; message(zForm, m + " Rien n’est confirmé : vérifiez la liste avant de recommencer.", true); });
+          appeler("mcEnregistrer", q2, function (x) { if (!x || !x.ok) { envoyer.disabled = false; return message(zForm, (x && x.msg) || "Envoi impossible.", true); } formulaire(); message(zForm, x.msg); charger(); }, function () { mettreDeCote(q2); });
         };
         revue.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
@@ -155,13 +209,42 @@
     }
 
     function charger() {
-      appeler("mcListe", {}, function (r) { if (!r || !r.ok) { zStats.textContent = ""; zStats.appendChild(h("p", { c: "mc-ia", t: (r && r.msg) || "Indisponible." })); return; } donnees = r; stats(); dessinerListe(); }, function (m) { zStats.textContent = ""; zStats.appendChild(h("p", { c: "mc-ia", t: m })); });
+      appeler("mcListe", {}, function (r) { if (!r || !r.ok) { zStats.textContent = ""; zStats.appendChild(h("p", { c: "mc-ia", t: (r && r.msg) || "Indisponible." })); return; } donnees = r; zListe.style.display = ""; stats(); dessinerListe(); }, function (m) { zStats.textContent = ""; zStats.appendChild(h("p", { c: "mc-ia", t: navigator.onLine ? m : "Hors ligne : vos compteurs reviendront avec le réseau." })); if (!donnees) zListe.style.display = "none"; });
     }
+    function attente(msg) {
+      file().then(function (L) {
+        L = L.filter(function (x) { return !!x.admin === !!o.admin; });
+        zFile.textContent = "";
+        if (L.length) zFile.appendChild(h("div", { c: "mc-carte" }, [h("h3", { c: "mc-t", t: "En attente de réseau : " + L.length })].concat(L.map(function (x) {
+          return h("div", { c: "mc-dest" }, [h("span", {}, [h("b", { t: x.etage + " · " + x.lieu }), h("small", { t: new Date(x.quand).toLocaleString("fr-FR") + (x.erreur ? " · " + x.erreur : "") })]), h("button", { c: "mc-retire", type: "button", t: "Effacer", clic: function () { if (window.confirm("Effacer ce constat non envoyé ?")) oter(x.id); } })]);
+        }), [h("button", { c: "mc-b", type: "button", t: "Envoyer maintenant", clic: synchroniser })])));
+        if (msg) { message(zForm, msg); charger(); }
+      });
+    }
+    if (!o.demo()) { ecouteurs.push(attente); attente(); }
     formulaire(); if (o.admin) envois(); charger();
     var dernier = Date.now();
     return { noeud: racine, rafraichir: function () { if (Date.now() - dernier > 60000) { dernier = Date.now(); charger(); } } };
   }
 
   var cache = {};
-  window.IrisMC = { monter: function (conteneur, o) { var k = (o.admin ? "a" : "g") + (o.demo() ? "d" : ""); if (!cache[k]) cache[k] = creer(o); else cache[k].rafraichir(); conteneur.appendChild(cache[k].noeud); } };
+  // espace agent : la page s'ouvre sans réseau, et un bouton permet de signaler même si l'espace n'a pas pu se charger
+  if (/\/p\//.test(location.pathname)) {
+    if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration("./").then(function (r) { if (!r || !/\/p\/$/.test(r.scope)) return navigator.serviceWorker.register("../OneSignalSDKWorker.js", { scope: "./" }); }).catch(function () {});
+    var bouton = null, voile = null;
+    var veiller = function () {
+      var voulu = !navigator.onLine && !!window.DEV && !voile && !document.querySelector(".mc");
+      if (voulu && !bouton) {
+        bouton = h("button", { type: "button", t: "Signaler hors ligne", style: "position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:2147483000;width:auto;padding:15px 24px;border-radius:999px;border:1px solid #c9a24b;background:#0b1a2e;color:#f3e3b3;font:700 15px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3)" });
+        bouton.onclick = function () {
+          voile = h("div", { style: "position:fixed;inset:0;z-index:2147483000;background:#f4f2ea;overflow:auto;padding:14px" }, [h("button", { type: "button", t: "Fermer", style: "display:block;width:auto;margin:0 auto 12px;padding:10px 22px", clic: function () { voile.remove(); voile = null; } })]);
+          document.body.appendChild(voile); bouton.remove(); bouton = null;
+          window.IrisMC.monter(voile, { admin: false, demo: function () { return false; }, cle: function () { return window.DEV; } });
+        };
+        document.body.appendChild(bouton);
+      } else if (!voulu && bouton) { bouton.remove(); bouton = null; }
+    };
+    window.addEventListener("online", veiller); window.addEventListener("offline", veiller); setInterval(veiller, 3000);
+  }
+  window.IrisMC = { synchroniser: synchroniser, monter: function (conteneur, o) { if (o.admin) { cleAdmin = o.cle(); setTimeout(synchroniser, 500); } var k = (o.admin ? "a" : "g") + (o.demo() ? "d" : ""); if (!cache[k]) cache[k] = creer(o); else cache[k].rafraichir(); conteneur.appendChild(cache[k].noeud); } };
 })();
