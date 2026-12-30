@@ -177,7 +177,7 @@
           if (!etage.value || !lieu.value) return message(zForm, "Choisissez " + (!etage.value ? "l’étage" + (!lieu.value ? " et le lieu" : "") : "le lieu") + " avant d’envoyer.", true);
           clearTimeout(minuterie); tour++; envoyer.disabled = true; message(zForm, "Envoi…"); var q2 = saisie();
           q2.constat = constat.value; q2.domaine = dom.value; q2.urgence = urg.value; q2.nature = brouillon.nature; q2.analyse = brouillon.analyse; q2.dejaRef = brouillon.dejaRef;
-          appeler("mcEnregistrer", q2, function (x) { if (!x || !x.ok) { envoyer.disabled = false; return message(zForm, (x && x.msg) || "Envoi impossible.", true); } formulaire(); message(zForm, x.msg); charger(); }, function () { mettreDeCote(q2); });
+          appeler("mcEnregistrer", q2, function (x) { if (!x || !x.ok) { envoyer.disabled = false; return message(zForm, (x && x.msg) || "Envoi impossible.", true); } formulaire(); message(zForm, x.msg); charger(); if (x.palier && window.bravoPalier) window.bravoPalier(x.palier); }, function () { mettreDeCote(q2); });
         };
         revue.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
