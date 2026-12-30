@@ -638,14 +638,14 @@ var IrisVoix = (function () {
   function panePt(c) {
     c.appendChild(carteBriefing());
     var cat = carteATraiter(); if (cat) c.appendChild(cat);
-    c.appendChild(carteAlertesLegales());
+    var legal = carteAlertesLegales();
     c.appendChild(carteCouverture());
     var di = h("input", { type: "date" }); di.value = jourSel; di.onchange = function () { jourSel = di.value; charger(); };
     var tous = h("button", { c: "ed-b", t: "150 derniers pointages", type: "button" }); tous.onclick = function () { jourSel = ""; charger(); };
     var auj = h("button", { c: "ed-b", t: "Aujourd’hui", type: "button" }); auj.onclick = function () { jourSel = iso(); charger(); };
-    c.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: "Pointages" }), h("div", { c: "ed-row" }, [lab("Jour", di), auj, tous])])); c.appendChild(carteTest());
+    c.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: "Pointages" }), h("div", { c: "ed-row" }, [lab("Jour", di), auj, tous])])); var essai = carteTest();
     if (agFiltre) { var vt = h("button", { c: "ed-b", t: "Voir tous les agents", type: "button" }); vt.onclick = function () { agFiltre = null; dessiner(); }; c.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: "Pointages de " + agFiltre.prenom + " " + agFiltre.nom }), h("div", { c: "ed-row" }, [vt])])); }
-    carteRegul(c);
+    var avantR = c.children.length; carteRegul(c); var regul = Array.prototype.slice.call(c.children, avantR);
     var sel = agentSelect(), da = h("input", { type: "date" }), ia = h("input", { type: "time", step: "1" }), ip = h("input", { type: "time", step: "1" });
     da.value = jourSel || iso(); if (agFiltre) DATA.agents.forEach(function (x, i) { if (x.nom === agFiltre.nom && x.prenom === agFiltre.prenom) sel.selectedIndex = i; });
     var ad = h("button", { c: "ed-b ed-p", t: "Ajouter", type: "button" });
@@ -663,6 +663,10 @@ var IrisVoix = (function () {
         h("div", { c: "ed-row" }, [sv, sure("Supprimer", true, function () { action("adminPointage", { action: "sup", l: p.l, av: av }); })])]));
     });
     c.appendChild(liste);
+    // « À régulariser » en premier ; les deux cadres longs, repliés, à la fin
+    var haut = c.firstChild; regul.forEach(function (x) { c.insertBefore(x, haut); });
+    c.appendChild(cmPli("legal", "⚖️ Alertes de durée légale", legal, false));
+    c.appendChild(cmPli("essai", "🧪 Simulation de pointage", essai, false));
   }
   // Site (Neptune par défaut, modifiable) et précision facultative pour les congés / absences ajoutés par l'administrateur
   function sitesConnus() {
@@ -3510,7 +3514,7 @@ var IrisVoix = (function () {
     if (!t) return;
     corps.insertBefore(h("div", { c: "ir-tuiles" }, t.map(function (x) { return h("div", { c: "ir-tuile" + (x[2] && x[1] ? " att" : "") }, [h("span", { t: x[0] }), h("b", { t: String(x[1]) })]); })), corps.firstChild);
   }
-  var DESSINS = [[/retard/i, "⏰"], [/demande/i, "📨"], [/nouvel agent/i, "👤"], [/absent|absence/i, "🗓️"], [/congé/i, "🏖️"], [/pointage/i, "🕘"], [/planning|couverture/i, "📅"], [/agent/i, "👥"], [/signalement|alerte|traiter|blocage/i, "🚩"], [/notification|e-mail|message|communication/i, "✉️"], [/sauvegarde|export|import/i, "💾"], [/code|sécurité|mot de passe|facteurs|scellé|récup/i, "🔒"], [/\bIA\b|reformulation|briefing|résumé/i, "✨"], [/correction|historique|journal/i, "📋"], [/rapport|statistique|taux|absentéisme/i, "📊"], [/paie|certificat|justificatif|conservation|données/i, "📄"]];
+  var DESSINS = [[/régulariser/i, "✍️"], [/retard/i, "⏰"], [/demande/i, "📨"], [/nouvel agent/i, "👤"], [/absent|absence/i, "🗓️"], [/congé/i, "🏖️"], [/pointage/i, "🕘"], [/planning|couverture/i, "📅"], [/agent/i, "👥"], [/signalement|alerte|traiter|blocage/i, "🚩"], [/notification|e-mail|message|communication/i, "✉️"], [/sauvegarde|export|import/i, "💾"], [/code|sécurité|mot de passe|facteurs|scellé|récup/i, "🔒"], [/\bIA\b|reformulation|briefing|résumé/i, "✨"], [/correction|historique|journal/i, "📋"], [/rapport|statistique|taux|absentéisme/i, "📊"], [/paie|certificat|justificatif|conservation|données/i, "📄"]];
   new MutationObserver(function () {
     Array.prototype.forEach.call(ov.querySelectorAll(".ed-card>h3:not([data-ico])"), function (t) { var d = DESSINS.filter(function (x) { return x[0].test(t.textContent); })[0]; t.setAttribute("data-ico", d && !t.parentNode.classList.contains("ir-msg") ? d[1] : ""); });
   }).observe(ov, { childList: true, subtree: true });
