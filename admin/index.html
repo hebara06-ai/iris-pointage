@@ -530,7 +530,7 @@ var IrisVoix = (function () {
       carte.appendChild(h("div", { c: "ed-l" }, [h("b", { t: x.nom + " " + x.prenom }), tg, lab("Arrivée", ia), lab("Départ", id), h("div", { c: "ed-row" }, [ad])]));
     });
     if (conges.length) {
-      var hc = h("h4", { t: "En congé ou absence autorisée (" + conges.length + ") : rien à régulariser" }); hc.style.cssText = "margin:14px 0 4px;font-size:15px"; carte.appendChild(hc);
+      var hc = h("h4", { t: "En congé, absence ou demande à valider (" + conges.length + ") : rien à régulariser" }); hc.style.cssText = "margin:14px 0 4px;font-size:15px"; carte.appendChild(hc);
       conges.forEach(function (x) { carte.appendChild(h("div", { c: "sg-m", t: "• " + x })); });
     }
     c.appendChild(carte);
