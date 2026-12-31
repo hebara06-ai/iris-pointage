@@ -169,8 +169,8 @@ html,body{background:#F0EBE3!important}
 .c{background:#FAF9F6!important;border:1px solid #BCA784!important;box-shadow:0 14px 34px rgba(38,55,71,.10)!important}
 .c .nom,.c .titrev{color:#263747!important}
 .c .ids>div{background:#F0EBE3!important;border:1px solid #E3D8C8}
-.c .nom::after,.c .titrev::after{content:"";display:block;width:54px;height:1px;margin:10px auto 0;background:#BCA784}
-.c .nom::after{margin-left:0}
+.c .titrev::after{content:"";display:block;width:54px;height:1px;margin:10px auto 0;background:#BCA784}
+
 /* noir plus franc */
 .c .accg>button{color:#03070f!important}
 .c .nom,.c .titrev{color:#0c1826!important}
@@ -2053,4 +2053,8 @@ tout();new MutationObserver(tout).observe(document.documentElement,{childList:tr
 var T=[["Ce téléphone sera ensuite associé", "Ce téléphone sera lié à votre nom. Ajoutez les 4 derniers chiffres de votre numéro d’accès.", 0], ["Téléphone perdu, volé ou changé", "Un code valable 10 minutes vous sera envoyé par e-mail.", 1], ["Indiquez votre numéro de téléphone et les 4 derniers", "Votre numéro de téléphone et les 4 derniers chiffres de votre n° d’accès.", 0], ["Disponible = reliquat", "Vos jours disponibles : reliquat et congés acquis, moins les jours pris.", 1], ["La tolérance de 15 minutes", "La tolérance évite le retard, pas le temps à récupérer.", 1], ["Une absence sans pointage reste", "Une erreur ? Prévenez votre responsable.", 1], ["Un retard est justifié lorsque", "Sans réponse sous 24 heures, le retard est excusé.", 1], ["Sans décision de votre responsable sous 24", "Sans réponse sous 24 heures, ce retard sera excusé.", 0], ["Ce relevé résume vos pointages", "Un relevé indicatif de vos pointages.", 1], ["Les absences non justifiées et les retards", "Les congés autorisés sont comptés à part.", 1], ["Un message court, sans détail", "Un avis discret quand votre responsable vous répond.", 1], ["Bonjour ! Je suis IRIS.", "Bonjour, je suis IRIS. Posez votre question, je vous réponds aussitôt.", 0], ["Les jours fériés sont indiqués", "Les jours fériés ne sont pas décomptés de vos congés.", 0]];
 function passe(){document.querySelectorAll('.g:not([data-ep]),.g2:not([data-ep]),.fnt:not([data-ep]),.sxn2:not([data-ep])').forEach(function(p){if(p.children.length)return;var t=p.textContent.trim(),r=T.filter(function(x){return t.indexOf(x[0])===0})[0];if(!r)return;p.setAttribute('data-ep','1');p.textContent=r[1];if(!r[2])return;var d=document.createElement('details');d.className='ir-plus';var s=document.createElement('summary');s.textContent='En savoir plus';var q=document.createElement('div');q.className=p.className;q.setAttribute('data-ep','1');q.textContent=t;d.appendChild(s);d.appendChild(q);p.insertAdjacentElement('afterend',d)})}
 var prevu=0;new MutationObserver(function(){if(prevu)return;prevu=1;setTimeout(function(){prevu=0;passe()},0)}).observe(document.body,{childList:true,subtree:true,characterData:true});passe()})();</script>
+<script>/* le nom tient toujours sur une seule ligne : la taille s'ajuste à la largeur */
+(function(){function un(e){e.style.removeProperty("font-size");e.style.whiteSpace="nowrap";var t=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth&&t>15){t-=1;e.style.setProperty("font-size",t+"px","important")}if(e.scrollWidth>e.clientWidth)e.style.whiteSpace="normal"}
+function tous(){document.querySelectorAll(".nom").forEach(un)}
+new MutationObserver(tous).observe(document.body,{childList:true,subtree:true});addEventListener("resize",tous);if(document.fonts)document.fonts.ready.then(tous);tous()})();</script>
 </body></html>
