@@ -388,14 +388,14 @@
     ["Restauration et cuisine", "Remise en état du restaurant|Remise en état de la cuisine|Remise en état de la cafétéria|Remise en état du petit self|Remise en état du grand self|Dégraissage des sols de cuisine|Dégraissage de hotte et filtres|Nettoyage de la faïence en cuisine|Nettoyage des équipements inox de cuisine|Nettoyage de chambre froide|Nettoyage de réfrigérateurs et micro-ondes|Nettoyage du matériel de cuisson|Nettoyage des offices et tisaneries|Nettoyage des fontaines et distributeurs"],
     ["Air et technique", "Nettoyage des bouches de VMC|Nettoyage des grilles de ventilation|Dépoussiérage des luminaires|Dépoussiérage des radiateurs|Dépoussiérage des chemins de câbles|Nettoyage d’un local technique|Nettoyage des écrans et matériel informatique|Nettoyage des ventilo-convecteurs|Nettoyage d’un local serveur et faux plancher"],
     ["Sous-sols et extérieurs", "Nettoyage du sous-sol|Nettoyage du parking|Nettoyage haute pression|Nettoyage de terrasse|Nettoyage de façade|Démoussage|Nettoyage des abords et ramassage des déchets|Nettoyage du local poubelles|Nettoyage des bacs à déchets|Déneigement et salage|Nettoyage des toitures-terrasses et gouttières"],
-    ["Remise en état et divers", "Nettoyage de fin de chantier|Remise en état après travaux|Remise en état après dégât des eaux|Remise en état après événement|Désinfection des locaux|Désinsectisation|Dératisation|Débarras et évacuation d’encombrants|Manutention|Réapprovisionnement des consommables|Tri sélectif et sortie des conteneurs|Permanence de jour"]
+    ["Remise en état et divers", "Remise en état complète|Nettoyage approfondi|Nettoyage de fin de chantier|Remise en état après travaux|Remise en état après dégât des eaux|Remise en état après événement|Désinfection des locaux|Désinsectisation|Dératisation|Débarras et évacuation d’encombrants|Manutention|Réapprovisionnement des consommables|Tri sélectif et sortie des conteneurs|Permanence de jour"]
   ].map(function (c) { return { nom: c[0], liste: c[1].split("|") }; });
-  var ZONES = ["", "Bureaux", "Circulation", "Hall", "Paliers d’ascenseurs", "Escaliers", "Sanitaires", "Restaurant", "Cuisine", "Cafétéria", "Petit self", "Grand self", "Sous-sol", "Parking", "Terrasse ou extérieur"];
+  var ZONES = ["", "Bureaux", "Salles de réunion", "Circulation", "Hall", "Accueil et hôtesses", "Paliers d’ascenseurs", "Escaliers", "Sanitaires", "Vestiaires", "Studio", "Amphithéâtre 1", "Amphithéâtre 2", "Foyer", "Restaurant", "Cuisine", "Cafétéria", "Petit self", "Grand self", "Salle de pause et tisanerie", "Base vie sécurité", "Base vie prestataires", "Locaux techniques", "Locaux d’archives", "Courrier et reprographie", "Sous-sol", "Parking", "Terrasse ou extérieur"];
   var ETAGES = [""].concat(Array.from({ length: 27 }, function (x, i) { return i === 26 ? "RDC" : "Étage " + (26 - i); }), ["Sous-sol −1", "Sous-sol −2", "Plusieurs étages"]);
   ETAGES.splice(ETAGES.indexOf("RDC") + 1, 0, "Rez-de-dalle");
   function simple(t) { return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
   // les mots courants sont ignorés : « nettoyage du sol » cherche « sol »
-  function motsUtiles(q) { return simple(q).split(/[^a-z0-9]+/).filter(function (m) { return m.length > 2 && !/^(nettoyage|nettoyer|remise|etat|des|les|une|pour|avec|faire|fais|veux|est)$/.test(m); }).map(function (m) { return m.length > 3 ? m.replace(/s$/, "") : m; }); }
+  function motsUtiles(q) { return simple(q).split(/[^a-z0-9]+/).filter(function (m) { return m.length > 2 && !/^(nettoyer|nettoyage|remise|etat|des|les|une|pour|avec|faire|fais|veux|est)$/.test(m); }).map(function (m) { return m.length > 3 ? m.replace(/s$/, "") : m; }); }
   // le mot doit commencer un mot de la liste : « inox » ne trouve pas « linoléum », « sol » ne trouve pas « sous-sol »
   function contient(t, m) { return new RegExp("(^|[ (’'])" + m).test(t); }
   function chercher(q, categorie) {
@@ -415,10 +415,10 @@
   // Tour Neptune : moquette aux étages, marbre aux paliers d’ascenseurs, RDC et rez-de-dalle, résine au 26 et aux sous-sols (toujours modifiable)
   var SOLS = ["", "Moquette", "Marbre", "Résine", "Granit", "Pierre calcaire", "Carrelage", "Parquet", "PVC / linoléum", "Thermoplastique", "Béton", "Sans objet"];
   function solDe(zone, niveau) {
-    if (["Bureaux", "Circulation", "Paliers d’ascenseurs", "Hall"].indexOf(zone) < 0) return "";
+    if (["Bureaux", "Circulation", "Paliers d’ascenseurs", "Hall", "Accueil et hôtesses"].indexOf(zone) < 0) return "";
     if (/^(Étage 26|Sous-sol)/.test(niveau)) return "Résine";
     if (niveau === "RDC" || niveau === "Rez-de-dalle" || zone === "Paliers d’ascenseurs") return "Marbre";
-    return zone === "Hall" ? "" : "Moquette";
+    return zone === "Hall" || zone === "Accueil et hôtesses" ? "" : "Moquette";
   }
   var COMMUN_DUR = "Balayage humide|Lavage humide|Lavage mécanisé (autolaveuse)";
   var PAR_SOL = {
@@ -447,11 +447,24 @@
     "Grand self": "Remise en état du grand self|Aspiration de chaises|Nettoyage des équipements inox de cuisine",
     "Sous-sol": "Nettoyage du sous-sol|Dépoussiérage des chemins de câbles|Enlèvement des toiles d’araignées|Nettoyage d’un local technique",
     "Parking": "Nettoyage du parking|Nettoyage haute pression|Enlèvement des toiles d’araignées",
+    "Salles de réunion": "Nettoyage de bureaux et tables|Aspiration de chaises|Aspiration de fauteuils|Nettoyage des écrans et matériel informatique|Vitrerie intérieure|Nettoyage des cloisons",
+    "Accueil et hôtesses": "Nettoyage du mobilier|Aspiration de fauteuils|Aspiration de canapés|Vitrerie intérieure|Nettoyage des écrans et matériel informatique",
+    "Studio": "Dépoussiérage des luminaires|Nettoyage des écrans et matériel informatique|Nettoyage de panneaux acoustiques|Aspiration de chaises",
+    "Amphithéâtre 1": "Aspiration de fauteuils|Injection-extraction de fauteuils|Nettoyage de panneaux acoustiques|Nettoyage de bureaux et tables|Dépoussiérage en hauteur",
+    "Amphithéâtre 2": "Aspiration de fauteuils|Injection-extraction de fauteuils|Nettoyage de panneaux acoustiques|Nettoyage de bureaux et tables|Dépoussiérage en hauteur",
+    "Foyer": "Aspiration de canapés|Injection-extraction de canapés|Aspiration de fauteuils|Nettoyage du mobilier|Vitrerie intérieure",
+    "Vestiaires": "Nettoyage des vestiaires|Nettoyage de casiers|Nettoyage d’armoires|Nettoyage des douches|Désinfection des sanitaires",
+    "Salle de pause et tisanerie": "Nettoyage des offices et tisaneries|Nettoyage de réfrigérateurs et micro-ondes|Nettoyage de bureaux et tables|Aspiration de chaises|Nettoyage d’évier|Nettoyage des fontaines et distributeurs",
+    "Base vie sécurité": "Nettoyage des offices et tisaneries|Nettoyage de réfrigérateurs et micro-ondes|Nettoyage de casiers|Nettoyage du mobilier|Aspiration de chaises|Nettoyage d’évier",
+    "Base vie prestataires": "Nettoyage des offices et tisaneries|Nettoyage de réfrigérateurs et micro-ondes|Nettoyage des vestiaires|Nettoyage de casiers|Nettoyage du mobilier|Remise en état des sanitaires",
+    "Locaux techniques": "Nettoyage d’un local technique|Dépoussiérage des chemins de câbles|Enlèvement des toiles d’araignées|Nettoyage des bouches de VMC",
+    "Locaux d’archives": "Nettoyage des archives|Nettoyage d’étagères|Dépoussiérage en hauteur|Enlèvement des toiles d’araignées|Débarras et évacuation d’encombrants",
+    "Courrier et reprographie": "Nettoyage de bureaux et tables|Nettoyage d’étagères|Nettoyage des écrans et matériel informatique|Vidage des corbeilles",
     "Terrasse ou extérieur": "Nettoyage de terrasse|Nettoyage haute pression|Démoussage|Nettoyage de façade|Vitrerie extérieure|Nettoyage des abords et ramassage des déchets"
   };
   function proposer(zone, sol) {
     var out = [];
-    [PAR_SOL[sol], PAR_ZONE[zone]].forEach(function (l) { if (l) l.split("|").forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); }); });
+    [zone ? "Remise en état complète|Nettoyage approfondi" : "", PAR_SOL[sol], PAR_ZONE[zone]].forEach(function (l) { if (l) l.split("|").forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); }); });
     return out;
   }
   function zoneCatalogue(ia) {
