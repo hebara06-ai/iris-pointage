@@ -505,26 +505,7 @@ ok.disabled=true;ok.textContent="Envoi…";var rate=function(t){ok.disabled=fals
 runK(function(x){if(!p.o.isConnected){toastD(x&&x.ok?"Panne signalée.":"La panne n’est pas partie.");return}if(!x||!x.ok){rate((x&&x.msg)||"La panne n’est pas partie. Réessayez.");return}z.textContent="";z.appendChild(el("h3","","Panne signalée"));z.appendChild(el("p","aidn",x.deja?"Cette panne avait déjà été envoyée.":(x.chef?"Votre chef d’équipe et le responsable de secteur l’ont reçue.":"Le responsable de secteur l’a reçue.")))},function(){if(!p.o.isConnected){toastD("Envoi non confirmé : vérifiez « Messages ».");return}rate("Envoi non confirmé. Vérifiez « Messages » avant de renvoyer.")}).materielCommander(DEV,o)};
 z.appendChild(ok);z.appendChild(msg);voir()}
 function urgence(r){var p=panneau("Urgence");[["112","Urgences"],["15","SAMU, blessure ou malaise"],["18","Pompiers, feu"],["17","Police, agression"]].forEach(function(x){var a=el("a","aidtel");a.href="tel:"+x[0];a.appendChild(el("b","",x[0]));a.appendChild(el("span","",x[1]));p.b.appendChild(a)});var s=el("button","aidok","Signaler un accident");s.type="button";s.onclick=function(){p.o.remove();mainCourante(r,"Accident : ")};p.b.appendChild(s);p.b.appendChild(el("p","aidn","Appelez les secours d’abord, puis prévenez votre responsable."));p.fin()}
-function jeVeux(r,phrase){var t=String(phrase||"").toLowerCase(),va=function(v){ouvrirVue(v,espaceActuel(r))};
-if(/urgence|accident|bless|malaise|incendie|au feu|agress/.test(t))return urgence(r);
-if(/panne|cass[ée]|r[ée]paration|r[ée]parer/.test(t)&&/aspirateur|monobrosse|auto[ -]?laveuse|duplex|injecteur|injection|extracteur|compresseur|machine/.test(t))return materiel(r,"panne");
-if(/main courante|cass[ée]|en panne|une fuite/.test(t))return mainCourante(r,phrase);
-if(/grattoir|monobrosse|chaussures|lunettes|tenue|mat[ée]riel|produits? (de )?(sols?|vitres?|sanitaires?|entretien|m[ée]nage)|chiffon|lavette|sacs? poubelle|\bgants\b|papier toilette|essuie|savon|frange/.test(t))return materiel(r);
-if(/retard/.test(t))return va("r");if(/cong[ée]|vacances/.test(t))return va("c");if(/absen|malad|arr[êe]t/.test(t))return va("a");
-if(/signal/.test(t))return mainCourante(r,phrase);
-if(/pa(ie|ye)|bulletin|\brib\b|document|attestation/.test(t))return va("g");
-if(/planning|horaire|semaine/.test(t))return va("w");if(/mes heures|heures du mois|r[ée]cup/.test(t))return va("t");
-if(/message/.test(t))return cmaOuvre();if(/pointer|pointage|badge/.test(t))return psOuvrir(r);
-if(/mes demandes|r[ée]ponse [àa] ma/.test(t))return va("d");
-if(DEMOP){toastD("Mode démonstration : les questions ne sont pas disponibles.");return}
-qsOuvrir(r);setTimeout(function(){var z=c.querySelector(".qs textarea,.qs input[type=text]");if(z){z.value=phrase;z.dispatchEvent(new Event("input",{bubbles:true}))}},300)}
-function aidesRapides(r){var z=el("div","aides");c.appendChild(z);var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-var bouton=function(cl,t,go){var b=el("button",cl,t);b.type="button";b.onclick=go;z.appendChild(b);return b};
-if(SR){var rec=null,garde=0,m=bouton("aidv","🎤 Je veux…",function(){var fin=function(){clearTimeout(garde);rec=null;m.textContent="🎤 Je veux…"},conseil=function(){toastD("Je n’ai pas entendu. Réessayez, ou utilisez le micro du clavier dans « Question ».")};
-if(rec){try{rec.stop()}catch(e){}return}
-try{var vue=VUE,phrase="",dit=false;rec=new SR();rec.lang="fr-FR";rec.interimResults=false;rec.onresult=function(e){if(!rec)return;phrase=(phrase+" "+e.results[0][0].transcript).trim()};
-rec.onerror=function(e){if(!rec)return;dit=true;var k=e&&e.error;fin();if(k==="not-allowed"||k==="service-not-allowed")toastD("Micro refusé : autorisez le micro pour IRIS.");else if(k!=="aborted")conseil()};
-rec.onend=function(){if(!rec)return;fin();if(phrase){if(VUE===vue&&z.isConnected)jeVeux(r,phrase)}else if(!dit)conseil()};rec.start();m.textContent="Parlez… (toucher pour terminer)"}catch(e){fin();toastD("La voix n’est pas disponible sur cet appareil.")}})}
+function aidesRapides(r){var z=el("div","aides");c.appendChild(z);var bouton=function(cl,t,go){var b=el("button",cl,t);b.type="button";b.onclick=go;z.appendChild(b);return b};
 bouton("aidm","Matériel",function(){materiel(r)});bouton("aidu","Urgence",function(){urgence(r)})}
 function texteGrand(on){document.documentElement.classList.toggle("gros",on)}
 try{texteGrand(localStorage.getItem("iris-gros")==="1")}catch(e){}
@@ -1204,7 +1185,7 @@ function blocContest(d,x,lim,recharge){var b=el("button","sec2","Contester cette
 /* Mon planning : jours et horaires des 14 prochains jours (fiche de l'agent, congés autorisés et absences justifiées), lecture seule */
 function blocPlanning(r,titre){var z=el("div","");z.appendChild(el("div","sxh",titre||"Mon planning · le mois complet"));var ld=el("div","sxe","Chargement…");z.appendChild(ld);c.appendChild(z);var cle=String(window.DEV||DEV),garde=function(){try{var m=JSON.parse(localStorage.getItem("iris-planning"));return m&&m.d===cle?m:null}catch(e){return null}};function peindre(p,note){if(!z.isConnected)return;while(z.children.length>2)z.removeChild(z.lastChild);ld.style.display="none";if(note)z.appendChild(el("div","hmnote",note));if(!(p&&p.ok)){ld.style.display="";ld.textContent="Planning indisponible pour le moment.";return}if(p.horaire)z.appendChild(el("div","g2 cen","Horaire habituel : "+p.horaire));moisPastel(z,p.jours)}var m0=!DEMOP&&garde();if(m0)peindre(m0.p,"Mise à jour…");runK(function(p){if(p&&p.ok&&!DEMOP)try{localStorage.setItem("iris-planning",JSON.stringify({d:cle,t:Date.now(),p:p}))}catch(e){}peindre(p)},function(){var m=garde();if(m)peindre(m.p,"Pas de réseau · planning du "+quand(m.t));else ld.textContent="Pas de réseau. Réessayez dès que la connexion revient."}).planningMes(DEV)}
 /* Le mois en cases pastel : une couleur par jour (celles des tuiles de l'accueil), date en toutes lettres */
-function moisPastel(z,jours){var K={Lundi:"#2f559e",Mardi:"#d0701f",Mercredi:"#6d3fa0",Jeudi:"#c99a0c",Vendredi:"#4f46d6",Samedi:"#0f766e",Dimanche:"#9d174d"},M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"],n=new Date(),auj=("0"+n.getDate()).slice(-2)+"/"+("0"+(n.getMonth()+1)).slice(-2),sem=null;
+function moisPastel(z,jours){var K={Lundi:"#0b8c9c",Mardi:"#1d7a4a",Mercredi:"#8a5630",Jeudi:"#c99a0c",Vendredi:"#2a55a5",Samedi:"#0f766e",Dimanche:"#9d174d"},M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"],n=new Date(),auj=("0"+n.getDate()).slice(-2)+"/"+("0"+(n.getMonth()+1)).slice(-2),sem=null;
 jours.forEach(function(x){if(x.semaine&&x.semaine!==sem){sem=x.semaine;var t=el("div","","Semaine "+sem);t.style.cssText="margin:18px 0 8px;font:700 20px Georgia,serif;text-align:center;border-bottom:2px solid #c9a24b;padding-bottom:4px";z.appendChild(t)}
 var k=K[x.jour]||"#2f559e",q=+x.date.slice(0,2),ici=x.date.slice(0,5)===auj,repos=x.etat==="repos",d=el("div","");
 d.style.cssText="margin:8px 0;padding:12px 14px;border-radius:16px;text-align:center;border-top:3px solid "+k+";background:linear-gradient(140deg,"+k+"14,"+k+"4d);box-shadow:0 4px 12px "+k+"26"+(ici?";outline:3px solid #c9a24b;outline-offset:1px":"");
