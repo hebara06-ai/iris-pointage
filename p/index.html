@@ -159,7 +159,7 @@
 .ir-plus>summary::-webkit-details-marker{display:none}
 .ir-plus>div{margin-top:10px}
 </style>
-<script src="../mc.js?v=16"></script><style id="iris-accueil">
+<script defer src="../mc.js?v=16"></script><style id="iris-accueil">
 .c .accg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:22px 0 8px}
 .c .accadm{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin:18px 0 4px}
 .c .accadm button{width:100%!important;margin:0!important;padding:12px 8px!important;min-height:64px;font-size:14px!important;font-weight:600!important;line-height:1.35!important;background:transparent!important;color:#5d5a4e!important;border:1px solid #e6ddc4!important;border-radius:14px!important}
@@ -2096,7 +2096,7 @@ function phraseCaseJour(v,iso){
 function defilerCase(k){   // les cases défilent de lundi jusqu'au jour présent
   var img=k&&k.querySelector(".case-jour");if(!img||!img.animate)return;
   var fin=+img.getAttribute("data-jour"),i=0;
-  (function pas(){img.src="jour-"+(i+1)+".png";img.animate([{transform:"translateY(-55%) scale(.8)",opacity:0},{transform:"none",opacity:1}],{duration:400,easing:"ease-out"});if(i++<fin&&img.isConnected)setTimeout(pas,420);})();
+  (function pas(){img.src="jour-"+(i+1)+".webp";img.animate([{transform:"translateY(-55%) scale(.8)",opacity:0},{transform:"none",opacity:1}],{duration:400,easing:"ease-out"});if(i++<fin&&img.isConnected)setTimeout(pas,420);})();
 }
 function carteSemaine(v){
   var k=el("div","semaine-visa");
@@ -2106,7 +2106,7 @@ function carteSemaine(v){
   a.style.cssText="font-size:28px;font-weight:800;line-height:1.1";b.style.cssText="font-size:14px;font-weight:700";
   t.appendChild(a);t.appendChild(b);k.appendChild(t);
   var n=JOURS_VISA.indexOf(v.jour),img=document.createElement("img");
-  img.className="case-jour";img.setAttribute("data-jour",n);img.alt="Case "+CASES_JOUR[n];img.src="jour-"+(n+1)+".png";
+  img.className="case-jour";img.setAttribute("data-jour",n);img.alt="Case "+CASES_JOUR[n];img.src="jour-"+(n+1)+".webp";
   img.style.cssText="width:104px;height:104px;flex:none;filter:drop-shadow(0 3px 8px #0007)";
   img.onerror=function(){img.remove();};
   if(window.innerWidth<600){k.firstChild.style.display="none";a.style.whiteSpace="nowrap";a.style.fontSize="24px";}
