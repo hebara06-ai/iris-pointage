@@ -503,10 +503,11 @@
     if (SR) {
       micro = h("button", { type: "button", c: "dv-b dv-micro", t: "🎤 Parler" });
       micro.onclick = function () {
-        var rec = new SR(); rec.lang = "fr-FR"; micro.disabled = true; micro.textContent = "Je vous écoute…";
-        rec.onresult = function (e) { q.value = e.results[0][0].transcript.replace(/[.!?]+$/, ""); sel.value = ""; rend(); };
-        rec.onerror = function () { msg("Micro indisponible : autorisez-le, ou écrivez.", true); };
-        rec.onend = function () { micro.disabled = false; micro.textContent = "🎤 Parler"; };
+        if (micro._rec) return micro._rec.stop();
+        var rec = micro._rec = new SR(), dit = ""; rec.lang = "fr-FR"; micro.textContent = "Je vous écoute… (toucher pour arrêter)";
+        rec.onresult = function (e) { dit = (dit + " " + e.results[0][0].transcript).trim(); q.value = dit.replace(/[.!?]+$/, ""); sel.value = ""; rend(); };
+        rec.onerror = function (e) { if (e && e.error === "no-speech") return; msg("Micro indisponible : autorisez-le, ou écrivez.", true); };
+        rec.onend = function () { micro._rec = null; micro.textContent = "🎤 Parler"; };
         try { rec.start(); } catch (e) { rec.onend(); }
       };
     }
@@ -581,7 +582,7 @@
         if (rec) return rec.stop();
         rec = new SR(); rec.lang = "fr-FR"; micro.textContent = "Je vous écoute… (toucher pour arrêter)";
         rec.onresult = function (e) { var t = e.results[0][0].transcript; zone_.value = (zone_.value.trim() ? zone_.value.trim() + " " : "") + t; zone_.oninput(); };
-        rec.onerror = function () { etat.textContent = "Micro indisponible : utilisez celui du clavier, ou écrivez."; };
+        rec.onerror = function (e) { if (e && e.error === "no-speech") return; etat.textContent = "Micro indisponible : utilisez celui du clavier, ou écrivez."; };
         rec.onend = function () { rec = null; micro.textContent = "🎤 Dicter"; };
         try { rec.start(); } catch (e) { rec.onend(); }
       };
