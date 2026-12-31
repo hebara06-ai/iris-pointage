@@ -753,9 +753,39 @@ var IrisVoix = (function () {
     try { SG = null; } catch (e) { }
     dessiner(); charger();
   };
+  // Pointages de la borne que le serveur n’a pas écrits (conflit ou refus) : à vérifier puis marquer « traité »
+  var RGB = { t: 0, liste: null, err: "" };
+  function carteNonEnregistres() {
+    var corps = h("div", {}), card = h("div", { c: "ed-card" }, [h("h3", { t: "Pointages de la borne non enregistrés" }), corps]);
+    function rend() {
+      corps.textContent = "";
+      if (RGB.liste === null) { corps.appendChild(h("p", { c: "ed-vide", t: RGB.err || "Vérification…" })); return; }
+      if (!RGB.liste.length) { corps.appendChild(h("p", { c: "ed-vide", t: "Aucun : tous les pointages reçus de la borne sont enregistrés." })); return; }
+      RGB.liste.forEach(function (x) {
+        var ok = h("button", { c: "ed-b", t: "C’est traité", type: "button" });
+        ok.onclick = function () {
+          ok.disabled = true;
+          google.script.run.withSuccessHandler(function (r) { if (r && r.ok) { RGB.liste = RGB.liste.filter(function (y) { return y.id !== x.id; }); rend(); } else { ok.disabled = false; msg((r && r.msg) || "Échec."); } })
+            .withFailureHandler(function () { ok.disabled = false; msg("Connexion impossible, réessayez."); }).adminRegulariser(CLE, { action: "traite", id: x.id });
+        };
+        var l = h("div", { c: "sg-l" }, [h("b", { t: x.nom + " " + x.prenom + " — " + x.action + " du " + x.date + " à " + String(x.heure).slice(0, 5) }),
+          h("div", { c: "sg-m", t: x.motif + (x.doublon ? " · sans doute un doublon" : "") }),
+          h("div", { c: "sg-m", t: "Au tableau ce jour-là : " + (x.tableau || "aucun pointage") }), ok]);
+        corps.appendChild(l);
+      });
+    }
+    rend();
+    if (RGB.liste === null || Date.now() - RGB.t > 60000) {
+      RGB.t = Date.now();
+      var echec = function () { RGB.err = "Liste indisponible pour le moment : rouvrez l’onglet."; RGB.t = 0; rend(); };
+      google.script.run.withSuccessHandler(function (r) { if (r && r.ok) { RGB.liste = r.liste || []; rend(); } else echec(); }).withFailureHandler(echec).adminRegulariser(CLE, {});
+    }
+    return card;
+  }
   function panePt(c) {
     c.appendChild(carteBriefing());
     var cat = carteATraiter(); if (cat) c.appendChild(cat);
+    c.appendChild(carteNonEnregistres());
     var legal = carteAlertesLegales();
     c.appendChild(carteCouverture());
     var di = h("input", { type: "date" }); di.value = jourSel; di.onchange = function () { jourSel = di.value; charger(); };
