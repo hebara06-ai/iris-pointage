@@ -1,11 +1,11 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.onesignal.com https://api.onesignal.com https://onesignal.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; connect-src https://script.google.com https://script.googleusercontent.com https://api.open-meteo.com https://api-bdc.io https://onesignal.com https://*.onesignal.com https://cdn.onesignal.com; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin><link rel="prefetch" href="jsQR.min.js"><title>IRIS</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0b1a2b"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="IRIS"><script>(function shim(){
   var URL_APP = "https://script.google.com/macros/s/AKfycbzAc5Ge9XGmOE5bBbOxkN528oSBNvgw3MZEGRZVH15HxMZnVB_MwputipQMebgHXAxO/exec";
-  function brut(nom, args, ok, ko) {
+  function brut(nom, args, ok, ko, id) {
     var x = new XMLHttpRequest();
-    x.open("POST", URL_APP); x.setRequestHeader("Content-Type", "text/plain;charset=utf-8"); x.timeout = 30000;
+    x.open("POST", URL_APP); x.setRequestHeader("Content-Type", "text/plain;charset=utf-8"); x.timeout = id ? 120000 : 30000;
     x.onload = function () { try { var r = JSON.parse(x.responseText); if (r && r.e !== undefined) { if (ko) ko(r.e); } else if (ok) ok(r ? r.r : null); } catch (e) { if (ko) ko(e); } };
     x.onerror = x.ontimeout = function () { if (ko) ko(); };
-    x.send(JSON.stringify({ f: nom, a: args }));
+    x.send(JSON.stringify(id ? { f: nom, a: args, id: id } : { f: nom, a: args }));
   }
   /* Hors connexion : une demande de congé (sans pièce jointe) ou un retard signalé est gardé sur le téléphone
      puis renvoyé tout seul au retour du réseau. Aucun doublon : jeton d'envoi, et le serveur refuse les chevauchements. */
@@ -21,14 +21,65 @@
       b.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(92vw,460px);box-sizing:border-box;padding:12px 18px;border-radius:14px;background:#0b1a2b;color:#f6f4ef;font:500 14px/1.4 -apple-system,system-ui,sans-serif;text-align:center;z-index:99999;display:none;box-shadow:0 6px 24px rgba(11,26,43,.28);pointer-events:none";
       document.body.appendChild(b);
     }
-    var n = lireFile().length, tx = note || (n ? (n === 1 ? "1 envoi en attente : il partira dès que le réseau revient." : n + " envois en attente : ils partiront dès que le réseau revient.") : "");
+    var n = lireFile().length + nbGardes, tx = note || (n ? (n === 1 ? "1 envoi en attente : il partira dès que le réseau revient." : n + " envois en attente : ils partiront dès que le réseau revient.") : "");
     b.textContent = tx; b.style.display = tx ? "block" : "none";
   }
   function noter(tx, ms) { note = tx; bandeau(); clearTimeout(tNote); tNote = setTimeout(function () { note = ""; bandeau(); }, ms); }
   function minutesRetard(o) { var p = /^(\d\d):(\d\d)/.exec((o && o.prevue) || ""), a = /^(\d\d):(\d\d)/.exec((o && o.arrivee) || ""); if (!p || !a) return 0; var m = (+a[1] * 60 + +a[2]) - (+p[1] * 60 + +p[2]); return m > 0 ? m : 0; }
   function enfilable(nom, args) { return ENL[nom] && (nom === "retardSignaler" ? !!(args[1] && typeof args[1] === "object") : !args[6]); }
+  /* Tous les autres envois : gardés sur le téléphone (avec leurs pièces jointes) tant que le réseau manque, puis renvoyés.
+     Chaque envoi porte un identifiant unique : le serveur ne l’enregistre qu’une fois. */
+  var GARDE = { congesDemander: "Demande de congé", retardSignaler: "Signalement de retard", agentSignaler: "Signalement", congesAjouterPiece: "Justificatif", congesAnnuler: "Annulation de demande", retardAnnuler: "Annulation de signalement", retardContester: "Contestation", gaDeposer: "Dossier administratif", gaAjouterPieces: "Pièces du dossier", qsPoser: "Question", qsDemanderHumain: "Question au responsable", cmEnvoyerMessage: "Message", cmAccuse: "Accusé de lecture", cmParticipation: "Réponse", cmMesPrefsSauve: "Préférences" };
+  var envoiEnCours = false, nbGardes = 0;
+  function coffre(mode, fn) {
+    return new Promise(function (ok, ko) {
+      var q = indexedDB.open("iris-envois", 1);
+      q.onupgradeneeded = function () { q.result.createObjectStore("envois", { keyPath: "id" }); };
+      q.onerror = function () { ko(q.error); };
+      q.onsuccess = function () { var t = q.result.transaction("envois", mode), r = fn(t.objectStore("envois")); t.oncomplete = function () { q.result.close(); ok(r.result); }; t.onerror = t.onabort = function () { q.result.close(); ko(t.error); }; };
+    });
+  }
+  function compter() { return coffre("readonly", function (s) { return s.getAll(); }).then(function (l) { nbGardes = l.length; bandeau(); return l.sort(function (a, b) { return a.t - b.t; }); }).catch(function () { return []; }); }
+  function panneau(titre) {
+    var d = document.createElement("div"), b = document.createElement("div"), h = document.createElement("h3"), p = document.createElement("p"), ok = document.createElement("button");
+    d.id = "iris-garde"; d.setAttribute("role", "alertdialog");
+    d.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(11,26,43,.75);display:flex;align-items:center;justify-content:center;padding:18px";
+    b.style.cssText = "background:#fff;color:#0b1a2b;border-radius:18px;padding:22px 18px;max-width:420px;text-align:center;font:500 17px/1.45 -apple-system,system-ui,sans-serif";
+    h.textContent = titre + " : gardé sur votre téléphone"; h.style.cssText = "margin:0 0 10px;font-size:20px";
+    p.textContent = "Pas de réseau. Rien n’est perdu : l’envoi partira tout seul quand la connexion reviendra, avec IRIS ouvert. Ne le refaites pas.";
+    ok.type = "button"; ok.textContent = "Compris"; ok.style.cssText = "width:100%;min-height:52px;border:0;border-radius:14px;background:#0b1a2b;color:#fff;font:700 17px system-ui,sans-serif";
+    ok.onclick = function () { d.remove(); try { if (typeof espace === "function" && typeof REEL !== "undefined" && REEL) espace(REEL); } catch (e) { } };
+    b.appendChild(h); b.appendChild(p); b.appendChild(ok); d.appendChild(b); document.body.appendChild(d);
+  }
+  function refus(nom, msg) { noter((GARDE[nom] || "Un envoi") + " gardé hors connexion n’a pas pu être accepté : " + msg + " Merci de recommencer.", 20000); }
+  function viderCoffre() {
+    if (envoiEnCours || navigator.onLine === false) return;
+    envoiEnCours = true;
+    compter().then(function (l) {
+      var k = 0;
+      (function suivant() {
+        var it = l[k++]; if (!it) { envoiEnCours = false; return; }
+        function fini() { coffre("readwrite", function (s) { return s["delete"](it.id); }).then(compter).then(function (r) { if (!r.length) noter("Vos envois en attente ont été transmis.", 6000); suivant(); }, function () { envoiEnCours = false; }); }
+        brut(it.n, it.a, function (r) {
+          if (r && r.ok === false) { if (r.code === "occupe" || /occupé/.test(r.msg || "")) { envoiEnCours = false; return; } refus(it.n, r.msg || "refusé."); }
+          else if (it.n === "qsPoser" && r && r.id) brut("qsIrisRepondre", [it.a[0], r.id], function () { }, function () { });
+          fini();
+        }, function (e) { if (e === undefined || e instanceof Error || /occupé/.test(String(e))) { envoiEnCours = false; return; } suivant(); }, it.id);
+      })();
+    });
+  }
+  window.addEventListener("online", viderCoffre);
+  setInterval(viderCoffre, 45000); setTimeout(viderCoffre, 4000);
   function appelle(nom, args, ok, ko) {
     if (nom === "congesDemander" && !args[6] && !args[7]) args[7] = hex();
+    if (GARDE[nom] && !enfilable(nom, args)) {
+      var id = hex() + hex();
+      brut(nom, args, ok, function (e) {
+        if (e !== undefined && !(e instanceof Error)) { if (ko) ko(e); return; }
+        coffre("readwrite", function (s) { return s.put({ id: id, n: nom, a: args, t: Date.now() }); }).then(function () { compter(); panneau(GARDE[nom]); }, function () { if (ko) ko(e); });
+      }, id);
+      return;
+    }
     brut(nom, args, ok, function (e) {
       if (e === undefined && enfilable(nom, args)) {
         var l = lireFile(); l.push({ n: nom, a: args, t: Date.now() }); ecrireFile(l);
