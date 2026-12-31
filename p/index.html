@@ -39,7 +39,7 @@
       q.onsuccess = function () { var t = q.result.transaction("envois", mode), r = fn(t.objectStore("envois")); t.oncomplete = function () { q.result.close(); ok(r.result); }; t.onerror = t.onabort = function () { q.result.close(); ko(t.error); }; };
     });
   }
-  function compter() { return coffre("readonly", function (s) { return s.getAll(); }).then(function (l) { nbGardes = l.length; bandeau(); return l.sort(function (a, b) { return a.t - b.t; }); }).catch(function () { return []; }); }
+  function compter() { return coffre("readonly", function (s) { return s.getAll(); }).then(function (l) { nbGardes = l.filter(function (x) { return !x.refus; }).length; bandeau(); return l.sort(function (a, b) { return a.t - b.t; }); }).catch(function () { return []; }); }
   function panneau(titre) {
     var d = document.createElement("div"), b = document.createElement("div"), h = document.createElement("h3"), p = document.createElement("p"), ok = document.createElement("button");
     d.id = "iris-garde"; d.setAttribute("role", "alertdialog");
@@ -55,52 +55,46 @@
   function viderCoffre() {
     if (envoiEnCours || navigator.onLine === false) return;
     envoiEnCours = true;
-    compter().then(function (l) {
-      var k = 0;
-      (function suivant() {
-        var it = l[k++]; if (!it) { envoiEnCours = false; return; }
-        function fini() { coffre("readwrite", function (s) { return s["delete"](it.id); }).then(compter).then(function (r) { if (!r.length) noter("Vos envois en attente ont été transmis.", 6000); suivant(); }, function () { envoiEnCours = false; }); }
-        brut(it.n, it.a, function (r) {
-          if (r && r.ok === false) { if (r.code === "occupe" || /occupé/.test(r.msg || "")) { envoiEnCours = false; return; } refus(it.n, r.msg || "refusé."); }
-          else if (it.n === "qsPoser" && r && r.id) brut("qsIrisRepondre", [it.a[0], r.id], function () { }, function () { });
-          fini();
-        }, function (e) { if (e === undefined || e instanceof Error || /occupé/.test(String(e))) { envoiEnCours = false; return; } suivant(); }, it.id);
-      })();
-    });
+    var verrou = navigator.locks ? function (f) { return navigator.locks.request("iris-envois", { ifAvailable: true }, function (l) { return l ? new Promise(f) : null; }); } : function (f) { return new Promise(f); };
+    verrou(function (termine) {
+      compter().then(function (l) {
+        var k = 0;
+        (function suivant() {
+          var it = l[k++]; if (!it) { termine(); return; }
+          function fini() { coffre("readwrite", function (s) { return s["delete"](it.id); }).then(compter).then(function (r) { if (!it.refus && !r.length) noter("Vos envois en attente ont été transmis.", 6000); suivant(); }, termine); }
+          if (it.refus) { refus(it.n, it.refus); fini(); return; }
+          brut(it.n, it.a, function (r) {
+            if (r && r.ok === false) { if (r.code === "occupe" || /occupé/.test(r.msg || "")) { termine(); return; } refus(it.n, r.msg || "refusé."); }
+            else if (it.n === "qsPoser" && r && r.id) brut("qsIrisRepondre", [it.a[0], r.id], function () { }, function () { });
+            fini();
+          }, function (e) { if (e === undefined || e instanceof Error || /occupé/.test(String(e))) { termine(); return; } suivant(); }, it.id);
+        })();
+      }, termine);
+    }).then(function () { envoiEnCours = false; }, function () { envoiEnCours = false; });
   }
+  /* Android : le téléphone envoie tout seul au retour du réseau, même IRIS fermé */
+  function programmer() { try { if (navigator.serviceWorker && window.SyncManager) navigator.serviceWorker.ready.then(function (r) { return r.sync.register("iris-envois"); }).catch(function () { }); } catch (e) { } }
+  function garder(x) { return coffre("readwrite", function (s) { return s.put(x); }).then(function () { compter(); programmer(); }); }
+  /* reprend les demandes gardées par l'ancienne méthode */
+  lireFile().forEach(function (z) { garder({ id: hex() + hex(), n: z.n, a: z.a, t: z.t }).then(function () { ecrireFile(lireFile().filter(function (y) { return y.t !== z.t; })); }, function () { }); });
+  compter().then(function (l) { if (l.length) programmer(); });
   window.addEventListener("online", viderCoffre);
   setInterval(viderCoffre, 45000); setTimeout(viderCoffre, 4000);
   function appelle(nom, args, ok, ko) {
     if (nom === "congesDemander" && !args[6] && !args[7]) args[7] = hex();
-    if (GARDE[nom] && !enfilable(nom, args)) {
+    if (GARDE[nom]) {
       var id = hex() + hex();
       brut(nom, args, ok, function (e) {
         if (e !== undefined && !(e instanceof Error)) { if (ko) ko(e); return; }
-        coffre("readwrite", function (s) { return s.put({ id: id, n: nom, a: args, t: Date.now() }); }).then(function () { compter(); panneau(GARDE[nom]); }, function () { if (ko) ko(e); });
+        garder({ id: id, n: nom, a: args, t: Date.now() }).then(function () {
+          if (enfilable(nom, args)) { if (ok) ok(nom === "retardSignaler" ? { ok: true, minutes: minutesRetard(args[1]), horsLigne: true } : { ok: true, horsLigne: true }); }
+          else panneau(GARDE[nom]);
+        }, function () { if (ko) ko(e); });
       }, id);
       return;
     }
-    brut(nom, args, ok, function (e) {
-      if (e === undefined && enfilable(nom, args)) {
-        var l = lireFile(); l.push({ n: nom, a: args, t: Date.now() }); ecrireFile(l);
-        if (ok) ok(nom === "retardSignaler" ? { ok: true, minutes: minutesRetard(args[1]), horsLigne: true } : { ok: true, horsLigne: true });
-      } else if (ko) ko(e);
-    });
+    brut(nom, args, ok, ko);
   }
-  function vider() {
-    if (enCours || navigator.onLine === false) return;
-    var l = lireFile(); if (!l.length) return;
-    enCours = true; var it = l[0];
-    function suite(msg) {
-      var r = lireFile().filter(function (z) { return !(z.t === it.t && z.n === it.n); }); ecrireFile(r); enCours = false;
-      if (msg && !/chevauche|déjà/.test(msg)) noter("Une demande envoyée hors connexion n’a pas pu être acceptée : " + msg + " Merci de la refaire.", 12000);
-      else if (!msg && !r.length) noter("Vos envois en attente ont été transmis.", 6000);
-      if (r.length) vider();
-    }
-    brut(it.n, it.a, function (r) { suite(r && r.ok === false ? (r.msg || "refusée.") : ""); }, function (e) { if (e === undefined || e instanceof Error) { enCours = false; return; } suite(String(e && e.message ? e.message : e || "refusée.")); });
-  }
-  window.addEventListener("online", vider);
-  setInterval(vider, 45000); setTimeout(vider, 3000); bandeau();
   function make(ok, ko) {
     var o = { withSuccessHandler: function (f) { return make(f, ko); }, withFailureHandler: function (f) { return make(ok, f); } };
     ["mcRefs","mcAnalyser","mcEnregistrer","mcListe","mcPhoto","mcStatut","mcConfig","mcAction","etat", "verifier", "pointer", "ouvrirScan", "congesEtat", "congesDemander", "congesAnnuler","congesConnexion","congesPiece","congesAjouterPiece","stampDonnees","recupDemander","recupVerifier","recupStatut","agentBilan","agentDetails","agentSignaler","agentSignalements","retardSignaler","retardsMes","retardAnnuler","retardContester","planningMes","carnetMes","attestationMes","bulletinsMes","bulletinLire","pushConfig","pushMonId","pushMarquer","traduireTexte","meteoDonnees","gaMesDossiers","gaDeposer","gaMaPiece","gaAjouterPieces","qsPoser","qsIrisRepondre","qsMesQuestions","qsDemanderHumain","qsReecrire","qsMaPiece","cmCompteur","cmMesCommunications","cmLire","cmAccuse","cmParticipation","cmMesMessages","cmLireMessages","cmEnvoyerMessage","cmReecrire","cmMaPiece","cmLireMessage","cmMaPieceMessage","cmMesPrefs","cmMesPrefsSauve","vxLire","connexion","cmAdminCatalogue","cmAdminSauve","corrigerTexte","reformulerTexte"].forEach(function (n) { o[n] = function () { appelle(n, Array.prototype.slice.call(arguments), ok, ko); }; });
