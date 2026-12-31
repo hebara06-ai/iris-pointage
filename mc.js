@@ -44,6 +44,23 @@
     Object.defineProperty(bloc, "value", { get: function () { return un.value && un.value !== "Autre" && deux.value ? un.value + " · " + deux.value : un.value; } });
     return bloc;
   }
+  // repères « Près de » : on touche, puis on ajoute le numéro s'il y en a un ; la valeur reste un simple texte
+  function reperes() {
+    var bloc = h("div", { c: "mc-reperes" }), boutons = h("div"), numeros = h("div"), choisis = [];
+    bloc.style.cssText = "margin-top:12px;text-align:center"; boutons.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px";
+    function signaler() { bloc.dispatchEvent(new Event("input", { bubbles: true })); }
+    ["Porte", "Fenêtre", "Poteau", "Ascenseur"].forEach(function (nom) {
+      var num = h("input", { type: "text", "data-iv-no": "1", maxlength: "20", "aria-label": "Numéro : " + nom, placeholder: nom + " n° (facultatif)" }), c = { nom: nom, num: num };
+      var b = h("button", { type: "button", t: nom, "aria-pressed": "false" });
+      function peindre(on) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.style.cssText = "min-height:46px;margin:0;border-radius:14px;font:600 15px system-ui,sans-serif;cursor:pointer;border:1px solid #c9a24b;" + (on ? "background:#04112c;color:#f0d98a" : "background:#fff;color:#04112c"); }
+      num.style.marginTop = "8px"; peindre(false);
+      b.onclick = function () { var i = choisis.indexOf(c); if (i < 0) { choisis.push(c); numeros.appendChild(num); } else { choisis.splice(i, 1); numeros.removeChild(num); } peindre(i < 0); signaler(); };
+      boutons.appendChild(b);
+    });
+    bloc.appendChild(h("div", { t: "Près de (facultatif)", style: "font:700 12px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6b5518" })); bloc.appendChild(boutons); bloc.appendChild(numeros);
+    Object.defineProperty(bloc, "value", { get: function () { if (!choisis.length) return ""; return ("Près de : " + choisis.map(function (c) { return (c.nom.toLowerCase() + " " + c.num.value.trim()).trim(); }).join(", ")).slice(0, 120); } });
+    return bloc;
+  }
   function champ(titre, el) { return h("label", {}, [document.createTextNode(titre), el]); }
 
   // ----- file d'attente sur le téléphone : un constat hors ligne part dès que le réseau revient -----
@@ -124,7 +141,7 @@
 
     function formulaire() {
       zForm.textContent = ""; var photos = [], retouche = false, tour = 0, minuterie = 0; brouillon = null;
-      var etage = liste(ETAGES, "", "Choisir l’étage"), lieu = choixLieu(), prec = h("input", { type: "text", "data-iv-no": "1", maxlength: "120", placeholder: "Ex. porte 2235, côté fenêtres" }), texte = h("textarea", { maxlength: "500", placeholder: "Ex. la poignée de la porte est cassée. Vous pouvez dicter avec le micro du clavier." });
+      var etage = liste(ETAGES, "", "Choisir l’étage"), lieu = choixLieu(), prec = reperes(), texte = h("textarea", { maxlength: "500", placeholder: "Ex. la poignée de la porte est cassée. Vous pouvez dicter avec le micro du clavier." });
       var fichier = h("input", { type: "file", accept: "image/*", multiple: "multiple", style: "display:none", "data-iv-no": "1" }), apercu = h("div", { c: "mc-vignettes" }), titre = h("b", { t: "Prendre ou choisir une photo" }), rond = h("i"), zone = h("span", { c: "mc-photo" }, [rond, titre, h("small", { t: "Touchez ici · 3 photos maximum" })]), choix = h("label", {}, [zone, fichier]), galerie = null, autre = null;
       /* Android : toucher la zone ouvre directement l’appareil photo ; la galerie reste proposée dessous. L’iPhone garde son menu. */
       if (/Android/i.test(navigator.userAgent)) {
@@ -192,7 +209,7 @@
         };
         revue.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
-      [h("h3", { c: "mc-t", t: "Nouveau constat" }), h("div", {}, autre ? [choix, autre, apercu] : [choix, apercu]), champ("Étage", etage), champ("Lieu", lieu), champ("Localisation précise", prec), champ("Votre remarque", texte), h("div", { style: "margin-top:14px" }, [analyser]), revue, h("div", { c: "mc-msg" })].forEach(function (x) { zForm.appendChild(x); });
+      [h("h3", { c: "mc-t", t: "Nouveau constat" }), h("div", {}, autre ? [choix, autre, apercu] : [choix, apercu]), champ("Étage", etage), champ("Lieu", lieu), prec, champ("Votre remarque", texte), h("div", { style: "margin-top:14px" }, [analyser]), revue, h("div", { c: "mc-msg" })].forEach(function (x) { zForm.appendChild(x); });
     }
 
     function envois() {
