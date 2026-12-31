@@ -7,18 +7,76 @@
   var W = 595.276, H = 841.89, BLEU = "#0095da", NUIT = "#222e3a", PALE = "#eef6fb";
   var BASE = (document.currentScript && document.currentScript.src || "../dv/dv.js").replace(/dv\.js.*$/, "");
 
-  /* ---------- ressources ---------- */
+  /* ---------- ressources : police (lue dans le fichier, identique sur tous les appareils), logo, tampon ---------- */
   function image(n) { return new Promise(function (ok, ko) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = ko; i.src = BASE + n; }); }
+  function police(nom, graisse, style) {
+    return fetch(BASE + "carlito-" + nom + ".ttf").then(function (r) { if (!r.ok) throw new Error("police"); return r.arrayBuffer(); }).then(function (b) {
+      var f = lireTTF(b); f.nom = nom;
+      return new FontFace("DevisCarlito", b, { weight: graisse, style: style }).load().then(function (x) { document.fonts.add(x); return f; });
+    });
+  }
   function ressources() {
     if (pret) return pret;
-    var polices = [["Regular", "400", "normal"], ["Bold", "700", "normal"], ["BoldItalic", "700", "italic"]].map(function (p) {
-      var f = new FontFace("DevisCarlito", "url(" + BASE + "carlito-" + p[0] + ".ttf)", { weight: p[1], style: p[2] });
-      return f.load().then(function (x) { document.fonts.add(x); });
-    });
-    pret = Promise.all([image("logo.png"), image("tampon.png")].concat(polices)).then(function (r) { return { logo: r[0], tampon: r[1] }; });
+    pret = Promise.all([image("logo.png"), image("tampon.png"), police("Regular", "400", "normal"), police("Bold", "700", "normal"), police("BoldItalic", "700", "italic")])
+      .then(function (r) { return { logo: r[0], tampon: r[1], f: { "": r[2], b: r[3], bi: r[4] } }; });
     pret.catch(function () { pret = null; });
     return pret;
   }
+  function lireTTF(buf) {
+    var v = new DataView(buf), T = {}, i, n = v.getUint16(4);
+    for (i = 0; i < n; i++) { var e = 12 + i * 16, tag = ""; for (var j = 0; j < 4; j++) tag += String.fromCharCode(v.getUint8(e + j)); T[tag] = { d: v.getUint32(e + 8), l: v.getUint32(e + 12) }; }
+    var f = { buf: buf, v: v, T: T, em: v.getUint16(T.head.d + 18), long: v.getInt16(T.head.d + 50), ng: v.getUint16(T.maxp.d + 4), nm: v.getUint16(T.hhea.d + 34), asc: v.getInt16(T.hhea.d + 4), desc: v.getInt16(T.hhea.d + 6), bbox: [36, 38, 40, 42].map(function (o) { return v.getInt16(T.head.d + o); }), cmap: {} };
+    var c = T.cmap.d, nb = v.getUint16(c + 2), s4 = 0, s12 = 0;
+    for (i = 0; i < nb; i++) { var st = c + v.getUint32(c + 8 + i * 8), fm = v.getUint16(st); if (fm === 4) s4 = st; if (fm === 12) s12 = st; }
+    if (s12) { var g = v.getUint32(s12 + 12); for (i = 0; i < g; i++) { var a = s12 + 16 + i * 12, d0 = v.getUint32(a), d1 = v.getUint32(a + 4), id = v.getUint32(a + 8); for (var u = d0; u <= d1; u++) f.cmap[u] = id + u - d0; } }
+    else if (s4) {
+      var seg = v.getUint16(s4 + 6) / 2, fins = s4 + 14, debs = fins + seg * 2 + 2, deltas = debs + seg * 2, ranges = deltas + seg * 2;
+      for (i = 0; i < seg; i++) {
+        var fin = v.getUint16(fins + i * 2), deb = v.getUint16(debs + i * 2), dl = v.getInt16(deltas + i * 2), ro = v.getUint16(ranges + i * 2);
+        for (var cp = deb; cp <= fin && cp !== 65535; cp++) { var gid = ro ? v.getUint16(ranges + i * 2 + ro + (cp - deb) * 2) : (cp + dl) & 65535; if (ro && gid) gid = (gid + dl) & 65535; if (gid) f.cmap[cp] = gid; }
+      }
+    }
+    f.lig = ligatures(f);
+    return f;
+  }
+  // lettres soudées (« ti », « tt ») comme dans le modèle
+  function ligatures(f) {
+    var v = f.v, out = {}; if (!f.T.GSUB) return out;
+    var g0 = f.T.GSUB.d, ll = g0 + v.getUint16(g0 + 8), voulus = ["ti", "tt"];
+    function couverture(c) { var r = [], i, k; if (v.getUint16(c) === 1) { for (i = 0; i < v.getUint16(c + 2); i++) r.push(v.getUint16(c + 4 + i * 2)); } else for (i = 0; i < v.getUint16(c + 2); i++) for (k = v.getUint16(c + 4 + i * 6); k <= v.getUint16(c + 6 + i * 6); k++) r.push(k); return r; }
+    for (var n = 0; n < v.getUint16(ll); n++) {
+      var lk = ll + v.getUint16(ll + 2 + n * 2), type = v.getUint16(lk);
+      for (var s = 0; s < v.getUint16(lk + 4); s++) {
+        var st = lk + v.getUint16(lk + 6 + s * 2), t = type;
+        if (t === 7) { t = v.getUint16(st + 2); st += v.getUint32(st + 4); }
+        if (t !== 4) continue;
+        var premiers = couverture(st + v.getUint16(st + 2));
+        voulus.forEach(function (paire) {
+          var i = premiers.indexOf(f.cmap[paire.charCodeAt(0)]); if (i < 0 || out[paire]) return;
+          var set = st + v.getUint16(st + 6 + i * 2);
+          for (var k = 0; k < v.getUint16(set); k++) { var lg = set + v.getUint16(set + 2 + k * 2); if (v.getUint16(lg + 2) === 2 && v.getUint16(lg + 4) === f.cmap[paire.charCodeAt(1)]) out[paire] = v.getUint16(lg); }
+        });
+      }
+    }
+    return out;
+  }
+  function signes(f, s) {
+    var l = Array.from(s), r = [], i = 0;
+    while (i < l.length) {
+      var paire = l[i] + (l[i + 1] || "");
+      if (f.lig[paire]) { r.push({ g: f.lig[paire], s: paire, k: i }); i += 2; }
+      else { r.push({ g: f.cmap[l[i].codePointAt(0)] || 0, s: l[i], k: i }); i++; }
+    }
+    return r;
+  }
+  function chasse(f, gid) { return f.v.getUint16(f.T.hmtx.d + Math.min(gid, f.nm - 1) * 4) * 1000 / f.em; }
+  // ne garde que les caractères que la police sait écrire (aperçu et PDF restent ainsi identiques)
+  function propre(f, s) { return Array.from(String(s)).filter(function (ch) { return f.cmap[ch.codePointAt(0)]; }).join(""); }
+  function largeur(f, s, t, sp) { var w = 0, l = signes(f, s); l.forEach(function (x) { w += chasse(f, x.g); }); return w * t / 1000 + (sp || 0) * l.length; }
+
+  /* placement exact des lettres du modèle (clés anonymes : aucune information en clair) */
+  var MODELE = {"8b9848db":[15705,649,1104,1773,2492,2826,3140,3688,4219,4888,5993,6662,7382,7861,8151,8871,9540,9854,10572,11412,12227,13401,14120,14769,15533,16278,16928,17596,17909],"3c4edc5d":[15705,410,600,1054,1489,1894,2088,2279,2709,3119,3309,3839,4029,4464,4918,5109,5568,5998,6452,6718,7171],"9efaa827":[26005,385,865,1250,1441,1850,2280,2470,2830,3215,3669,3863,4147,4532,4727,4917,5371,5781,5971,6406,6836,7245,7436,7866,8300,8705,8899],"aeb412eb":[15705,410,840,1270,1680,2110,2303,2734,3187,3453,3887,4267,4726],"a85ab286":[26005,455,890,1270,1464,1894,2328,2733,2927,3357,3787,4221,4386,4820,5250,5685,5875,6330,6740,7265,7819,8224],"8a249179":[15705,410,814,1009,1223,1414,1629,1822,2253,2687,2877,3307,3742,3956,4366,4796,5010,5444,5849,6063,6497],"0798823b":[26005,385,575,1030,1440,1869,2039,2469,2904,3334,3527,3932,4366,4797,4987,5397,5827,6261,6451,6886,7290,7725,8155],"e67c5a44":[15705,385,770,1149,1319,1558,1748,2158,2588,2808,3238,3647,3862,4292,4726,4940,5345,5779,5993,6423],"84a208d8":[26005,480,910,1320,1510,1945,2349,2784,3214,3408],"134e5951":[15705,410,649,1319,1728,1918,2109,2303,2518,2708,3068,3503,3907,4582,5036,5446,5731,6021,6450,6739,7143,7913,8223,8632,9302,9641,9831,10191,10381,10645],"be4f6f0e":[38500,1087,2340,3593,4870,6293,7560,8170,9759,10992,12485,13212],"ed3370e9":[39380,959,1508,1886,2649,3412,4200,4799,5587,6350,6950,7738,8501,9120,9888,10651,11270,12033],"1dd8d3c2":[5110,575,1129,1533,1796,2251,2539,2803,3062,3641,3881,4480,5055,5510,6085,6660,7118,7694,8269,8868],"b72ff573":[29410,650,1490,2709,3359,3742,4462,4771,5419],"4a7a06bb":[29410,550,1319,2039,2688,2928,3667,4246,4845,5395,6139,6883],"0a2f292a":[29410,575,1150,1413,2014,2277,2827,3330,3886,4146,4746,5324,5584,6113,6687,6951,7551],"a900073e":[29410,575,1150,1730,2329,2904,3167,3786,4531,5275,5898,6523,7097,7742,8511,8800],"6ba1d21d":[5110,984,1534,2134,2689,3598,4172],"fcb2d1d9":[5110,600,1201,1824,2159,2782,3167,4101,4675,5584,6163,6763,7143,7406,7960,8220,8725,9348,9732,10136,10692,10955,11574,12129,13063,13613,14213,14813,15392,15677,15940,16540,17141,17764,18194,18458,18987,19587,20187,20641,20905,21284,21694,22243,22844,23302,24212,24786,25515,25530,26130,26731,27185,27448,27928,28191,28550,29100,29700,30109,30683,31113,31377,31977,32600,32984,33388,33943,34207,35141,35690,35979,36242,36502,37058,37681,38060,38639,38899,39499,39908,40509,41132,41732,42187,42450,43091,43074,43693,44293,44557,44941,45491,45900,46163,46498,47048,47311,47720],"e99c7503":[5110,480,1080,1680,2184,2758,3143,3743,4293,4916,5300,5564],"1badc2b4":[23595,1448,2037,3109,3716,4886,5489,6578,7168,8602,9231,10679,11268],"6aa5db63":[6705,928,1807,2545,3474,4282,5021,5394,6297,7011,7725,8103,8836,9645,10529,11383,12242,13196],"7b3f91cc":[6705,720,1270,1679,2279,2568,2852,3306,3570,4170,4744,5178,5442,5845,6255,6855,7404,8004,8604],"ddb58b70":[6710,623,1173,2107,2370,2824,3380,3643,4217,4817,5081,5655,6039,6588,6972,7236,7836,8455,8695,9105,9678,10133,10517,11071,11671,12075,12629,13230,13609,13872,14446,14710,15454,16028,16628,17012,17612,18213],"c6be07f3":[6710,720,1295,1750,2039,2588,3188,3766,4439,4437,5060],"ef7da3e8":[28515,550,1128,1747,2276,2539,3139,3763,4168,4741,5030,5439,6014,6278,6998],"b7131c7c":[37490,670,1294,1558,2182,3117,3692,3955,4578,5201,5606,6180,6445,6854],"5097cd5d":[47060,986,1609,2228,2637,3187,3810,4219,4483,5203],"1a6dc60e":[30595,575,1150,1439,2014,2615,2855],"c0599b7a":[38930,575,1150,1390,1990,2564,3164,3574,4124],"69fe4300":[48025,575,815,1390,1965,2545,2830,3429,4005,4245],"7eb7f2df":[29410,1034,1872,2691,3290,4034,4853,5476,5790,6560,7183,7497,8096,8940,9563,10307],"7228807e":[43945,1055,1510,2564,3641,4696,5248,6325,7390,7845],"3f9541ed":[5110,550,1009,1609,2183,2586,3141,3741,4125,4385,4939,5444,6063,6326,6711,6975,7378,7957,8557,9157,9776,10376,10977,11240,11794,12054,12559,13182,13637,13877,14431,15160,15170,15748,16348,16728,17306,17761,18024,18574,18958,19221,19625,20199,20657,21037,21591,22192,22576,22836,23390,23653,24153,24777,25161,25570,26120,26383,27007,27267,27701,28325,28925,29379,29642,30283,30262,30886,31486,31749,32350,32950,33573,33958,34218,34602,35226,35826,36210,36473,37023,37623,38008,38411,38990,39230,39634,40207,40808,41267,41840,42104,42652,43253,43827,44742,45316,45916,46300,46585,46849,47449,48049,48673],"0a06ec0e":[5110,505,1105,1728,2159,2422,3045,3425,3688,4311,4912,5366,5606,6230,6803,7044,7547,7933,8556,8816,9225,9775,10064,10327,11311,11861,12461,13011,13949,14523,14809,15072,15627,16246,16486,16750,17038,17588,18042,18501,19101,19505,20059,20660,21139,21713,21976,22577,23151,23414,24014,24633,25017,25402,25976,26240,26694,26957,27557,28061,28611,29020,29594,29857,30337,30937,31561,31991,32279,32880,33454,33839,34388,35029,35037,35637,36256],"9ebc8d98":[5110,550,1270,2328,2902,3211,3860,4126,4675,5729,5994,6650,6915,7585,8379,9169,9458,10083,10897,11685,12359,12620,13340,13989,14614,15428,16097,16875,17140]};
+  function cle(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return ("0000000" + h.toString(16)).slice(-8); }
 
   /* ---------- valeurs ---------- */
   function nombre(t) { var n = Number(String(t || "").replace(/[\s\u00a0€]/g, "").replace(",", ".")); return isFinite(n) && n > 0 ? n : 0; }
@@ -44,42 +102,41 @@
     return (duJour || base + 1) + "/" + jour + "/" + ("0" + (idx + 1)).slice(-2);
   }
 
-  /* ---------- dessin du devis (unités : points d’une page A4) ---------- */
+  /* ---------- mise en page du devis (unités : points d’une page A4, mêmes positions que le modèle) ---------- */
   function dessinerDevis(d, R) {
-    var pages = [], g, ECH = 3;
-    function page() {
-      var cv = document.createElement("canvas"); cv.width = Math.round(W * ECH); cv.height = Math.round(H * ECH);
-      g = cv.getContext("2d"); g.scale(ECH, ECH); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.textBaseline = "alphabetic";
-      rect(51, 796.8, 493.2, 2.25, NUIT); pages.push(cv);
+    var pages = [], P;
+    function page() { P = []; pages.push(P); rect(51, 796.8, 493.2, 2.25, NUIT); }
+    function rect(x, y, l, ht, c) { P.push({ r: [x, y, l, ht], c: c }); }
+    function img(i, x, y, l, ht) { P.push({ i: i, r: [x, y, l, ht] }); }
+    function txt(s, x, y, t, c, style, al, sp) {
+      var f = R.f[style || ""]; s = propre(f, s); var w = largeur(f, s, t, sp);
+      var o = { s: s, x: al === "center" ? x - w / 2 : al === "right" ? x - w : x, y: y, t: t, c: c || "#000000", st: style || "", sp: sp || 0 };
+      var fixe = s.replace(/ +$/, ""), m = MODELE[cle(o.st + "|" + t + "|" + fixe)];
+      if (m && m.length === Array.from(fixe).length && Math.abs(m[0] / 100 - o.x) < 4) { o.s = fixe; o.x = m[0] / 100; o.xs = [0].concat(m.slice(1).map(function (v) { return v / 100; })); }
+      P.push(o);
     }
-    function rect(x, y, l, ht, c) { g.fillStyle = c; g.fillRect(x, y, l, ht); }
-    function police(t, style) { g.font = (style === "bi" ? "italic 700 " : style === "b" ? "700 " : "400 ") + t + "px DevisCarlito, Carlito, Calibri, sans-serif"; }
-    function txt(s, x, y, t, c, style, al) { police(t, style); g.fillStyle = c || "#000"; g.textAlign = al || "left"; g.fillText(s, x, y); }
+    function esp(s, x, y, t, c, style, sp, al) { txt(s, x, y, t, c, style, al, sp); }
     function couper(s, l, t, style) {
-      police(t, style); var mots = String(s).split(/ +/), out = [], cour = "";
+      var f = R.f[style || ""], mots = propre(f, s).split(/ +/), out = [], cour = "";
       mots.forEach(function (m) {
-        while (g.measureText(m).width > l) { var i = m.length; while (i > 1 && g.measureText(m.slice(0, i)).width > l) i--; if (cour) { out.push(cour); cour = ""; } out.push(m.slice(0, i)); m = m.slice(i); }
+        while (largeur(f, m, t) > l) { var i = m.length; while (i > 1 && largeur(f, m.slice(0, i), t) > l) i--; if (cour) { out.push(cour); cour = ""; } out.push(m.slice(0, i)); m = m.slice(i); }
         var essai = cour ? cour + " " + m : m;
-        if (cour && g.measureText(essai).width > l) { out.push(cour); cour = m; } else cour = essai;
+        if (cour && largeur(f, essai, t) > l) { out.push(cour); cour = m; } else cour = essai;
       });
       if (cour) out.push(cour);
       return out;
     }
-    function esp(s, x, y, t, c, style, sp, al) {   // lettres espacées comme sur le modèle (sans dépendre du navigateur)
-      police(t, style); var larg = g.measureText(s).width + sp * s.length, x0 = al === "center" ? x - larg / 2 : x;
-      for (var i = 0; i < s.length; i++) txt(s[i], x0 + g.measureText(s.slice(0, i)).width + sp * i, y, t, c, style);
-    }
     page();
     // en-tête
     rect(51, 34, 493.3, 103.3, NUIT); rect(51, 137.3, 493.2, 6, BLEU);
-    g.drawImage(R.logo, 67, 45.2, 73.7, 73.7);
-    txt(d.etab, 157.1, 59.7, 13.5, "#fff", "b"); rect(157, 68.3, 206.2, 1, BLEU);
+    img("logo", 67, 45.2, 73.7, 73.7);
+    txt(d.etab, 157.1, 59.7, 13.5, "#ffffff", "b"); rect(157, 68.3, 206.2, 1, BLEU);
     d.col1.forEach(function (l, i) { txt(l, 157.1, 81.7 + i * 10.1, 8.5, "#e4ebf0"); });
     d.col2.forEach(function (l, i) { txt(l, 260, 81.7 + i * 10.1, 8.5, "#e4ebf0"); });
-    esp("LETTRE\u00a0DEVIS", 385, 83.3, 24, "#fff", "b", .7); esp("N° " + d.num, 457.5, 103, 14, "#9fd8f5", "", .6, "center");
+    esp("LETTRE\u00a0DEVIS", 385, 83.3, 24, "#ffffff", "b", .7); esp("N° " + d.num, 457.5, 103, 14, "#9fd8f5", "", .6, "center");
     // date, tampon, client
     txt(d.ville + ", le " + frDate(d.date), 51.1, 184, 11.5);
-    g.drawImage(R.tampon, 51, 194.5, 158.8, 41.6);
+    img("tampon", 51, 194.5, 158.8, 41.6);
     var cli = d.client, hc = 74.5 + Math.max(0, cli.length - 4) * 14.15;
     rect(278, 167.3, 4.5, hc, BLEU); rect(282.5, 167.3, 261.8, hc, PALE);
     txt(cli[0] || "", 294.1, 187, 14, NUIT, "b");
@@ -103,54 +160,158 @@
     puces.forEach(function (p, i) { var yy = haut + 59.1 + i * 14.2; if (p[0]) txt("–", 67.1, yy, 11.5, BLEU, "b"); txt(p[1], 81.1, yy, 11.5); });
     // tableau, total, politesse et accord : passent ensemble en page 2 s’ils ne tiennent pas
     var des = couper(designation(d), 204, 11.5); if (!des.length) des = [""];
-    police(11.5); var fin = couper(d.fin.replace("{civilite}", d.civilite), 493.2, 11.5);
+    var fin = couper(d.fin.replace("{civilite}", d.civilite), 493.2, 11.5);
     var suite = 25 + 29.8 + (des.length - 1) * 14.2 + 12.5 + 40.8 + 34.1 + (fin.length - 1) * 14.2 + 32.6;
     var t = bas + 19.1;
     if (t + suite > 788) { page(); t = 45; }
     rect(51, t, 493.3, 25, NUIT);
-    txt("Désignation", 67.1, t + 16.5, 11.5, "#fff", "b"); txt("Taux horaire HT", 323, t + 16.5, 11.5, "#fff", "b", "center");
-    txt("Volume horaire", 412.1, t + 16.5, 11.5, "#fff", "b", "center"); txt("Montant HT", 500.3, t + 16.5, 11.5, "#fff", "b", "center");
+    txt("Désignation", 67.1, t + 16.5, 11.5, "#ffffff", "b"); txt("Taux horaire HT", 323, t + 16.5, 11.5, "#ffffff", "b", "center");
+    txt("Volume horaire", 412.1, t + 16.5, 11.5, "#ffffff", "b", "center"); txt("Montant HT", 500.3, t + 16.5, 11.5, "#ffffff", "b", "center");
     var yr = t + 43.7;
     des.forEach(function (l, i) { txt(l, 67.1, yr + i * 14.2, 11.5); });
-    txt(euros(nombre(d.taux)), 323, yr, 11.5, "#000", "", "center"); txt(heures(nombre(d.heures)), 412.1, yr, 11.5, "#000", "", "center"); txt(euros(total(d)), 500.3, yr, 11.5, "#000", "", "center");
+    txt(euros(nombre(d.taux)), 323, yr, 11.5, "#000", "", "center"); txt(heures(nombre(d.heures)), 412.1, yr, 11.5, "#000", "", "center"); txt(euros(total(d)), 528.45, yr, 11.5, "#000", "", "right");
     var sous = yr + (des.length - 1) * 14.2 + 11.1;
     rect(51, sous - .5, 493.3, 1, NUIT);
     var tt = sous + 12.5;
     rect(278, tt, 4.5, 40.8, BLEU); rect(282.5, tt, 261.8, 40.8, NUIT);
-    esp("MONTANT HT TOTAL", 294.1, tt + 24.4, 11.5, "#fff", "b", .47); txt(euros(total(d)), 529.3, tt + 27.6, 21, "#fff", "b", "right");
+    esp("MONTANT HT TOTAL", 294.1, tt + 24.4, 11.5, "#ffffff", "b", .47); txt(euros(total(d)), 529.3, tt + 27.6, 21, "#ffffff", "b", "right");
     var yf = tt + 40.8 + 34.1;
     fin.forEach(function (l, i) { txt(l, 51.1, yf + i * 14.2, 11.5); });
-    txt(d.accord, 51.1, yf + (fin.length - 1) * 14.2 + 32.6, 12, NUIT, "b");
+    txt(d.accord.replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»"), 51.1, yf + (fin.length - 1) * 14.2 + 32.6, 12, NUIT, "b");
     return pages;
   }
 
-  /* ---------- PDF : une image haute définition par page ---------- */
-  function pdf(pages) {
-    var parts = [], pos = 0, off = [], enc = new TextEncoder();
-    function add(x) { var b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); pos += b.length; }
-    function obj(n, corps, flux) { off[n] = pos; add(n + " 0 obj\n" + corps); if (flux) { add("\nstream\n"); add(flux); add("\nendstream"); } add("\nendobj\n"); }
-    add("%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n");
-    var kids = pages.map(function (p, i) { return (3 + i * 3) + " 0 R"; }).join(" ");
-    obj(1, "<< /Type /Catalog /Pages 2 0 R >>"); obj(2, "<< /Type /Pages /Count " + pages.length + " /Kids [" + kids + "] >>");
-    pages.forEach(function (cv, i) {
-      var n = 3 + i * 3, bin = atob(cv.toDataURL("image/jpeg", .93).split(",")[1]), a = new Uint8Array(bin.length), j;
-      for (j = 0; j < bin.length; j++) a[j] = bin.charCodeAt(j);
-      var c = "q " + W + " 0 0 " + H + " 0 0 cm /I Do Q";
-      obj(n, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /XObject << /I " + (n + 2) + " 0 R >> >> /Contents " + (n + 1) + " 0 R >>");
-      obj(n + 1, "<< /Length " + c.length + " >>", c);
-      obj(n + 2, "<< /Type /XObject /Subtype /Image /Width " + cv.width + " /Height " + cv.height + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + a.length + " >>", a);
+  /* ---------- aperçu à l’écran : mêmes positions que le PDF ---------- */
+  function toile(P, R) {
+    var ECH = 3, cv = document.createElement("canvas"); cv.width = Math.round(W * ECH); cv.height = Math.round(H * ECH);
+    var g = cv.getContext("2d"); g.scale(ECH, ECH); g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H); g.textBaseline = "alphabetic"; if ("fontKerning" in g) g.fontKerning = "none";
+    P.forEach(function (o) {
+      if (o.i) return g.drawImage(R[o.i], o.r[0], o.r[1], o.r[2], o.r[3]);
+      g.fillStyle = o.c;
+      if (o.r) return g.fillRect(o.r[0], o.r[1], o.r[2], o.r[3]);
+      g.font = (o.st === "bi" ? "italic 700 " : o.st === "b" ? "700 " : "400 ") + o.t + "px DevisCarlito";
+      var x = o.x, f = R.f[o.st];
+      signes(f, o.s).forEach(function (u) { g.fillText(u.s, o.xs ? o.x + o.xs[u.k] : x, o.y); x += chasse(f, u.g) * o.t / 1000 + o.sp; });
     });
-    var x = pos, nb = off.length;
-    add("xref\n0 " + nb + "\n0000000000 65535 f \n");
-    for (var k = 1; k < nb; k++) add(("000000000" + off[k]).slice(-10) + " 00000 n \n");
-    add("trailer\n<< /Size " + nb + " /Root 1 0 R >>\nstartxref\n" + x + "\n%%EOF");
-    return new Blob(parts, { type: "application/pdf" });
+    return cv;
+  }
+
+  /* ---------- PDF : vrai texte (police intégrée), images sans perte ---------- */
+  var enc = new TextEncoder();
+  function tasser(u8) {
+    if (!window.CompressionStream) return Promise.resolve({ d: u8, f: "" });
+    return new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer().then(function (b) { return { d: new Uint8Array(b), f: "/Filter /FlateDecode " }; });
+  }
+  // police réduite aux seuls caractères utilisés (les numéros de glyphes sont conservés)
+  function reduire(f, gids) {
+    var v = f.v, gl = f.T.glyf.d, lo = f.T.loca.d;
+    function off(i) { return f.long ? v.getUint32(lo + i * 4) : v.getUint16(lo + i * 2) * 2; }
+    var garde = {}, file = [0].concat(Object.keys(gids).map(Number));
+    while (file.length) {
+      var id = file.pop(); if (garde[id]) continue; garde[id] = 1;
+      var a = off(id), b = off(id + 1); if (b <= a || v.getInt16(gl + a) >= 0) continue;
+      var p = gl + a + 10, fl;
+      do { fl = v.getUint16(p); file.push(v.getUint16(p + 2)); p += 4 + (fl & 1 ? 4 : 2) + (fl & 8 ? 2 : fl & 64 ? 4 : fl & 128 ? 8 : 0); } while (fl & 32);
+    }
+    var loca = new DataView(new ArrayBuffer((f.ng + 1) * 4)), bouts = [], pos = 0, i;
+    for (i = 0; i < f.ng; i++) {
+      loca.setUint32(i * 4, pos);
+      if (garde[i]) { var d = new Uint8Array(f.buf, gl + off(i), off(i + 1) - off(i)), rem = (4 - d.length % 4) % 4; bouts.push(d); if (rem) bouts.push(new Uint8Array(rem)); pos += d.length + rem; }
+    }
+    loca.setUint32(f.ng * 4, pos);
+    var glyf = new Uint8Array(pos), q = 0; bouts.forEach(function (x) { glyf.set(x, q); q += x.length; });
+    var tables = {};
+    ["cvt ", "fpgm", "glyf", "head", "hhea", "hmtx", "loca", "maxp", "prep"].forEach(function (t) {
+      if (t === "glyf") tables[t] = glyf; else if (t === "loca") tables[t] = new Uint8Array(loca.buffer); else if (f.T[t]) tables[t] = new Uint8Array(f.buf.slice(f.T[t].d, f.T[t].d + f.T[t].l));
+    });
+    new DataView(tables.head.buffer).setInt16(50, 1);
+    var noms = Object.keys(tables), taille = 12 + noms.length * 16, debut = taille;
+    noms.forEach(function (t) { taille += (tables[t].length + 3) & ~3; });
+    var out = new Uint8Array(taille), o = new DataView(out.buffer), es = Math.floor(Math.log2(noms.length));
+    o.setUint32(0, 0x00010000); o.setUint16(4, noms.length); o.setUint16(6, (1 << es) * 16); o.setUint16(8, es); o.setUint16(10, noms.length * 16 - (1 << es) * 16);
+    noms.forEach(function (t, k) {
+      var e = 12 + k * 16; for (var j = 0; j < 4; j++) out[e + j] = t.charCodeAt(j);
+      o.setUint32(e + 8, debut); o.setUint32(e + 12, tables[t].length); out.set(tables[t], debut); debut += (tables[t].length + 3) & ~3;
+    });
+    return out;
+  }
+  function hex4(n) { return ("000" + n.toString(16)).slice(-4); }
+  function couleur(c) { return [1, 3, 5].map(function (i) { return (parseInt(c.substr(i, 2), 16) / 255).toFixed(4); }).join(" "); }
+  function pdf(pages, R) {
+    var styles = ["", "b", "bi"], usage = { "": {}, b: {}, bi: {} }, objets = [null], racine, arbre;
+    function reserve() { objets.push(null); return objets.length - 1; }
+    function mettre(n, dico, flux) { objets[n] = { dico: dico, flux: flux }; }
+    function flux(n, extra, u8) { return tasser(u8).then(function (z) { mettre(n, "<< " + extra + z.f + "/Length " + z.d.length + " >>", z.d); }); }
+    racine = reserve(); arbre = reserve();
+    var num = function (x) { return (Math.round(x * 1000) / 1000).toString(); }, contenus = [];
+    pages.forEach(function (P) {
+      var c = [];
+      P.forEach(function (o) {
+        if (o.i) c.push("q " + num(o.r[2]) + " 0 0 " + num(o.r[3]) + " " + num(o.r[0]) + " " + num(H - o.r[1] - o.r[3]) + " cm /" + o.i + " Do Q");
+        else if (o.r) c.push(couleur(o.c) + " rg " + num(o.r[0]) + " " + num(H - o.r[1] - o.r[3]) + " " + num(o.r[2]) + " " + num(o.r[3]) + " re f");
+        else {
+          var f = R.f[o.st], lettres = signes(f, o.s), codes = lettres.map(function (u, k) {
+            usage[o.st][u.g] = u.s;
+            var ajust = o.xs && k + 1 < lettres.length ? Math.round((chasse(f, u.g) - (o.xs[lettres[k + 1].k] - o.xs[u.k]) * 1000 / o.t) * 100) / 100 : 0;
+            return "<" + hex4(u.g) + ">" + (ajust ? " " + ajust + " " : "");
+          }).join("");
+          if (codes) c.push("BT /F" + styles.indexOf(o.st) + " " + o.t + " Tf " + couleur(o.c) + " rg " + num(o.xs ? 0 : o.sp) + " Tc " + num(o.x) + " " + num(H - o.y) + " Td [" + codes + "] TJ ET");
+        }
+      });
+      contenus.push(c.join("\n"));
+    });
+    var taches = [], polices = "", images = "";
+    styles.forEach(function (st, k) {
+      var f = R.f[st], gids = Object.keys(usage[st]).map(Number).sort(function (a, b) { return a - b; }); if (!gids.length) return;
+      var t0 = reserve(), cid = reserve(), desc = reserve(), ff = reserve(), tu = reserve(), nom = "IRISDV+Carlito-" + f.nom, m = function (x) { return Math.round(x * 1000 / f.em); };
+      polices += "/F" + k + " " + t0 + " 0 R ";
+      mettre(t0, "<< /Type /Font /Subtype /Type0 /BaseFont /" + nom + " /Encoding /Identity-H /DescendantFonts [" + cid + " 0 R] /ToUnicode " + tu + " 0 R >>");
+      mettre(cid, "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /" + nom + " /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor " + desc + " 0 R /CIDToGIDMap /Identity /W [" + gids.map(function (g) { return g + " [" + num(chasse(f, g)) + "]"; }).join(" ") + "] >>");
+      mettre(desc, "<< /Type /FontDescriptor /FontName /" + nom + " /Flags " + (st === "bi" ? 96 : 32) + " /FontBBox [" + f.bbox.map(m).join(" ") + "] /ItalicAngle " + (st === "bi" ? -11 : 0) + " /Ascent " + m(f.asc) + " /Descent " + m(f.desc) + " /CapHeight 644 /StemV " + (st ? 120 : 80) + " /FontFile2 " + ff + " 0 R >>");
+      var ttf = reduire(f, usage[st]);
+      taches.push(flux(ff, "/Length1 " + ttf.length + " ", ttf));
+      var u16 = function (cp) { return cp > 65535 ? hex4(0xd800 + ((cp - 65536) >> 10)) + hex4(0xdc00 + ((cp - 65536) & 1023)) : hex4(cp); }, map = "/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Adobe-Identity-UCS def /CMapType 2 def 1 begincodespacerange <0000> <FFFF> endcodespacerange\n";
+      for (var i = 0; i < gids.length; i += 100) { var lot = gids.slice(i, i + 100); map += lot.length + " beginbfchar\n" + lot.map(function (g) { return "<" + hex4(g) + "> <" + Array.from(usage[st][g]).map(function (ch) { return u16(ch.codePointAt(0)); }).join("") + ">"; }).join("\n") + "\nendbfchar\n"; }
+      taches.push(flux(tu, "", enc.encode(map + "endcmap CMapName currentdict /CMap defineresource pop end end")));
+    });
+    ["logo", "tampon"].forEach(function (n) {
+      var im = R[n], cv = document.createElement("canvas"); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+      var g = cv.getContext("2d"); g.drawImage(im, 0, 0);
+      var px = g.getImageData(0, 0, cv.width, cv.height).data, rgb = new Uint8Array(cv.width * cv.height * 3), al = new Uint8Array(cv.width * cv.height), transp = false;
+      for (var i = 0; i < al.length; i++) { rgb[i * 3] = px[i * 4]; rgb[i * 3 + 1] = px[i * 4 + 1]; rgb[i * 3 + 2] = px[i * 4 + 2]; al[i] = px[i * 4 + 3]; if (al[i] < 255) transp = true; }
+      var no = reserve(), ms = transp ? reserve() : 0, dim = "/Type /XObject /Subtype /Image /Width " + cv.width + " /Height " + cv.height + " /BitsPerComponent 8 ";
+      images += "/" + n + " " + no + " 0 R ";
+      taches.push(flux(no, dim + "/ColorSpace /DeviceRGB " + (ms ? "/SMask " + ms + " 0 R " : ""), rgb));
+      if (ms) taches.push(flux(ms, dim + "/ColorSpace /DeviceGray ", al));
+    });
+    var kids = contenus.map(function (c) {
+      var pg = reserve(), ct = reserve();
+      mettre(pg, "<< /Type /Page /Parent " + arbre + " 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << " + polices + ">> /XObject << " + images + ">> >> /Contents " + ct + " 0 R >>");
+      taches.push(flux(ct, "", enc.encode(c)));
+      return pg + " 0 R";
+    });
+    mettre(racine, "<< /Type /Catalog /Pages " + arbre + " 0 R >>");
+    mettre(arbre, "<< /Type /Pages /Count " + kids.length + " /Kids [" + kids.join(" ") + "] >>");
+    return Promise.all(taches).then(function () {
+      var parts = [], pos = 0, off = [];
+      function add(x) { var b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); pos += b.length; }
+      add("%PDF-1.6\n%\u00e2\u00e3\u00cf\u00d3\n");
+      for (var n = 1; n < objets.length; n++) { off[n] = pos; add(n + " 0 obj\n" + objets[n].dico); if (objets[n].flux) { add("\nstream\n"); add(objets[n].flux); add("\nendstream"); } add("\nendobj\n"); }
+      var x = pos;
+      add("xref\n0 " + objets.length + "\n0000000000 65535 f \n");
+      for (var k = 1; k < objets.length; k++) add(("000000000" + off[k]).slice(-10) + " 00000 n \n");
+      add("trailer\n<< /Size " + objets.length + " /Root " + racine + " 0 R >>\nstartxref\n" + x + "\n%%EOF");
+      return new Blob(parts, { type: "application/pdf" });
+    });
   }
   function b64(blob) { return new Promise(function (ok) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(",")[1]); }; r.readAsDataURL(blob); }); }
   function nomFichier(d) { return "DEVIS N " + d.num.replace(/\//g, "-") + " " + String(d.client[0] || "").split(" ")[0] + " " + String(d.site || "").toUpperCase(); }
   function partager(blob, nom) {
     var f = null; try { f = new File([blob], nom + ".pdf", { type: "application/pdf" }); } catch (e) { }
-    if (f && navigator.canShare && navigator.canShare({ files: [f] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) { navigator.share({ files: [f], title: nom }).catch(function () { }); return; }
+    if (f && navigator.canShare && navigator.canShare({ files: [f] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) { navigator.share({ files: [f], title: nom }).catch(function (e) { if (e && e.name !== "AbortError") telecharger(blob, nom); }); return; }
+    telecharger(blob, nom);
+  }
+  function telecharger(blob, nom) {
     var a = h("a", { href: URL.createObjectURL(blob), download: nom + ".pdf" }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
   }
 
@@ -232,7 +393,7 @@
     LISTE.forEach(function (x) {
       var pdfB = h("button", { c: "dv-b", t: "PDF", type: "button" }), mod = h("button", { c: "dv-b", t: "Modifier", type: "button" }), dup = h("button", { c: "dv-b", t: "Copier", type: "button" });
       var d = copie(x.d); d.num = x.num; d.date = x.date;
-      pdfB.onclick = function () { ressources().then(function (R) { partager(pdf(dessinerDevis(d, R)), nomFichier(d)); }, function () { msg("Police ou logo non chargés.", true); }); };
+      pdfB.onclick = function () { ressources().then(function (R) { pdf(dessinerDevis(d, R), R).then(function (b) { partager(b, nomFichier(d)); }); }, function () { msg("Police ou logo non chargés.", true); }); };
       mod.onclick = function () { F = { id: x.id, d: d, auto: false, garder: false }; formulaire(); zone.scrollIntoView({ block: "start" }); };
       dup.onclick = function () { F = neuf(x.d); formulaire(); zone.scrollIntoView({ block: "start" }); };
       c.appendChild(h("div", { c: "dv-h" }, [h("div", {}, [h("b", { t: "N° " + x.num + " · " + x.total }), h("small", { t: frDate(x.date) + " · " + (lignes(x.d.details)[0] || "") }), h("small", { t: x.envoi ? "Envoyé à " + x.envoi : "Pas envoyé par IRIS" })]), h("div", { c: "dv-hb" }, [pdfB, mod, dup])]));
@@ -242,7 +403,7 @@
   function apercu(R) {
     var d = copie(F.d), pages = dessinerDevis(d, R), vers = M.dest.filter(function (x) { return x.coche; }).map(function (x) { return x.mail; });
     var ov = h("div", { c: "dv-ov", role: "dialog", "aria-label": "Aperçu du devis" }), corps = h("div", { c: "dv-pages" }), bas = h("div", { c: "dv-bas" }), etat = h("p", { c: "dv-etat", role: "status" });
-    function images() { corps.textContent = ""; pages.forEach(function (cv) { corps.appendChild(h("img", { alt: "Devis " + d.num, src: cv.toDataURL("image/jpeg", .9) })); }); }
+    function images() { corps.textContent = ""; pages.forEach(function (P) { var cv = toile(P, R); corps.appendChild(h("img", { alt: "Devis " + d.num, src: cv.toDataURL("image/png") })); }); }
     images();
     var sujet = "Devis N° " + d.num + " – " + (d.client[1] || d.site);
     var texte = d.civilite + ",\n\nVeuillez trouver ci-joint notre devis N° " + d.num + " d’un montant de " + euros(total(d)) + " HT.\n\nCordialement,\n" + d.etab;
@@ -261,7 +422,9 @@
         if (!r || !r.ok) return occupe(false, (r && r.msg) || "Enregistrement impossible.");
         if (r.num !== d.num) { d.num = F.d.num = r.num; pages = dessinerDevis(d, R); images(); occupe(false, "Ce numéro existait déjà : le devis est enregistré sous le N° " + r.num + ". Vérifiez puis confirmez de nouveau."); return; }
         if (NUMS.indexOf(r.num) < 0) NUMS.push(r.num);
-        var blob = pdf(pages), nom = nomFichier(d);
+        var blob = null, nom = nomFichier(d);
+        pdf(pages, R).then(function (b) { blob = b; suite(); }, function () { occupe(false, "Devis enregistré, mais le PDF n’a pas pu être créé."); });
+        function suite() {
         function fini(t) {
           occupe(false, t); bas.textContent = "";
           var tel = h("button", { c: "dv-b dv-or", t: "Télécharger / partager le PDF", type: "button" }); tel.onclick = function () { partager(blob, nom); };
@@ -278,6 +441,7 @@
             fini("Devis N° " + d.num + " envoyé en PDF à " + e.vers.join(", ") + ".");
           });
         });
+        }
       });
     }
     envoyer.onclick = function () { confirmer(true); }; garder.onclick = function () { confirmer(false); };
@@ -296,7 +460,7 @@
   }
   var CSS = ".dv{max-width:760px;margin:0 auto;text-align:center}.dv .ed-card{display:block}.dv-l{display:block;margin:12px 0;text-align:center}.dv input[type=text],.dv input[type=date],.dv input[type=email],.dv textarea,.dv-env textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;text-align:center;padding:11px;border:1px solid #d8d0bb;border-radius:12px;background:#fff;color:#0b1a2b}.dv-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}.dv-total{margin-top:10px;padding:14px;border-radius:14px;background:#222e3a;color:#fff;font-size:20px;font-weight:700}.dv-det summary{cursor:pointer;font-weight:700;padding:6px}.dv-c{display:flex;gap:10px;align-items:center;justify-content:center;margin:10px 0;cursor:pointer;overflow-wrap:anywhere}.dv-c input{width:22px;height:22px;flex:0 0 auto}.dv-d{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}.dv-aj{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}.dv-b{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid #c9a24b;background:#fffdf6;color:#0b1a2b;font:inherit;font-weight:700;cursor:pointer}.dv-or{background:#0b1a2b;color:#fff;border-color:#0b1a2b}.dv-b:disabled{opacity:.55}.dv>.dv-b{width:100%;margin:6px 0 16px;font-size:17px}.dv-x{border:0;background:none;color:#8b1d1d;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}.dv-h{border-top:1px solid #ece6d6;padding:12px 0}.dv-h small{display:block;color:#6e6a60;overflow-wrap:anywhere}.dv-hb{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}.dv-ov{position:fixed;inset:0;z-index:2147483000;background:#4b5563;display:flex;flex-direction:column}.dv-pages{flex:1;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;text-align:center;-webkit-overflow-scrolling:touch}.dv-pages img{display:block;width:100%;max-width:760px;margin:0 auto 10px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35)}.dv-env{max-width:760px;box-sizing:border-box;margin:0 auto;background:#fff;border-radius:14px;padding:14px;color:#0b1a2b;overflow-wrap:anywhere}.dv-env label{display:block;margin-top:10px}.dv-etat{margin:0;padding:4px 12px;text-align:center;color:#fff;font-weight:700}.dv-bas{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#1f2937}";
   window.IrisDevis = {
-    dessiner: dessinerDevis, pdf: pdf, ressources: ressources,
+    dessiner: dessinerDevis, pdf: pdf, toile: toile, ressources: ressources,
     monter: function (conteneur, o) {
       h = o.h; appel = o.appel; msg = o.msg;
       if (!noeud) {
