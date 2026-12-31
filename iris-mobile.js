@@ -90,13 +90,14 @@
 
   /* ---- Barre de navigation en bas (téléphone) pour les corrections ---- */
   var ICONES = {
+    "À traiter": '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.3l2.6 2.6 4.8-5.4"/></svg>',
     "Pointages": '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
     "Absences": '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/><path d="M17.5 4.5l3 3m0-3l-3 3"/></svg>',
     "Congés": '<svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/></svg>',
     "Agents": '<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16.5 14.2c2.3.1 3.7 1.6 4.2 4.3"/></svg>',
     "Plus": '<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/></svg>'
   };
-  var PRINCIPAUX = ["Pointages", "Absences", "Congés", "Agents"];
+  var PRINCIPAUX = ["À traiter", "Pointages", "Congés", "Agents"];
   var nav = null, plus = null, signature = "";
   // Ouvre l'onglet voulu en le cherchant au moment du toucher (il a pu être redessiné entre-temps)
   function ouvrir(nom) { plus.classList.remove("im-on"); var o = onglets().filter(function (b) { return libelle(b) === nom; })[0]; if (o) o.click(); }
