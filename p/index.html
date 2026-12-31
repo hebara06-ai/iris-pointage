@@ -685,7 +685,7 @@ var IrisVoix = (function () {
     document.head.appendChild(s);
   })();
   function ico(svg, txt) { var f = document.createElement('span'); f.style.display = 'inline-flex'; f.innerHTML = svg; var t = document.createElement('span'); t.textContent = txt; var w = document.createDocumentFragment(); w.appendChild(f); w.appendChild(t); return w; }
-  function choixVoix() { var s = document.createElement('select'); s.className = 'iv-voix'; s.setAttribute('data-iv-no', '1'); s.setAttribute('aria-label', 'Choisir la voix d’IRIS'); [['Sulafat', 'femme'], ['Aoede', 'femme'], ['Kore', 'femme'], ['Leda', 'femme'], ['Zephyr', 'femme'], ['Charon', 'homme'], ['Puck', 'homme']].forEach(function (v, i) { var o = document.createElement('option'); o.value = v[0]; o.textContent = 'Voix ' + (i + 1) + ' · ' + v[0] + ' (' + v[1] + ')'; s.appendChild(o); }); try { s.value = localStorage.getItem('iris-voix') || 'Sulafat'; } catch (e) { } if (!s.value) s.value = 'Sulafat'; s.onchange = function () { try { localStorage.setItem('iris-voix', s.value); } catch (e) { } arreter(); cloudHS = 0; }; s.style.cssText = 'grid-column:1/-1;min-height:44px;max-width:100%;border:1px solid #c9a24b;border-radius:10px;padding:8px 10px;background:#fff;color:#07152e;font:600 14px inherit;text-align:center'; return s; }
+  function choixVoix() { var s = document.createElement('select'); s.className = 'iv-voix'; s.setAttribute('data-iv-no', '1'); s.setAttribute('aria-label', 'Choisir la voix d’IRIS'); [['Sulafat', 'femme'], ['Aoede', 'femme'], ['Kore', 'femme'], ['Leda', 'femme'], ['Zephyr', 'femme'], ['Charon', 'homme'], ['Puck', 'homme']].forEach(function (v, i) { var o = document.createElement('option'); o.value = v[0]; o.textContent = 'Voix ' + (i + 1) + ' · ' + v[1]; s.appendChild(o); }); try { s.value = localStorage.getItem('iris-voix') || 'Sulafat'; } catch (e) { } if (!s.value) s.value = 'Sulafat'; s.onchange = function () { try { localStorage.setItem('iris-voix', s.value); } catch (e) { } arreter(); cloudHS = 0; }; s.style.cssText = 'grid-column:1/-1;min-height:44px;max-width:100%;border:1px solid #c9a24b;border-radius:10px;padding:8px 10px;background:#fff;color:#07152e;font:600 14px inherit;text-align:center'; return s; }
   function bouton(svg, txt) { var b = document.createElement('button'); b.type = 'button'; b.className = 'iv-b'; b.appendChild(ico(svg, txt)); b.setAttribute('aria-label', txt); return b; }
   function nettoyer(t) { return String(t || '').replace(/\*\*/g, '').replace(/\s+/g, ' ').replace(/https?:\/\/\S+/g, 'lien').trim().slice(0, 3000); }
   // Choix automatique de la meilleure voix française installée sur l'appareil (voix « améliorées », « premium », « neurales » ou Google en priorité)
@@ -834,6 +834,9 @@ var IrisVoix = (function () {
       sl.onchange = function () { code = sl.value; btrad.style.display = code === 'fr' ? 'none' : ''; msg(code === 'fr' ? '' : 'Dictez dans votre langue : IRIS traduit en français.'); };
       bar.appendChild(sl); bar.appendChild(btrad);
     }
+    var aide = document.createElement('button'); aide.type = 'button'; aide.className = 'iv-aide'; aide.textContent = 'Aide pour écrire ▾'; aide.setAttribute('aria-expanded', 'false');
+    aide.onclick = function () { var ouvert = bar.classList.toggle('iv-plie') === false; aide.textContent = 'Aide pour écrire ' + (ouvert ? '▴' : '▾'); aide.setAttribute('aria-expanded', String(ouvert)); };
+    if (bar.querySelectorAll('button').length > 1) { bar.classList.add('iv-plie'); bar.insertBefore(aide, bar.firstChild); }
     bar.appendChild(note); champ._iv = bar;
     // le bouton « Dicter » se place au-dessus du champ : le texte s'écrit juste en dessous, sans avoir à descendre
     var haut = null; if (bd) { haut = document.createElement('div'); haut.className = 'iv-bar iv-haut'; haut.setAttribute('data-iv', '1'); bd.style.cssText = 'grid-column:1/-1;flex:1 1 100%;justify-content:center'; haut.appendChild(bd); }
@@ -2383,4 +2386,23 @@ function tous(){document.querySelectorAll(".nom").forEach(un)}
 document.addEventListener("click",function(ev){var e=ev.target;if(!e.classList||!e.classList.contains("nomplein")||typeof estAdmin!=="function"||!estAdmin())return;var i=GARDEES[(GARDEES.indexOf(lu()+1)+1)%GARDEES.length]-1;try{localStorage.setItem(CLE,i)}catch(x){}tous();try{toastD("Écriture "+(i+1)+" ("+(GARDEES.indexOf(i+1)+1)+" sur "+GARDEES.length+")"+(STYLES[i]&&STYLES[i][3]?" · "+STYLES[i][3]:""))}catch(x){}});
 new MutationObserver(tous).observe(document.body,{childList:true,subtree:true});addEventListener("resize",tous);if(document.fonts){document.fonts.ready.then(tous);document.fonts.addEventListener("loadingdone",tous)}tous()})();
 </script>
+<style id="lisible">
+.iv-bar.iv-plie>*:not(.iv-aide):not(.iv-note){display:none!important}
+.iv-bar .iv-aide{grid-column:1/-1;flex:1 1 100%;min-height:44px;border:0;background:transparent;color:#1d3c6e;font:600 15px inherit;text-decoration:underline;cursor:pointer}
+.tx2 span,small.hz,.auj{font-size:13px!important}
+.prt{font-size:14px!important}.prx span,.prp{font-size:14px!important}
+.mc-photo small,.mc-reperes>div{font-size:14px!important}
+.mc label,.mc-carte label{font-size:13.5px!important}
+.ptst{font-size:14px!important}
+.iv-bar:not(.iv-haut):not(.iv-plie){display:flex!important;flex-direction:column;align-items:center;gap:8px}
+.iv-bar:not(.iv-haut):not(.iv-plie)>button:not(.iv-aide),.iv-bar:not(.iv-haut):not(.iv-plie)>select{width:100%!important;max-width:280px!important;justify-content:center;text-align:center}
+</style>
+<script id="mots-simples">(function(){
+var M=[[/Reliquat N-1/g,"Jours de l’an dernier"],[/\breliquat\b/g,"jours de l’an dernier"],[/\bReliquat\b/g,"An dernier"],[/en cours d.acquisition/gi,"en train de se gagner"],[/1er palier/g,"1re prime"],[/\bconstats\b/g,"signalements"],[/\bconstat\b/g,"signalement"],[/\bConstats\b/g,"Signalements"],[/\bConstat\b/g,"Signalement"],[/\bCONSTAT\b/g,"SIGNALEMENT"]];
+var PAS="script,style,textarea,input,option,.txt,.lieu,.deja";
+function un(n){var e=n.parentElement;if(!e||e.closest(PAS))return;var t=n.nodeValue,u=t;M.forEach(function(m){if(/onstat|ONSTAT/.test(m[0].source)&&!e.closest(".mc,.prime"))return;u=u.replace(m[0],m[1])});if(u!==t)n.nodeValue=u}
+function tout(r){if(r.nodeType===3)return un(r);if(r.nodeType!==1)return;var w=document.createTreeWalker(r,4),n;while((n=w.nextNode()))un(n)}
+function petits(){document.querySelectorAll("body span,body div,body label").forEach(function(e){if(e.children.length||!e.textContent.trim())return;var p=e,bas=false;while(p&&p!==document.body){if(getComputedStyle(p).position==="fixed"){bas=p.getBoundingClientRect().top>innerHeight/2;break}p=p.parentElement}var v=bas?12:13;if(parseFloat(getComputedStyle(e).fontSize)<v)e.style.setProperty("font-size",v+"px","important")})}
+var t;new MutationObserver(function(L){var neuf=false;L.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1)neuf=true;tout(n)});if(m.type==="characterData")un(m.target)});if(neuf){clearTimeout(t);t=setTimeout(petits,200)}}).observe(document.body,{childList:true,subtree:true,characterData:true});tout(document.body);petits();
+})();</script>
 </body></html>
