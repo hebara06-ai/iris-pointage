@@ -379,7 +379,7 @@
     if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration("./").then(function (r) { if (!r || !/\/p\/$/.test(r.scope)) return navigator.serviceWorker.register("../OneSignalSDKWorker.js", { scope: "./" }); }).catch(function () {});
     var bouton = null, voile = null;
     var veiller = function () {
-      var voulu = !navigator.onLine && !!window.DEV && !voile && !document.querySelector(".mc");
+      var voulu = !navigator.onLine && !!window.DEV && !voile && !document.querySelector(".mc") && !document.querySelector(".bbas");
       if (voulu && !bouton) {
         bouton = h("button", { type: "button", t: "Signaler hors ligne", style: "position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:2147483000;width:auto;padding:15px 24px;border-radius:999px;border:1px solid #c9a24b;background:#0b1a2e;color:#f3e3b3;font:700 15px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3)" });
         bouton.onclick = function () {
