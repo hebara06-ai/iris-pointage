@@ -161,12 +161,10 @@
     rect(51, haut, 4.5, bas - haut, BLEU); rect(55.5, haut, 488.8, bas - haut, PALE);
     esp("NATURE DES TRAVAUX", 67.1, haut + 21.8, 13, NUIT, "b", .82); txt("Détails des travaux", 67.1, haut + 40.9, 11.5, NUIT, "bi");
     puces.forEach(function (p, i) { var yy = haut + 59.1 + i * 14.2; if (p[0]) txt("–", 67.1, yy, 11.5, BLEU, "b"); txt(p[1], 81.1, yy, 11.5); });
-    // tableau, total, politesse et accord : passent ensemble en page 2 s’ils ne tiennent pas
+    // tableau, total, politesse et accord : toujours sur la même feuille (ajustée plus bas si besoin)
     var des = couper(designation(d), 204, 11.5); if (!des.length) des = [""];
     var fin = couper(d.fin.replace("{civilite}", d.civilite), 493.2, 11.5);
-    var suite = 25 + 29.8 + (des.length - 1) * 14.2 + 12.5 + 40.8 + 34.1 + (fin.length - 1) * 14.2 + 32.6 + 10 + 62;   // + le cadre de signature
     var t = bas + 19.1;
-    if (t + suite > 788) { page(); t = 45; }
     rect(51, t, 493.3, 25, NUIT);
     txt("Désignation", 67.1, t + 16.5, 11.5, "#ffffff", "b"); txt("Taux horaire HT", 323, t + 16.5, 11.5, "#ffffff", "b", "center");
     txt("Volume horaire", 412.1, t + 16.5, 11.5, "#ffffff", "b", "center"); txt("Montant HT", 500.3, t + 16.5, 11.5, "#ffffff", "b", "center");
@@ -181,12 +179,20 @@
     var yf = tt + 40.8 + 34.1;
     fin.forEach(function (l, i) { txt(l, 51.1, yf + i * 14.2, 11.5); });
     txt(d.accord.replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»"), 51.1, yf + (fin.length - 1) * 14.2 + 32.6, 12, NUIT, "b");
-    // cadre de signature : mêmes marges, même fond et même filet bleu que les autres blocs
-    var yc = yf + (fin.length - 1) * 14.2 + 32.6 + 11, hc2 = Math.min(84, 788 - yc);
-    rect(51, yc, 4.5, hc2, BLEU); rect(55.5, yc, 488.8, hc2, PALE);
-    txt("Date", 67.1, yc + 18, 10.5, NUIT, "b"); txt("Nom et qualité", 190, yc + 18, 10.5, NUIT, "b"); txt("Signature et cachet", 363, yc + 18, 10.5, NUIT, "b");
-    rect(178, yc + 10, .6, hc2 - 20, BLEU); rect(351, yc + 10, .6, hc2 - 20, BLEU);
+    // devis long : tout est resserré dans la même proportion pour tenir sur une seule feuille (le trait du bas ne bouge pas)
+    var basPage = yf + (fin.length - 1) * 14.2 + 32.6 + 4;
+    if (basPage > 788) ajuster(P, (788 - 34) / (basPage - 34));
     return pages;
+  }
+
+  function ajuster(P, k) {
+    function X(x) { return W / 2 + (x - W / 2) * k; }
+    function Y(y) { return 34 + (y - 34) * k; }
+    P.forEach(function (o, n) {
+      if (n === 0) return;                                     // trait du bas de page
+      if (o.r) { o.r = [X(o.r[0]), Y(o.r[1]), o.r[2] * k, o.r[3] * k]; return; }
+      o.x = X(o.x); o.y = Y(o.y); o.t *= k; o.sp *= k; if (o.xs) o.xs = o.xs.map(function (v) { return v * k; });
+    });
   }
 
   /* ---------- aperçu à l’écran : mêmes positions que le PDF ---------- */
