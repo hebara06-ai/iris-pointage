@@ -6,6 +6,6 @@ self.addEventListener("install", function (e) { e.waitUntil(caches.open(IRIS_CAC
 self.addEventListener("activate", function (e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== self.location.origin) return;
-  e.respondWith(fetch(e.request).then(function (r) { if (r && r.status === 200) { var copie = r.clone(); caches.open(IRIS_CACHE).then(function (c) { return c.put(e.request, copie); }).catch(function () {}); } return r; })
+  e.respondWith(fetch(e.request, { cache: "no-cache" }).then(function (r) { if (r && r.status === 200) { var copie = r.clone(); caches.open(IRIS_CACHE).then(function (c) { return c.put(e.request, copie); }).catch(function () {}); } return r; })
     .catch(function () { return caches.match(e.request, { ignoreSearch: true }).then(function (r) { return r || Response.error(); }); }));
 });

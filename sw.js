@@ -8,5 +8,5 @@ self.addEventListener("activate", function (e) {
 self.addEventListener("fetch", function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(function (r) { if (r && r.status === 200) { var c = r.clone(); caches.open(NOM).then(function (ca) { return ca.put(e.request, c); }).catch(function () {}); } return r; }).catch(function () { return caches.match(e.request, { ignoreSearch: true }); }));
+  e.respondWith(fetch(e.request, { cache: "no-cache" }).then(function (r) { if (r && r.status === 200) { var c = r.clone(); caches.open(NOM).then(function (ca) { return ca.put(e.request, c); }).catch(function () {}); } return r; }).catch(function () { return caches.match(e.request, { ignoreSearch: true }); }));
 });
