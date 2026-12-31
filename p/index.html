@@ -834,8 +834,8 @@ var IrisVoix = (function () {
       sl.onchange = function () { code = sl.value; btrad.style.display = code === 'fr' ? 'none' : ''; msg(code === 'fr' ? '' : 'Dictez dans votre langue : IRIS traduit en français.'); };
       bar.appendChild(sl); bar.appendChild(btrad);
     }
-    var aide = document.createElement('button'); aide.type = 'button'; aide.className = 'iv-aide'; aide.textContent = 'Aide pour écrire ▾'; aide.setAttribute('aria-expanded', 'false');
-    aide.onclick = function () { var ouvert = bar.classList.toggle('iv-plie') === false; aide.textContent = 'Aide pour écrire ' + (ouvert ? '▴' : '▾'); aide.setAttribute('aria-expanded', String(ouvert)); };
+    var aide = document.createElement('button'); aide.type = 'button'; aide.className = 'iv-aide'; aide.innerHTML = SVG_ETOILE + '<span>Assistant IRIS</span>'; aide.setAttribute('aria-expanded', 'false');
+    aide.onclick = function () { var ouvert = bar.classList.toggle('iv-plie') === false; aide.setAttribute('aria-expanded', String(ouvert)); };
     if (bar.querySelectorAll('button').length > 1) { bar.classList.add('iv-plie'); bar.insertBefore(aide, bar.firstChild); }
     bar.appendChild(note); champ._iv = bar;
     // le bouton « Dicter » se place au-dessus du champ : le texte s'écrit juste en dessous, sans avoir à descendre
@@ -2388,14 +2388,19 @@ new MutationObserver(tous).observe(document.body,{childList:true,subtree:true});
 </script>
 <style id="lisible">
 .iv-bar.iv-plie>*:not(.iv-aide):not(.iv-note){display:none!important}
-.iv-bar .iv-aide{grid-column:1/-1;flex:1 1 100%;min-height:44px;border:0;background:transparent;color:#1d3c6e;font:600 15px inherit;text-decoration:underline;cursor:pointer}
+.iv-bar .iv-aide{display:flex!important;align-items:center;justify-content:center;gap:10px;grid-column:1/-1;flex:0 0 auto;width:100%;max-width:300px;margin:8px auto!important;min-height:50px;border:1px solid #d9b15f;border-radius:999px;background:linear-gradient(135deg,#07152e,#16305c);color:#f2cf6b;font:600 17px Cambria,Georgia,serif;letter-spacing:.06em;cursor:pointer;box-shadow:0 6px 16px rgba(7,21,46,.22)}
+.iv-bar .iv-aide svg{width:18px;height:18px;flex:0 0 auto}
+.iv-bar .iv-aide[aria-expanded="true"]{background:#fff;color:#07152e}
 .tx2 span,small.hz,.auj{font-size:13px!important}
 .prt{font-size:14px!important}.prx span,.prp{font-size:14px!important}
 .mc-photo small,.mc-reperes>div{font-size:14px!important}
 .mc label,.mc-carte label{font-size:13.5px!important}
 .ptst{font-size:14px!important}
-.iv-bar:not(.iv-haut):not(.iv-plie){display:flex!important;flex-direction:column;align-items:center;gap:8px}
-.iv-bar:not(.iv-haut):not(.iv-plie)>button:not(.iv-aide),.iv-bar:not(.iv-haut):not(.iv-plie)>select{width:100%!important;max-width:280px!important;justify-content:center;text-align:center}
+.iv-bar:not(.iv-haut):not(.iv-plie){display:grid!important;grid-template-columns:1fr 1fr 1fr;gap:8px;max-width:340px;margin-left:auto;margin-right:auto}
+.iv-bar:not(.iv-haut):not(.iv-plie)>*{grid-column:1/-1;margin:0 auto!important}
+.iv-bar:not(.iv-haut):not(.iv-plie)>button:not(.iv-aide){grid-column:auto;width:100%!important;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 2px!important;font-size:13.5px!important}
+.iv-bar:not(.iv-haut):not(.iv-plie)>select{width:100%!important}
+.iv-bar:not(.iv-haut):not(.iv-plie)>.iv-aide{order:-2}.iv-bar:not(.iv-haut):not(.iv-plie)>button:not(.iv-aide){order:-1}.iv-bar:not(.iv-haut):not(.iv-plie)>.iv-note{order:2}
 </style>
 <script id="mots-simples">(function(){
 var M=[[/Reliquat N-1/g,"Jours de l’an dernier"],[/\breliquat\b/g,"jours de l’an dernier"],[/\bReliquat\b/g,"An dernier"],[/en cours d.acquisition/gi,"en train de se gagner"],[/1er palier/g,"1re prime"],[/\bconstats\b/g,"signalements"],[/\bconstat\b/g,"signalement"],[/\bConstats\b/g,"Signalements"],[/\bConstat\b/g,"Signalement"],[/\bCONSTAT\b/g,"SIGNALEMENT"]];
