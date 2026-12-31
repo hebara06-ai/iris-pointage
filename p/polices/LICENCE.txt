@@ -1,0 +1,1 @@
+Polices issues de Google Fonts (paquets @fontsource), licence SIL Open Font License 1.1 (https://openfontlicense.org).
