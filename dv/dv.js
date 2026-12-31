@@ -685,9 +685,9 @@
   function montantDe(l) { return l.reduce(function (t, x) { return t + nombre(String(x.total || "").replace(/[^\d,.-]/g, "")); }, 0); }
   function remplacer() { return !F || F.existe || !F.d.details || window.confirm("Le devis en cours n’est pas enregistré. Le remplacer ?"); }
   function historique() {
-    var bloc = h("div", { c: "dv-suivi" }); zone.appendChild(bloc);
+    var tete = h("div", { c: "dv-suivi" }), bloc = h("div", { c: "dv-suivi" }); zone.insertBefore(tete, zone.firstChild); zone.appendChild(bloc);   // recherche et tableau de bord en haut, liste en bas
     (function rend() {
-      bloc.textContent = "";
+      bloc.textContent = ""; tete.textContent = "";
       var mois = {}; LISTE.forEach(function (x) { mois[x.date.slice(0, 7)] = 1; }); mois[aujourdhui().slice(0, 7)] = 1;
       var per = h("select", { "data-iv-no": "1", "aria-label": "Période" }, [h("option", { value: "", t: "Tous les devis" }), h("option", { value: "semaine", t: "Cette semaine" })].concat(Object.keys(mois).sort().reverse().map(function (m) { return h("option", { value: m, t: new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) }); })));
       per.value = vue.periode; per.onchange = function () { vue.periode = per.value; rend(); };
@@ -695,9 +695,9 @@
       var voir = function (s) { return function () { vue.statut = s; rend(); var c = bloc.querySelector(".dv-liste"); if (c) c.scrollIntoView({ block: "start", behavior: "smooth" }); }; };
       var fst = h("select", { "data-iv-no": "1", "aria-label": "Statut" }, [h("option", { value: "", t: "Tous les statuts" })].concat(STATUTS.map(function (s) { return h("option", { value: s[0], t: s[1] }); })));
       fst.value = vue.statut; fst.onchange = function () { vue.statut = fst.value; rend(); };
-      bloc.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: "Retrouver un devis" }), rang(champ("Période", per), champ("Statut", fst)), h("div", { c: "dv-total", t: "Total : " + euros(montantDe(L)) + " HT · validé : " + euros(montantDe(L.filter(function (x) { return statutDe(x) === "valide"; }))) })]));
+      tete.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: "Retrouver un devis" }), rang(champ("Période", per), champ("Statut", fst)), h("div", { c: "dv-total", t: "Total : " + euros(montantDe(L)) + " HT · validé : " + euros(montantDe(L.filter(function (x) { return statutDe(x) === "valide"; }))) })]));
       // même tableau de bord que les congés
-      if (tdb) tdb("Tableau de bord des devis", "devis", [], STATUTS.map(function (s) { return { n: s[1], v: L.filter(function (x) { return statutDe(x) === s[0]; }).length, c: s[2], go: voir(s[0]) }; })).forEach(function (n) { bloc.appendChild(n); });
+      if (tdb) tdb("Tableau de bord des devis", "devis", [], STATUTS.map(function (s) { return { n: s[1], v: L.filter(function (x) { return statutDe(x) === s[0]; }).length, c: s[2], go: voir(s[0]) }; })).forEach(function (n) { tete.appendChild(n); });
       var M2 = L.filter(function (x) { return !vue.statut || statutDe(x) === vue.statut; }).sort(function (a, b) { return (b.date + heureDe(b)).localeCompare(a.date + heureDe(a)); });
       var c = h("div", { c: "ed-card dv-liste" }, [h("h3", { t: "Devis enregistrés (" + M2.length + ")" })]);
       var rq = h("input", { type: "search", "data-iv-no": "1", placeholder: "Rechercher : numéro, travaux, date…", "aria-label": "Rechercher un devis" }); rq.value = vue.q;
