@@ -108,7 +108,7 @@
   }
   function make(ok, ko) {
     var o = { withSuccessHandler: function (f) { return make(f, ko); }, withFailureHandler: function (f) { return make(ok, f); } };
-    ["mcRefs","mcAnalyser","mcEnregistrer","mcListe","mcPhoto","mcStatut","mcConfig","mcAction","etat", "verifier", "pointer", "ouvrirScan", "congesEtat", "congesDemander", "congesAnnuler","congesConnexion","congesPiece","congesAjouterPiece","stampDonnees","recupDemander","recupVerifier","recupStatut","agentBilan","agentDetails","agentSignaler","agentSignalements","retardSignaler","retardsMes","retardAnnuler","retardContester","planningMes","carnetMes","attestationMes","bulletinsMes","bulletinLire","pushConfig","pushMonId","pushMarquer","traduireTexte","meteoDonnees","gaMesDossiers","gaDeposer","gaMaPiece","gaAjouterPieces","qsPoser","qsIrisRepondre","qsMesQuestions","qsDemanderHumain","qsReecrire","qsMaPiece","cmCompteur","cmMesCommunications","cmLire","cmAccuse","cmParticipation","cmMesMessages","cmLireMessages","cmEnvoyerMessage","cmReecrire","cmMaPiece","cmLireMessage","cmMaPieceMessage","cmMesPrefs","cmMesPrefsSauve","vxLire","connexion","cmAdminCatalogue","cmAdminSauve","corrigerTexte","reformulerTexte"].forEach(function (n) { o[n] = function () { appelle(n, Array.prototype.slice.call(arguments), ok, ko); }; });
+    ["mcRefs","mcAnalyser","mcEnregistrer","mcListe","mcPhoto","mcStatut","mcConfig","mcAction","etat", "verifier", "pointer", "ouvrirScan", "congesEtat", "congesDemander", "congesAnnuler","congesConnexion","congesPiece","congesAjouterPiece","stampDonnees","recupDemander","recupVerifier","recupStatut","agentBilan","agentDetails","agentSignaler","agentSignalements","retardSignaler","retardsMes","retardAnnuler","retardContester","planningMes","carnetMes","attestationMes","bulletinsMes","bulletinLire","pushConfig","pushMonId","pushMarquer","traduireTexte","meteoDonnees","gaMesDossiers","gaDeposer","gaMaPiece","gaAjouterPieces","qsPoser","qsIrisRepondre","qsMesQuestions","qsDemanderHumain","qsReecrire","qsMaPiece","cmCompteur","cmMesCommunications","cmLire","cmAccuse","cmParticipation","cmMesMessages","cmLireMessages","cmEnvoyerMessage","materielCommander","cmReecrire","cmMaPiece","cmLireMessage","cmMaPieceMessage","cmMesPrefs","cmMesPrefsSauve","vxLire","connexion","cmAdminCatalogue","cmAdminSauve","corrigerTexte","reformulerTexte"].forEach(function (n) { o[n] = function () { appelle(n, Array.prototype.slice.call(arguments), ok, ko); }; });
     return o;
   }
   window.google = { script: { run: make(null, null) } };
@@ -294,6 +294,22 @@ html.gros body>.c[data-espace]{zoom:1.22!important}
 .aidbx button.aidc[aria-pressed=true]{background:#0b2150!important;color:#f0d98a!important;border-color:#c9a24b!important}
 .aidbx button.aidok{background:#0b2150!important;color:#f0d98a!important;border:1px solid #c9a24b!important;margin-top:14px!important}
 .aidbx button.aidx{background:#fff!important;color:#0b2150!important;border:1px solid #d9d2bf!important;margin-top:10px!important}
+.aidbx .aidcat{border:1px solid #e6dcc0;border-radius:14px;margin-bottom:8px;text-align:left;overflow:hidden}
+.aidcat summary{list-style:none;cursor:pointer;padding:14px;font-weight:700;color:#0b2150;display:flex;align-items:center;gap:8px;background:#faf8f3}
+.aidcat summary::-webkit-details-marker{display:none}
+.aidcat summary span{flex:1}
+.aidcat summary::after{content:"›";font-size:20px;line-height:1;color:#c9a24b}
+.aidcat[open] summary::after{transform:rotate(90deg)}
+.aidcat summary em{font-style:normal;font-size:12px;background:#0b2150;color:#f0d98a;border-radius:999px;padding:1px 9px}
+.aidcat summary em:empty{display:none}
+.aidl{display:grid;grid-template-columns:minmax(0,1fr) 40px 24px 40px;align-items:center;gap:4px;padding:6px 10px;border-top:1px solid #f0e9d8}
+.aidl.pris{background:#f6f1e2}
+.aidln{font-size:14.5px;color:#04112c;line-height:1.3}
+.aidln i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.aidl>b{text-align:center;color:#0b2150}
+.aidbx .aidl button.aidq{width:40px!important;min-height:40px!important;height:40px;padding:0!important;border-radius:50%!important;background:#fff!important;color:#0b2150!important;border:1px solid #c9a24b!important;font-size:20px!important}
+.aidch{display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:12px;border:1px solid #e6dcc0;border-radius:12px;font:500 16px system-ui,sans-serif;resize:vertical}
+.aidbx button.aidfixe{position:sticky;bottom:-4px;z-index:2;box-shadow:0 -10px 14px #fff!important}
 .aidtel{display:flex;align-items:center;gap:14px;padding:8px 16px;margin-bottom:8px!important;border:1px solid #a61e36;color:#a61e36;text-decoration:none;background:#fff}
 .aidtel b{font:700 24px Georgia,serif;min-width:52px}
 .aidtel span{color:#0b2150;text-align:left}
@@ -410,7 +426,30 @@ function espaceActuel(r){return REEL&&!DEMOP?REEL:r}
 function panneau(titre){var o=el("div","aidov"),b=el("div","aidbx");o.setAttribute("role","dialog");o.setAttribute("aria-label",titre);b.appendChild(el("h3","",titre));var f=el("button","aidx","Fermer");f.type="button";f.onclick=function(){o.remove()};o.onclick=function(e){if(e.target===o)o.remove()};o.appendChild(b);document.body.appendChild(o);return{o:o,b:b,fin:function(){b.appendChild(f)}}}
 // ouvre la main courante et y place le texte : l’agent ajoute photo et lieu, puis envoie lui-même
 function mainCourante(r,texte){ouvrirVue("m",espaceActuel(r));var n=0,t=setInterval(function(){var z=c.querySelector(".mc textarea");if(z){clearInterval(t);if(z.value.indexOf(texte)<0){z.value=(z.value?z.value+"\n":"")+texte;z.dispatchEvent(new Event("input",{bubbles:true}))}z.scrollIntoView({block:"center"})}else if(++n>40)clearInterval(t)},150)}
-function materiel(r){var p=panneau("Demander du matériel"),g=el("div","aidg"),choix=[];["Chiffons","Sacs poubelle","Gants","Produit sols","Produit sanitaires","Produit vitres","Papier toilette","Essuie-mains","Savon","Franges"].forEach(function(n){var b=el("button","aidc",n);b.type="button";b.setAttribute("aria-pressed","false");b.onclick=function(){var i=choix.indexOf(n);if(i<0)choix.push(n);else choix.splice(i,1);b.setAttribute("aria-pressed",i<0?"true":"false")};g.appendChild(b)});p.b.appendChild(g);var ok=el("button","aidok","Préparer la demande");ok.type="button";ok.onclick=function(){p.o.remove();mainCourante(r,"Demande de matériel : "+(choix.length?choix.join(", "):""))};p.b.appendChild(ok);p.b.appendChild(el("p","aidn","Ajoutez le lieu et une photo si besoin, puis envoyez."));p.fin()}
+// Commande de matériel : part au chef d’équipe et à l’administrateur (messages privés et e-mail), sans passer par la main courante
+var MATERIEL=[
+["Chiffons et éponges",["Chiffon rouge|#c62828","Chiffon jaune|#f2c200","Chiffon bleu|#1565c0","Chiffon vert|#2e7d32","Éponge verte (grattoir vaisselle)|#2e7d32","Éponge magique","Éponge sanitaire","Frange de lavage","Serpillière","Disque pour monobrosse"]],
+["Produits",["Détartrant sanitaires|#c62828","Désinfectant|#f2c200","Nettoyant vitres|#1565c0","Détergent sols|#2e7d32","Nettoyant multi-surfaces","Dégraissant","Crème à récurer","Gel WC","Décapant sols","Nettoyant inox","Détachant moquette","Désodorisant","Liquide vaisselle (salle de pause, tisanerie)"]],
+["Vitrerie",["Mouilleur","Raclette vitres","Caoutchouc de raclette","Grattoir vitres","Lames de grattoir","Perche télescopique","Seau vitrerie"]],
+["Aspirateur",["Sac d’aspirateur","Tuyau (flexible) d’aspirateur","Brosse ou suceur d’aspirateur","Filtre d’aspirateur","Rallonge électrique"]],
+["Sanitaires et consommables",["Savon mains (sanitaires)","Gel douche (douches)","Gel hydroalcoolique","Papier toilette","Essuie-mains","Sachets hygiéniques","Sacs poubelle 30 L","Sacs poubelle 50 L","Sacs poubelle 110 L"]],
+["Balais et matériel",["Balai","Balai trapèze","Gaze de balayage","Raclette sol","Pelle et balayette","Seau et presse","Chariot de ménage","Brosse WC","Panneau « sol glissant »"]],
+["Protection",["Gants jetables","Gants de ménage","Lunettes de protection","Chaussures de sécurité","Tenue de travail"]]];
+function materiel(r){var p=panneau("Demander du matériel"),qte={},ok=el("button","aidok","Envoyer la commande");ok.type="button";
+var total=function(){var n=Object.keys(qte).length;ok.textContent=n?"Envoyer la commande ("+n+")":"Envoyer la commande"};
+MATERIEL.forEach(function(g){var det=el("details","aidcat"),som=el("summary",""),cpt=el("em",""),n=0;som.appendChild(el("span","",g[0]));som.appendChild(cpt);det.appendChild(som);
+g[1].forEach(function(x){var nom=x.split("|")[0],coul=x.split("|")[1],l=el("div","aidl"),t=el("span","aidln");if(coul){var pt=el("i","");pt.style.background=coul;t.appendChild(pt)}t.appendChild(document.createTextNode(nom));
+var moins=el("button","aidq","−"),val=el("b",""),plus=el("button","aidq","+");moins.type=plus.type="button";moins.setAttribute("aria-label","Retirer : "+nom);plus.setAttribute("aria-label","Ajouter : "+nom);
+var maj=function(v){var avant=!!qte[nom];if(v>0)qte[nom]=Math.min(v,99);else delete qte[nom];n+=(qte[nom]?1:0)-(avant?1:0);val.textContent=qte[nom]||"";moins.style.visibility=qte[nom]?"visible":"hidden";l.classList.toggle("pris",!!qte[nom]);cpt.textContent=n?n:"";total()};
+plus.onclick=function(){maj((qte[nom]||0)+1)};moins.onclick=function(){maj((qte[nom]||0)-1)};l.appendChild(t);l.appendChild(moins);l.appendChild(val);l.appendChild(plus);det.appendChild(l);maj(0)});p.b.appendChild(det)});
+var lieu=el("input","aidch"),note=el("textarea","aidch");lieu.type="text";lieu.maxLength=80;lieu.placeholder="Lieu (étage, local)";note.maxLength=300;note.rows=2;note.placeholder="Autre article ou précision (taille…)";note.setAttribute("data-iv-no","1");ok.className="aidok aidfixe";p.b.appendChild(lieu);p.b.appendChild(note);
+var msg=el("p","aidn","Envoyée à votre chef d’équipe et à l’administrateur.");
+ok.onclick=function(){var art=Object.keys(qte).map(function(k){return qte[k]+" × "+k}),o={articles:art,lieu:lieu.value.trim(),note:note.value.trim()};
+if(!art.length&&!o.note){msg.textContent="Touchez « + » sur les articles voulus.";return}
+if(DEMOP){msg.textContent="Mode démonstration : rien n’est envoyé.";return}
+ok.disabled=true;ok.textContent="Envoi…";var rate=function(t){ok.disabled=false;total();msg.textContent=t};
+runK(function(x){if(!x||!x.ok){rate((x&&x.msg)||"La commande n’est pas partie. Réessayez.");return}p.b.textContent="";p.b.appendChild(el("h3","","Commande envoyée"));p.b.appendChild(el("p","aidn",x.deja?"Cette commande avait déjà été envoyée.":(x.chef?"Votre chef d’équipe et l’administrateur l’ont reçue.":"L’administrateur l’a reçue.")));p.fin()},function(){rate("Pas de réseau : la commande n’est pas partie. Réessayez.")}).materielCommander(DEV,o)};
+p.b.appendChild(ok);p.b.appendChild(msg);p.fin()}
 function urgence(r){var p=panneau("Urgence");[["112","Urgences"],["15","SAMU, blessure ou malaise"],["18","Pompiers, feu"],["17","Police, agression"]].forEach(function(x){var a=el("a","aidtel");a.href="tel:"+x[0];a.appendChild(el("b","",x[0]));a.appendChild(el("span","",x[1]));p.b.appendChild(a)});var s=el("button","aidok","Signaler un accident");s.type="button";s.onclick=function(){p.o.remove();mainCourante(r,"Accident : ")};p.b.appendChild(s);p.b.appendChild(el("p","aidn","Appelez les secours d’abord, puis prévenez votre responsable."));p.fin()}
 function jeVeux(r,phrase){var t=String(phrase||"").toLowerCase(),va=function(v){ouvrirVue(v,espaceActuel(r))};
 if(/urgence|accident|bless|malaise|incendie|au feu|agress/.test(t))return urgence(r);
