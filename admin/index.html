@@ -487,7 +487,7 @@ var IrisVoix = (function () {
     return { demarrer: function () { try { r.abort(); r.lang = (getLang && getLang()) || 'fr-FR'; r.start(); actif = true; onEtat('ecoute'); } catch (e) { actif = false; onEtat('erreur', 'La dictée n’a pas pu démarrer.'); } }, arreter: function () { try { r.stop(); } catch (e) { actif = false; onEtat('arret'); } } };
   }
   function valeur(c) { return c.value || ''; }
-  function inserer(c, t) { var v = valeur(c), sep = v && !/\s$/.test(v) ? ' ' : ''; c.value = v + sep + t; try { c.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { } c.focus(); }
+  function inserer(c, t) { var v = valeur(c), sep = v && !/\s$/.test(v) ? ' ' : ''; c.value = v + sep + t; c.scrollTop = c.scrollHeight; try { c.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { } c.focus(); }
   // Barre d'outils sous un champ : opts = { corriger(texte, cb(err, nouveauTexte)), reformuler(texte, cb), lire:true, dicter:true }
   window.IRIS_LANGUES = window.IRIS_LANGUES || [['fr', 'Français', 'fr-FR'], ['ar', 'العربية · Arabe', 'ar-SA'], ['pt', 'Português', 'pt-PT'], ['es', 'Español', 'es-ES'], ['en', 'English', 'en-GB'], ['ro', 'Română', 'ro-RO'], ['it', 'Italiano', 'it-IT'], ['tr', 'Türkçe', 'tr-TR'], ['ht', 'Kreyòl ayisyen · Créole haïtien', ''], ['bm', 'Bamanankan · Bambara', ''], ['snk', 'Sooninkanxanne · Soninké', ''], ['ff', 'Fulfulde · Peul', ''], ['gp', 'Kréyòl Gwadloup · Créole guadeloupéen', ''], ['mq', 'Kréyòl Matinik · Créole martiniquais', ''], ['tl', 'Filipino · Philippin (tagalog)', 'fil-PH'],['zh-CN', '中文 · Chinois', 'zh-CN'], ['hi', 'हिन्दी · Hindi (indien)', 'hi-IN'], ['si', 'සිංහල · Cinghalais (Sri Lanka)', 'si-LK'], ['ta', 'தமிழ் · Tamoul', 'ta-IN'], ['bn', 'বাংলা · Bengali', 'bn-IN'], ['ur', 'اردو · Ourdou', 'ur-PK'], ['ja', '日本語 · Japonais', 'ja-JP'], ['ko', '한국어 · Coréen', 'ko-KR'], ['ru', 'Русский · Russe', 'ru-RU'], ['pl', 'Polski · Polonais', 'pl-PL'], ['uk', 'Українська · Ukrainien', 'uk-UA'], ['de', 'Deutsch · Allemand', 'de-DE']];
   function barre(champ, opts) {
@@ -527,7 +527,11 @@ var IrisVoix = (function () {
       sl.onchange = function () { code = sl.value; btrad.style.display = code === 'fr' ? 'none' : ''; msg(code === 'fr' ? '' : 'Dictez dans votre langue : IRIS traduit en français.'); };
       bar.appendChild(sl); bar.appendChild(btrad);
     }
-    bar.appendChild(note); return bar;
+    bar.appendChild(note); champ._iv = bar;
+    // le bouton « Dicter » se place au-dessus du champ : le texte s'écrit juste en dessous, sans avoir à descendre
+    var haut = null; if (bd) { haut = document.createElement('div'); haut.className = 'iv-bar iv-haut'; haut.setAttribute('data-iv', '1'); bd.style.cssText = 'grid-column:1/-1;flex:1 1 100%;justify-content:center'; haut.appendChild(bd); }
+    var monter = function () { var cible = champ.parentNode && champ.parentNode.tagName === 'LABEL' ? champ.parentNode : champ; if (haut && cible.parentNode && haut.nextSibling !== cible) cible.parentNode.insertBefore(haut, cible); };
+    setTimeout(monter, 0); setTimeout(monter, 300); return bar;
   }
   // Bouton « Écouter » pour un texte affiché (non modifiable) ; fournisseur = chaîne ou fonction
   function boutonLire(fournisseur, libelle) {
@@ -539,7 +543,7 @@ var IrisVoix = (function () {
     var vus = typeof WeakSet === 'function' ? new WeakSet() : null; function ok(c) { if (c.getAttribute('data-iv-no') || c.disabled || c.readOnly) return false; if (c.tagName === 'TEXTAREA') return true; if (c.tagName !== 'INPUT') return false; var t = (c.type || 'text').toLowerCase(); if (t !== 'text') return false; return (Number(c.maxLength) >= 100) || c.getAttribute('data-iv') === 'oui'; }
     function passe(n) {
       var champs = n.querySelectorAll ? Array.prototype.slice.call(n.querySelectorAll('textarea,input')) : []; if (n.matches && n.matches('textarea,input')) champs.unshift(n); Array.prototype.forEach.call(champs, function (c) {
-        if (vus && vus.has(c)) return; if (!ok(c) || (filtre && !filtre(c))) return; if (c.nextSibling && c.nextSibling.getAttribute && c.nextSibling.getAttribute('data-iv')) { if (vus) vus.add(c); return; }
+        if ((vus && vus.has(c)) || c._iv) return; if (!ok(c) || (filtre && !filtre(c))) return; if (c.nextSibling && c.nextSibling.getAttribute && c.nextSibling.getAttribute('data-iv')) { if (vus) vus.add(c); return; }
         if (vus) vus.add(c); if (c.parentNode) c.parentNode.insertBefore(barre(c, opts), c.nextSibling);
       });
     }
@@ -2806,7 +2810,7 @@ var IrisVoix = (function () {
   }
   // IrisVoix.decorer n'examine que les DESCENDANTS des nœuds ajoutés : une zone de texte ajoutée directement (sans conteneur) lui échappe ; ce complément la décore aussi (mêmes règles, jamais deux barres)
   function qsDecorerDirect(c) {
-    if (c.getAttribute("data-iv-no") || c.disabled || c.readOnly || (c.nextSibling && c.nextSibling.getAttribute && c.nextSibling.getAttribute("data-iv")) || !qsFiltreVoix(c) || !c.parentNode) return;
+    if (c._iv || c.getAttribute("data-iv-no") || c.disabled || c.readOnly || (c.nextSibling && c.nextSibling.getAttribute && c.nextSibling.getAttribute("data-iv")) || !qsFiltreVoix(c) || !c.parentNode) return;
     c.parentNode.insertBefore(IrisVoix.barre(c, QS_OUTILS), c.nextSibling);
   }
   if (typeof IrisVoix !== "undefined") {
