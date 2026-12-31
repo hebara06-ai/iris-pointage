@@ -755,6 +755,22 @@ var IrisVoix = (function () {
   };
   // Pointages de la borne que le serveur n’a pas écrits (conflit ou refus) : à vérifier puis marquer « traité »
   var RGB = { t: 0, liste: null, err: "" };
+  function carteBorne() {
+    var corps = h("div", {}, [h("p", { c: "ed-vide", t: "Vérification…" })]), card = h("div", { c: "ed-card" }, [h("h3", { t: "État de la borne" }), corps]);
+    var echec = function () { corps.textContent = ""; corps.appendChild(h("p", { c: "ed-vide", t: "État indisponible pour le moment : rouvrez l’onglet." })); };
+    google.script.run.withSuccessHandler(function (r) {
+      if (!r || !r.ok) return echec(); corps.textContent = "";
+      if (!r.bornes.length) return void corps.appendChild(h("p", { c: "ed-vide", t: "Aucune nouvelle reçue pour le moment." }));
+      r.bornes.forEach(function (x) {
+        var min = Math.max(0, Math.round((r.maintenant - x.t) / 60000)), ok = min < 5;
+        var age = min < 1 ? "à l’instant" : min < 60 ? "il y a " + min + " min" : min < 1440 ? "il y a " + Math.floor(min / 60) + " h " + (min % 60) + " min" : "il y a " + Math.floor(min / 1440) + " jour(s)";
+        var det = ["Version " + (x.version || "?"), x.attente ? x.attente + " pointage(s) en attente" : "aucun pointage en attente"];
+        if (x.batterie !== null && x.batterie !== undefined) det.push("batterie " + x.batterie + " %" + (x.secteur ? " (branchée)" : " (non branchée)"));
+        corps.appendChild(h("div", { c: "sg-l" }, [h("b", { t: (ok ? "🟢 En service" : "🔴 Sans nouvelles") + " — borne " + x.id }), h("div", { c: "sg-m", t: "Dernière nouvelle " + age + " (" + new Date(x.t).toLocaleString("fr-FR") + ")" }), h("div", { c: "sg-m", t: det.join(" · ") })]));
+      });
+    }).withFailureHandler(echec).adminEtatBorne(CLE);
+    return card;
+  }
   function carteNonEnregistres() {
     var corps = h("div", {}), card = h("div", { c: "ed-card" }, [h("h3", { t: "Pointages de la borne non enregistrés" }), corps]);
     function rend() {
@@ -785,7 +801,7 @@ var IrisVoix = (function () {
   function panePt(c) {
     c.appendChild(carteBriefing());
     var cat = carteATraiter(); if (cat) c.appendChild(cat);
-    c.appendChild(carteNonEnregistres());
+    c.appendChild(carteBorne()); c.appendChild(carteNonEnregistres());
     var legal = carteAlertesLegales();
     c.appendChild(carteCouverture());
     var di = h("input", { type: "date" }); di.value = jourSel; di.onchange = function () { jourSel = di.value; charger(); };
