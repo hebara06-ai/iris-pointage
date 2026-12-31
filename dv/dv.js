@@ -161,7 +161,7 @@
     // tableau, total, politesse et accord : passent ensemble en page 2 s’ils ne tiennent pas
     var des = couper(designation(d), 204, 11.5); if (!des.length) des = [""];
     var fin = couper(d.fin.replace("{civilite}", d.civilite), 493.2, 11.5);
-    var suite = 25 + 29.8 + (des.length - 1) * 14.2 + 12.5 + 40.8 + 34.1 + (fin.length - 1) * 14.2 + 32.6;
+    var suite = 25 + 29.8 + (des.length - 1) * 14.2 + 12.5 + 40.8 + 34.1 + (fin.length - 1) * 14.2 + 32.6 + 10 + 62;   // + le cadre de signature
     var t = bas + 19.1;
     if (t + suite > 788) { page(); t = 45; }
     rect(51, t, 493.3, 25, NUIT);
@@ -178,6 +178,11 @@
     var yf = tt + 40.8 + 34.1;
     fin.forEach(function (l, i) { txt(l, 51.1, yf + i * 14.2, 11.5); });
     txt(d.accord.replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»"), 51.1, yf + (fin.length - 1) * 14.2 + 32.6, 12, NUIT, "b");
+    // cadre de signature : mêmes marges, même fond et même filet bleu que les autres blocs
+    var yc = yf + (fin.length - 1) * 14.2 + 32.6 + 11, hc2 = Math.min(84, 788 - yc);
+    rect(51, yc, 4.5, hc2, BLEU); rect(55.5, yc, 488.8, hc2, PALE);
+    txt("Date", 67.1, yc + 18, 10.5, NUIT, "b"); txt("Nom et qualité", 190, yc + 18, 10.5, NUIT, "b"); txt("Signature et cachet", 363, yc + 18, 10.5, NUIT, "b");
+    rect(178, yc + 10, .6, hc2 - 20, BLEU); rect(351, yc + 10, .6, hc2 - 20, BLEU);
     return pages;
   }
 
