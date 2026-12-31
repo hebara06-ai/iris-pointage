@@ -299,7 +299,7 @@ html.gros body>.c[data-espace]{zoom:1.22!important}
 .aidcat summary::-webkit-details-marker{display:none}
 .aidcat summary span{flex:1}
 .aidcat summary::after{content:"›";font-size:20px;line-height:1;color:#c9a24b}
-.aidcat[open] summary::after{transform:rotate(90deg)}
+.aidcat[open]>summary::after{transform:rotate(90deg)}
 .aidcat summary em{font-style:normal;font-size:12px;background:#0a1b39;color:#f0d98a;border-radius:999px;padding:1px 9px}
 .aidcat summary em:empty{display:none}
 .aidl{display:grid;grid-template-columns:minmax(0,1fr) 40px 24px 40px;align-items:center;gap:4px;padding:6px 10px;border-top:1px solid #f0e9d8}
@@ -310,6 +310,9 @@ html.gros body>.c[data-espace]{zoom:1.22!important}
 .aidbx .aidl button.aidq{width:40px!important;min-height:40px!important;height:40px;padding:0!important;border-radius:50%!important;background:#fff!important;color:#0a1b39!important;border:1px solid #c9a24b!important;font-size:20px!important}
 .aidch{display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:12px;border:1px solid #e6dcc0;border-radius:12px;font:500 16px system-ui,sans-serif;resize:vertical}
 .aidbx button.aidfixe{position:sticky;bottom:-4px;z-index:2;box-shadow:0 -10px 14px #fff!important}
+.aidbx .aidcat .aidcat{margin:6px 8px;border-color:#efe7d3}
+.aidcat .aidcat summary{background:#fff;padding:12px;font-weight:600}
+.aidph{width:44px;height:44px;object-fit:contain;border-radius:8px;margin-right:8px;vertical-align:middle;background:#fff;border:1px solid #eee}
 .aidtel{display:flex;align-items:center;gap:14px;padding:8px 16px;margin-bottom:8px!important;border:1px solid #a61e36;color:#a61e36;text-decoration:none;background:#fff}
 .aidtel b{font:700 24px Georgia,serif;min-width:52px}
 .aidtel span{color:#0a1b39;text-align:left}
@@ -431,7 +434,14 @@ function mainCourante(r,texte){ouvrirVue("m",espaceActuel(r));var n=0,t=setInter
 // Commande de matériel : part au chef d’équipe et à l’administrateur (messages privés et e-mail), sans passer par la main courante
 var MATERIEL=[
 ["Chiffons et éponges",["Chiffon rouge|#c62828","Chiffon jaune|#f2c200","Chiffon bleu|#1565c0","Chiffon vert|#2e7d32","Éponge verte (grattoir vaisselle)|#2e7d32","Éponge magique","Éponge sanitaire","Frange de lavage","Serpillière","Disque pour monobrosse"]],
-["Produits",["Détartrant sanitaires|#c62828","Désinfectant|#f2c200","Nettoyant vitres|#1565c0","Détergent sols|#2e7d32","Nettoyant multi-surfaces","Dégraissant","Crème à récurer","Gel WC","Décapant sols","Nettoyant inox","Détachant moquette","Désodorisant","Liquide vaisselle (salle de pause, tisanerie)"]],
+// article : « nom|couleur|photo » (la photo sera ajoutée avec les références de l’entreprise)
+["Produits",[
+["Sanitaires",["Détartrant mousse|#c62828","Détartrant gel|#c62828","Détartrant liquide|#c62828","Gel WC","Désinfectant sanitaires|#f2c200","Détergent désinfectant sanitaires","Désodorisant","Bloc urinoir"]],
+["Sols",["Détergent sols|#2e7d32","Détergent désinfectant sols","Détergent pour autolaveuse","Dégraissant sols","Nettoyant parquet","Nettoyant marbre","Spray d’entretien (lustrage)"]],
+["Décapage et remise en état",["Décapant sols","Émulsion (cire) de protection","Bouche-pores","Détergent neutre de rinçage","Cristallisant marbre","Disque de décapage","Disque de lustrage"]],
+["Vitres et surfaces",["Nettoyant vitres|#1565c0","Nettoyant multi-surfaces|#1565c0","Désinfectant surfaces|#f2c200","Nettoyant inox","Crème à récurer","Lingettes désinfectantes"]],
+["Salle de pause (tisanerie)",["Liquide vaisselle","Dégraissant cuisine","Détartrant machine à café","Désinfectant contact alimentaire"]],
+["Moquettes et tissus",["Détachant moquette","Shampoing moquette","Détachant textile","Anti-chewing-gum"]]]],
 ["Vitrerie",["Mouilleur","Raclette vitres","Caoutchouc de raclette","Grattoir vitres","Lames de grattoir","Perche télescopique","Seau vitrerie"]],
 ["Aspirateur",["Sac d’aspirateur","Tuyau (flexible) d’aspirateur","Brosse ou suceur d’aspirateur","Filtre d’aspirateur","Rallonge électrique"]],
 ["Sanitaires et consommables",["Savon mains (sanitaires)","Gel douche (douches)","Gel hydroalcoolique","Papier toilette","Essuie-mains","Sachets hygiéniques","Sacs poubelle 30 L","Sacs poubelle 50 L","Sacs poubelle 110 L"]],
@@ -439,11 +449,13 @@ var MATERIEL=[
 ["Protection",["Gants jetables","Gants de ménage","Lunettes de protection","Chaussures de sécurité","Tenue de travail"]]];
 function materiel(r){var p=panneau("Demander du matériel"),qte={},ok=el("button","aidok","Envoyer la commande");ok.type="button";
 var total=function(){var n=Object.keys(qte).length;ok.textContent=n?"Envoyer la commande ("+n+")":"Envoyer la commande"};
-MATERIEL.forEach(function(g){var det=el("details","aidcat"),som=el("summary",""),cpt=el("em",""),n=0;som.appendChild(el("span","",g[0]));som.appendChild(cpt);det.appendChild(som);
-g[1].forEach(function(x){var nom=x.split("|")[0],coul=x.split("|")[1],l=el("div","aidl"),t=el("span","aidln");if(coul){var pt=el("i","");pt.style.background=coul;t.appendChild(pt)}t.appendChild(document.createTextNode(nom));
+var rubrique=function(g,boite,haut){var det=el("details","aidcat"),som=el("summary",""),cpt=el("em",""),n=0;som.appendChild(el("span","",g[0]));som.appendChild(cpt);det.appendChild(som);boite.appendChild(det);var compte=function(d){n+=d;cpt.textContent=n?n:"";if(haut)haut(d)};
+g[1].forEach(function(x){if(typeof x!=="string"){rubrique(x,det,compte);return}
+var m=x.split("|"),nom=m[0],coul=m[1],l=el("div","aidl"),t=el("span","aidln");if(m[2]){var ph=document.createElement("img");ph.src=m[2];ph.alt="";ph.loading="lazy";ph.className="aidph";t.appendChild(ph)}if(coul){var pt=el("i","");pt.style.background=coul;t.appendChild(pt)}t.appendChild(document.createTextNode(nom));
 var moins=el("button","aidq","−"),val=el("b",""),plus=el("button","aidq","+");moins.type=plus.type="button";moins.setAttribute("aria-label","Retirer : "+nom);plus.setAttribute("aria-label","Ajouter : "+nom);
-var maj=function(v){var avant=!!qte[nom];if(v>0)qte[nom]=Math.min(v,99);else delete qte[nom];n+=(qte[nom]?1:0)-(avant?1:0);val.textContent=qte[nom]||"";moins.style.visibility=qte[nom]?"visible":"hidden";l.classList.toggle("pris",!!qte[nom]);cpt.textContent=n?n:"";total()};
-plus.onclick=function(){maj((qte[nom]||0)+1)};moins.onclick=function(){maj((qte[nom]||0)-1)};l.appendChild(t);l.appendChild(moins);l.appendChild(val);l.appendChild(plus);det.appendChild(l);maj(0)});p.b.appendChild(det)});
+var maj=function(v){var avant=!!qte[nom];if(v>0)qte[nom]=Math.min(v,99);else delete qte[nom];var d=(qte[nom]?1:0)-(avant?1:0);if(d)compte(d);val.textContent=qte[nom]||"";moins.style.visibility=qte[nom]?"visible":"hidden";l.classList.toggle("pris",!!qte[nom]);total()};
+plus.onclick=function(){maj((qte[nom]||0)+1)};moins.onclick=function(){maj((qte[nom]||0)-1)};l.appendChild(t);l.appendChild(moins);l.appendChild(val);l.appendChild(plus);det.appendChild(l);maj(0)})};
+MATERIEL.forEach(function(g){rubrique(g,p.b,null)});
 var lieu=el("input","aidch"),note=el("textarea","aidch");lieu.type="text";lieu.maxLength=80;lieu.placeholder="Lieu (étage, local)";note.maxLength=300;note.rows=2;note.placeholder="Autre article ou précision (taille…)";note.setAttribute("data-iv-no","1");ok.className="aidok aidfixe";p.b.appendChild(lieu);p.b.appendChild(note);
 var msg=el("p","aidn","Envoyée à votre chef d’équipe et à l’administrateur.");
 ok.onclick=function(){var art=Object.keys(qte).map(function(k){return qte[k]+" × "+k}),o={articles:art,lieu:lieu.value.trim(),note:note.value.trim()};
