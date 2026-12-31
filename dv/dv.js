@@ -336,7 +336,7 @@
   }
   // IA IRIS : estimation interne (heures, agents), visible par l’administrateur seulement, jamais sur le devis
   function choix(t, cle, ia, liste) {
-    var s = h("select", { "data-iv-no": "1" }, liste.map(function (x) { return h("option", { t: x || "Je ne sais pas", value: x }); }));
+    var s = h("select", { "data-iv-no": "1" }, liste.map(function (x) { return h("option", { t: x || "Non précisé", value: x }); }));
     s.value = ia[cle] || ""; s.onchange = function () { ia[cle] = s.value; };
     return champ(t, s);
   }
@@ -374,6 +374,80 @@
     rend();
     return h("div", null, [bouton, entree, vign]);
   }
+  /* ---------- catalogue des prestations de propreté (dans la page : gratuit et immédiat) ---------- */
+  var CATALOGUE = [
+    ["Sols durs", "Aspiration du sol|Balayage humide|Lavage mécanisé (autolaveuse)|Spray méthode|Lustrage|Décapage et mise en cire|Cristallisation du marbre|Ponçage et polissage de pierre|Traitement hydrofuge et anti-taches|Nettoyage marbre|Nettoyage granit|Nettoyage pierre calcaire|Nettoyage carrelage et joints|Nettoyage parquet|Vitrification de parquet|Nettoyage PVC et linoléum|Décapage de thermoplastique|Nettoyage béton et résine"],
+    ["Moquettes et tapis", "Aspiration de la moquette|Injection-extraction de la moquette|Shampoing moquette|Détachage de moquette|Nettoyage à sec de la moquette|Nettoyage de tapis"],
+    ["Sièges et textiles", "Aspiration de chaises|Aspiration de fauteuils|Aspiration de canapés|Injection-extraction de chaises|Injection-extraction de fauteuils|Injection-extraction de canapés|Entretien du cuir|Nettoyage de rideaux et stores|Nettoyage de panneaux acoustiques"],
+    ["Mobilier et rangements", "Nettoyage du mobilier|Nettoyage de bureaux et tables|Nettoyage de casiers|Nettoyage de caissons|Nettoyage d’armoires|Nettoyage de demi-armoires|Nettoyage d’étagères|Débarrassement de mobilier|Déplacement et remise en place de mobilier"],
+    ["Murs, cloisons et plafonds", "Lessivage des murs|Nettoyage des cloisons|Nettoyage de faïence|Nettoyage des plinthes|Nettoyage des plafonds|Dépoussiérage en hauteur|Enlèvement des toiles d’araignées|Enlèvement de graffitis"],
+    ["Portes et inox", "Nettoyage des portes|Remise en état de portes en inox|Remise en état de l’inox|Nettoyage des poignées et interrupteurs|Nettoyage des portes et cabines d’ascenseur"],
+    ["Vitrerie", "Vitrerie intérieure|Vitrerie extérieure|Cloisons vitrées|Vitrerie en hauteur (nacelle ou perche)|Nettoyage des encadrements et rebords"],
+    ["Circulations et escaliers", "Nettoyage des paliers d’ascenseurs|Nettoyage des circulations et couloirs|Nettoyage du hall|Nettoyage des escaliers intérieurs|Nettoyage des marches et contremarches|Nettoyage des rampes et mains courantes|Nettoyage des escaliers extérieurs"],
+    ["Sanitaires", "Remise en état des sanitaires|Détartrage des lavabos|Détartrage des WC et urinoirs|Nettoyage des douches|Nettoyage d’évier|Nettoyage de miroirs et robinetterie|Désinfection des sanitaires"],
+    ["Restauration et cuisine", "Remise en état du restaurant|Remise en état de la cuisine|Remise en état de la cafétéria|Remise en état du petit self|Remise en état du grand self|Dégraissage des sols de cuisine|Dégraissage de hotte et filtres|Nettoyage de la faïence en cuisine|Nettoyage des équipements inox de cuisine|Nettoyage de chambre froide|Nettoyage de réfrigérateurs et micro-ondes"],
+    ["Air et technique", "Nettoyage des bouches de VMC|Nettoyage des grilles de ventilation|Dépoussiérage des luminaires|Dépoussiérage des radiateurs|Dépoussiérage des chemins de câbles|Nettoyage d’un local technique|Nettoyage des écrans et matériel informatique"],
+    ["Sous-sols et extérieurs", "Nettoyage du sous-sol|Nettoyage du parking|Nettoyage haute pression|Nettoyage de terrasse|Nettoyage de façade|Démoussage|Nettoyage des abords et ramassage des déchets|Nettoyage du local poubelles|Nettoyage des bacs à déchets|Déneigement et salage"],
+    ["Remise en état et divers", "Nettoyage de fin de chantier|Remise en état après travaux|Remise en état après dégât des eaux|Remise en état après événement|Désinfection des locaux|Désinsectisation|Dératisation|Débarras et évacuation d’encombrants|Manutention|Réapprovisionnement des consommables"]
+  ].map(function (c) { return { nom: c[0], liste: c[1].split("|") }; });
+  var ZONES = ["", "Bureaux", "Circulation", "Hall", "Paliers d’ascenseurs", "Escaliers", "Sanitaires", "Restaurant", "Cuisine", "Cafétéria", "Petit self", "Grand self", "Sous-sol", "Parking", "Terrasse ou extérieur"];
+  var ETAGES = [""].concat(Array.from({ length: 27 }, function (x, i) { return i === 26 ? "RDC" : "Étage " + (26 - i); }), ["Sous-sol −1", "Sous-sol −2", "Plusieurs étages"]);
+  function simple(t) { return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  // les mots courants sont ignorés : « nettoyage du sol » cherche « sol »
+  function motsUtiles(q) { return simple(q).split(/[^a-z0-9]+/).filter(function (m) { return m.length > 2 && !/^(nettoyage|nettoyer|remise|etat|des|les|une|pour|avec|faire|fais|veux|est)$/.test(m); }).map(function (m) { return m.length > 3 ? m.replace(/s$/, "") : m; }); }
+  // le mot doit commencer un mot de la liste : « inox » ne trouve pas « linoléum », « sol » ne trouve pas « sous-sol »
+  function contient(t, m) { return new RegExp("(^|[ (’'])" + m).test(t); }
+  function chercher(q, categorie) {
+    var mots = motsUtiles(q), out = [];
+    if (!mots.length && !categorie) return out;
+    CATALOGUE.forEach(function (c) {
+      if (categorie && c.nom !== categorie) return;
+      c.liste.forEach(function (x) {
+        var t = simple(x), tout = t + " " + simple(c.nom);
+        var score = mots.filter(function (m) { return contient(tout, m); }).length;
+        if (!mots.length || score) out.push({ x: x, s: score * 10 + mots.filter(function (m) { return contient(t, m); }).length });
+      });
+    });
+    var max = out.reduce(function (a, o) { return Math.max(a, Math.floor(o.s / 10)); }, 0);
+    return out.filter(function (o) { return Math.floor(o.s / 10) >= max; }).sort(function (a, b) { return b.s - a.s; }).map(function (o) { return o.x; }).slice(0, 40);
+  }
+  function zoneCatalogue(ia) {
+    ia.choisis = ia.choisis || [];
+    var liste = h("div", { c: "dv-puces" }), pris = h("div", { c: "dv-puces" }), info = h("p", { c: "dv-note" });
+    var q = h("input", { type: "text", "data-iv-no": "1", placeholder: "Ex. sol, inox, vitres, canapés…", maxlength: "80", "aria-label": "Chercher une prestation" }); q.value = ia.q || "";
+    var sel = h("select", { "data-iv-no": "1" }, [h("option", { t: "Toutes les catégories", value: "" })].concat(CATALOGUE.map(function (c) { return h("option", { t: c.nom, value: c.nom }); }))); sel.value = ia.categorie || "";
+    function puce(x, on) {
+      var b = h("button", { type: "button", c: on ? "dv-p on" : "dv-p", t: on ? x + "  ×" : x, "aria-pressed": on ? "true" : "false" });
+      b.onclick = function () {
+        var i = ia.choisis.indexOf(x);
+        if (i >= 0) ia.choisis.splice(i, 1); else if (ia.choisis.length >= 12) return msg("12 prestations au plus par devis.", true); else ia.choisis.push(x);
+        rend();
+      };
+      return b;
+    }
+    function rend() {
+      ia.q = q.value; ia.categorie = sel.value;
+      var r = chercher(ia.q, ia.categorie);
+      liste.textContent = ""; pris.textContent = "";
+      r.filter(function (x) { return ia.choisis.indexOf(x) < 0; }).forEach(function (x) { liste.appendChild(puce(x, false)); });
+      ia.choisis.forEach(function (x) { pris.appendChild(puce(x, true)); });
+      info.textContent = ia.choisis.length ? "Votre sélection (" + ia.choisis.length + ")" : (!r.length && motsUtiles(ia.q).length ? "Rien dans la liste : écrivez-le dans la case ci-dessous." : "Choisissez une catégorie ou cherchez, puis touchez les prestations.");
+    }
+    // un seul bouton micro, sobre, pour la recherche
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition, micro = null;
+    if (SR) {
+      micro = h("button", { type: "button", c: "dv-b dv-micro", t: "🎤 Parler" });
+      micro.onclick = function () {
+        var rec = new SR(); rec.lang = "fr-FR"; micro.disabled = true; micro.textContent = "Je vous écoute…";
+        rec.onresult = function (e) { q.value = e.results[0][0].transcript.replace(/[.!?]+$/, ""); rend(); };
+        rec.onerror = function () { msg("Micro indisponible : autorisez-le, ou écrivez.", true); };
+        rec.onend = function () { micro.disabled = false; micro.textContent = "🎤 Parler"; };
+        try { rec.start(); } catch (e) { rec.onend(); }
+      };
+    }
+    q.addEventListener("input", rend); sel.onchange = rend; rend();
+    return h("div", null, [champ("Catégorie", sel), h("div", { c: "ed-lab dv-l" }, [h("span", { t: "Chercher (écrit ou dicté)" }), q]), micro, liste, info, pris]);
+  }
   function carteIA(d) {
     var ia = d.ia || (d.ia = { texte: "", res: null }); ia.photos = ia.photos || [];
     var res = h("div"), etat = h("p", { c: "dv-note", role: "status" });
@@ -392,25 +466,29 @@
       if (r.sources && r.sources.length) res.appendChild(h("div", { c: "dv-h" }, [h("b", { t: "Sources consultées" })].concat(r.sources.map(function (s) { return /^https?:/i.test(s.url) ? h("a", { href: s.url, target: "_blank", rel: "noopener noreferrer", t: s.titre }) : h("small", { t: s.titre }); }))));
       var ok = h("button", { c: "dv-b dv-or", t: "Je suis d’accord : remplir le devis", type: "button" });
       ok.onclick = function () {
-        d.details = r.travaux.join("\n") || ia.texte; d.designation = r.travaux.length > 1 ? r.designation : ""; d.heures = String(r.heures).replace(".", ",");
+        d.details = r.travaux.join("\n") || (ia.choisis || []).join("\n") || ia.texte; d.designation = r.travaux.length > 1 ? r.designation : ""; d.heures = String(r.heures).replace(".", ",");
         formulaire(); msg("Devis rempli : vérifiez, puis « Valider et voir le devis ».");
         var c = zone.querySelector(".dv-nv"); if (c) c.scrollIntoView({ block: "start", behavior: "smooth" });
       };
       res.appendChild(ok);
     }
     go.onclick = function () {
-      if (ia.texte.trim().length < 4) return msg("Écrivez d’abord les travaux.", true);
+      var lieu = [ia.zone, ia.niveau].filter(Boolean).join(", ");
+      var demande = (ia.choisis || []).concat(ia.texte.trim() ? [ia.texte.trim()] : []).join("\n");
+      if (demande.length < 4) return msg("Choisissez ou écrivez les travaux.", true);
+      if (lieu) demande += "\nLieu : " + lieu;
       go.disabled = true; res.textContent = ""; etat.textContent = "IRIS analyse… (jusqu’à une minute)";
       var secours = setTimeout(function () { go.disabled = false; etat.textContent = "Pas de réponse : réessayez."; }, 150000);
-      appel("adminDevisIA", { texte: ia.texte, sol: ia.sol, etat: ia.etat, surface: ia.surface, photos: ia.photos.map(function (u) { return u.split(",")[1]; }) }, function (r) {
+      appel("adminDevisIA", { texte: demande, sol: ia.sol, etat: ia.etat, surface: ia.surface, photos: ia.photos.map(function (u) { return u.split(",")[1]; }) }, function (r) {
         clearTimeout(secours); go.disabled = false; etat.textContent = "";
         if (!r || !r.ok) { etat.textContent = (r && r.msg) || "Analyse impossible."; return; }
         ia.res = r; rend();
       });
     };
     rend();
-    return h("div", { c: "ed-card dv-ia" }, [h("h3", { t: "IA IRIS : préparer le devis" }), h("p", { c: "dv-note", t: "Visible par vous seul : les agents et les postes n’apparaissent pas sur le devis." }), mots,
-      choix("Nature du sol", "sol", ia, ["", "Marbre", "Granit", "Pierre calcaire", "Parquet", "Moquette", "PVC / linoléum", "Carrelage", "Béton", "Sans objet"]),
+    return h("div", { c: "ed-card dv-ia" }, [h("h3", { t: "IA IRIS : préparer le devis" }), h("p", { c: "dv-note", t: "Visible par vous seul : les agents et les postes n’apparaissent pas sur le devis." }), zoneCatalogue(ia), h("div", { c: "ed-lab dv-l" }, [h("span", { t: "Précisions (facultatif)" }), mots]),
+      choix("Lieu", "zone", ia, ZONES), choix("Étage", "niveau", ia, ETAGES),
+      choix("Nature du sol (si c’est un sol)", "sol", ia, ["", "Marbre", "Granit", "Pierre calcaire", "Parquet", "Moquette", "PVC / linoléum", "Thermoplastique", "Carrelage", "Béton ou résine", "Sans objet"]),
       choix("État", "etat", ia, ["", "Entretien courant", "Encrassé", "Très encrassé", "Rayé ou terni", "Fin de chantier"]),
       champ("Surface en m² (si connue)", saisie("text", ia.surface || "", function (v) { ia.surface = v; }, { inputmode: "decimal", maxlength: "8" })),
       zonePhotos(ia), go, etat, res]);
@@ -545,7 +623,7 @@
       if (!F) F = neuf(); formulaire();
     });
   }
-  var CSS = ".dv{max-width:760px;margin:0 auto;text-align:center}.dv .ed-card{display:block}.dv-l{display:block;margin:12px 0;text-align:center}.dv input[type=text],.dv input[type=date],.dv input[type=email],.dv textarea,.dv-env textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;text-align:center;padding:11px;border:1px solid #d8d0bb;border-radius:12px;background:#fff;color:#0b1a2b}.dv-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}.dv-total{margin-top:10px;padding:14px;border-radius:14px;background:#222e3a;color:#fff;font-size:20px;font-weight:700}.dv-det summary{cursor:pointer;font-weight:700;padding:6px}.dv-c{display:flex;gap:10px;align-items:center;justify-content:center;margin:10px 0;cursor:pointer;overflow-wrap:anywhere}.dv-c input{width:22px;height:22px;flex:0 0 auto}.dv-d{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}.dv-aj{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}.dv-b{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid #c9a24b;background:#fffdf6;color:#0b1a2b;font:inherit;font-weight:700;cursor:pointer}.dv-or{background:#0b1a2b;color:#fff;border-color:#0b1a2b}.dv-b:disabled{opacity:.55}.dv>.dv-b{width:100%;margin:6px 0 16px;font-size:17px}.dv-x{border:0;background:none;color:#8b1d1d;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}.dv-h{border-top:1px solid #ece6d6;padding:12px 0}.dv-h small{display:block;color:#6e6a60;overflow-wrap:anywhere}.dv-hb{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}.dv-ov{position:fixed;inset:0;z-index:2147483000;background:#4b5563;display:flex;flex-direction:column}.dv-pages{flex:1;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;text-align:center;-webkit-overflow-scrolling:touch}.dv-pages img{display:block;width:100%;max-width:760px;margin:0 auto 10px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35)}.dv-env{max-width:760px;box-sizing:border-box;margin:0 auto;background:#fff;border-radius:14px;padding:14px;color:#0b1a2b;overflow-wrap:anywhere}.dv-env label{display:block;margin-top:10px}.dv-ia>.dv-b,.dv-ia div>.dv-b{width:100%;margin-top:10px}.dv-ia a{display:block;width:100%;text-align:center;margin-top:4px;font-size:13px;overflow-wrap:anywhere}.dv-ia select{width:100%;font:inherit;text-align:center;padding:10px}.dv-vign{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}.dv-vign figure{position:relative;margin:0;width:72px;height:72px}.dv-vign img{width:100%;height:100%;object-fit:cover;border-radius:10px}.dv-vign button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:#0b1a2e;color:#fff;font:700 15px/24px system-ui}.dv-note{font-size:13px;color:#6e6a60;margin:8px 0}.dv-etat{margin:0;padding:4px 12px;text-align:center;color:#fff;font-weight:700}.dv-bas{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#1f2937}";
+  var CSS = ".dv{max-width:760px;margin:0 auto;text-align:center}.dv .ed-card{display:block}.dv-l{display:block;margin:12px 0;text-align:center}.dv input[type=text],.dv input[type=date],.dv input[type=email],.dv textarea,.dv-env textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;text-align:center;padding:11px;border:1px solid #d8d0bb;border-radius:12px;background:#fff;color:#0b1a2b}.dv-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}.dv-total{margin-top:10px;padding:14px;border-radius:14px;background:#222e3a;color:#fff;font-size:20px;font-weight:700}.dv-det summary{cursor:pointer;font-weight:700;padding:6px}.dv-c{display:flex;gap:10px;align-items:center;justify-content:center;margin:10px 0;cursor:pointer;overflow-wrap:anywhere}.dv-c input{width:22px;height:22px;flex:0 0 auto}.dv-d{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}.dv-aj{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}.dv-b{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid #c9a24b;background:#fffdf6;color:#0b1a2b;font:inherit;font-weight:700;cursor:pointer}.dv-or{background:#0b1a2b;color:#fff;border-color:#0b1a2b}.dv-b:disabled{opacity:.55}.dv>.dv-b{width:100%;margin:6px 0 16px;font-size:17px}.dv-x{border:0;background:none;color:#8b1d1d;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}.dv-h{border-top:1px solid #ece6d6;padding:12px 0}.dv-h small{display:block;color:#6e6a60;overflow-wrap:anywhere}.dv-hb{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}.dv-ov{position:fixed;inset:0;z-index:2147483000;background:#4b5563;display:flex;flex-direction:column}.dv-pages{flex:1;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;text-align:center;-webkit-overflow-scrolling:touch}.dv-pages img{display:block;width:100%;max-width:760px;margin:0 auto 10px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35)}.dv-env{max-width:760px;box-sizing:border-box;margin:0 auto;background:#fff;border-radius:14px;padding:14px;color:#0b1a2b;overflow-wrap:anywhere}.dv-env label{display:block;margin-top:10px}.dv-ia>.dv-b,.dv-ia div>.dv-b{width:100%;margin-top:10px}.dv-micro{display:block;margin:6px auto 0}.dv-puces{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}.dv-p{font:600 13px/1.3 inherit;font-family:inherit;padding:8px 12px;border-radius:999px;border:1px solid #d8c9a3;background:#fff;color:#0b1a2e}.dv-p.on{background:#0b1a2e;border-color:#0b1a2e;color:#fff}.dv-ia input[type=text]{width:100%;box-sizing:border-box;text-align:center}.dv-ia a{display:block;width:100%;text-align:center;margin-top:4px;font-size:13px;overflow-wrap:anywhere}.dv-ia select{width:100%;font:inherit;text-align:center;padding:10px}.dv-vign{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}.dv-vign figure{position:relative;margin:0;width:72px;height:72px}.dv-vign img{width:100%;height:100%;object-fit:cover;border-radius:10px}.dv-vign button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:#0b1a2e;color:#fff;font:700 15px/24px system-ui}.dv-note{font-size:13px;color:#6e6a60;margin:8px 0}.dv-etat{margin:0;padding:4px 12px;text-align:center;color:#fff;font-weight:700}.dv-bas{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#1f2937}";
   window.IrisDevis = {
     dessiner: dessinerDevis, pdf: pdf, toile: toile, ressources: ressources,
     monter: function (conteneur, o) {
