@@ -770,7 +770,7 @@ var IrisVoix = (function () {
         };
         var l = h("div", { c: "sg-l" }, [h("b", { t: x.nom + " " + x.prenom + " — " + x.action + " du " + x.date + " à " + String(x.heure).slice(0, 5) }),
           h("div", { c: "sg-m", t: x.motif + (x.doublon ? " · sans doute un doublon" : "") }),
-          h("div", { c: "sg-m", t: "Au tableau ce jour-là : " + (x.tableau || "aucun pointage") }), ok]);
+          h("div", { c: "sg-m", t: x.action === "Badge" ? "Vérifiez qui est passé, puis ajoutez le pointage si besoin." : "Au tableau ce jour-là : " + (x.tableau || "aucun pointage") }), ok]);
         corps.appendChild(l);
       });
     }
