@@ -3723,7 +3723,7 @@ var IrisVoix = (function () {
   function atCharger() {
     if (Date.now() - AT.t < 30000) return; AT.t = Date.now();
     appel("adminRetardsSignales", "", function (r) { if (r && r.ok) { AT.retards = (r.retards || []).filter(function (x) { return x.statut === "Signalé" || (x.statut === "Non justifié" && x.contest && !x.reponse); }); RTN.n = AT.retards.length; AT.err = ""; } else AT.err = (r && r.msg) || "Retards signalés indisponibles."; atRedessine(); });
-    appel("adminDevisLire", {}, function (r) { if (r && r.ok) { AT.devis = (r.devis || []).filter(function (x) { return (x.statut || "attente") === "attente"; }).length; atRedessine(); } });
+    appel("adminDevisLire", {}, function (r) { if (r && r.ok) { AT.devis = (r.devis || []).filter(function (x) { return (x.statut || (x.envoi ? "envoye" : "attente")) === "attente"; }).length; atRedessine(); } });
     if (!SG) chargerSg(atRedessine);
   }
   // Accepter ou refuser ; le refus demande confirmation et permet un mot pour l’agent
@@ -3774,9 +3774,9 @@ var IrisVoix = (function () {
       return atFiche(x.nom + " " + x.prenom, (x.type === "Absence exceptionnelle" ? "Absence" : x.type) + " · " + x.debut + (x.fin && x.fin !== x.debut ? " → " + x.fin : "") + " · " + x.jours + " j", x.motif, atBoutons(function () { dec("Autorisé"); }, function (m) { dec("Refusé", m); }, true, null, "c" + x.id).concat(atPieces(x, "conge", x.id)));
     }), cg.length, "cg"));
     if (rt.length) c.appendChild(atCarte("Retards signalés", rt.slice(0, 10).map(function (x) {
-      var dec = function (st, mot) { appel("adminRetardDecider", { id: x.id, decision: st, commentaire: mot || "" }, function (r) { if (r && r.ok) { msg(r.msg || "Enregistré"); AT.retards = AT.retards.filter(function (y) { return y.id !== x.id; }); RTN.n = AT.retards.length; RSG.liste = null; RSG.t = 0; dessiner(); } else { msg((r && r.msg) || "Échec.", true); AT.t = 0; dessiner(); } }); };
+      var dec = function (st, mot) { appel("adminRetardDecider", { id: x.id, decision: st, commentaire: mot || "" }, function (r) { if (r && r.ok) { msg(r.msg || "Enregistré"); AT.retards = AT.retards.filter(function (y) { return y.id !== x.id; }); RTN.n = AT.retards.length; RSG.liste = null; RSG.t = 0; DIRTY = false; dessiner(); } else { msg((r && r.msg) || "Échec.", true); AT.t = 0; dessiner(); } }); };
       var cont = x.statut === "Non justifié";
-      var reex = function (issue, mot) { appel("adminRetardReexaminer", { id: x.id, issue: issue, commentaire: mot || "" }, function (r) { if (r && r.ok) { msg(r.msg || "Enregistré"); AT.retards = AT.retards.filter(function (y) { return y.id !== x.id; }); RTN.n = AT.retards.length; RSG.liste = null; RSG.t = 0; dessiner(); } else { msg((r && r.msg) || "Échec.", true); AT.t = 0; dessiner(); } }); };
+      var reex = function (issue, mot) { appel("adminRetardReexaminer", { id: x.id, issue: issue, commentaire: mot || "" }, function (r) { if (r && r.ok) { msg(r.msg || "Enregistré"); AT.retards = AT.retards.filter(function (y) { return y.id !== x.id; }); RTN.n = AT.retards.length; RSG.liste = null; RSG.t = 0; DIRTY = false; dessiner(); } else { msg((r && r.msg) || "Échec.", true); AT.t = 0; dessiner(); } }); };
       return atFiche(((x.nom || "") + " " + (x.prenom || "")).trim(), (x.jour || "") + " · prévu " + (x.prevue || "") + " → arrivée " + (x.arrivee || "") + " · " + (Number(x.min) || 0) + " min" + (cont ? " · contestation" : ""), cont ? String(x.contest) : (x.motif || "") + (x.precision ? " — " + x.precision : ""), cont ? atBoutons(function () { reex("Accepté"); }, function (m) { reex("Maintenu", m); }, true, ["Accepter la contestation", "Maintenir", "Confirmer le maintien"], "r" + x.id) : atBoutons(function () { dec("Justifié"); }, function (m) { dec("Non justifié", m); }, true, null, "r" + x.id));
     }), rt.length, "rt"));
     if (ab.length) c.appendChild(atCarte("Absences à justifier", ab.slice(0, 10).map(function (x) {
