@@ -376,22 +376,23 @@
   }
   /* ---------- catalogue des prestations de propreté (dans la page : gratuit et immédiat) ---------- */
   var CATALOGUE = [
-    ["Sols durs", "Aspiration du sol|Balayage humide|Lavage mécanisé (autolaveuse)|Spray méthode|Lustrage|Décapage et mise en cire|Cristallisation du marbre|Ponçage et polissage de pierre|Traitement hydrofuge et anti-taches|Nettoyage marbre|Nettoyage granit|Nettoyage pierre calcaire|Nettoyage carrelage et joints|Nettoyage parquet|Vitrification de parquet|Nettoyage PVC et linoléum|Décapage de thermoplastique|Nettoyage béton et résine"],
-    ["Moquettes et tapis", "Aspiration de la moquette|Injection-extraction de la moquette|Shampoing moquette|Détachage de moquette|Nettoyage à sec de la moquette|Nettoyage de tapis"],
+    ["Sols durs", "Aspiration du sol|Balayage humide|Lavage humide|Décapage du marbre|Lavage mécanisé (autolaveuse)|Spray méthode|Lustrage|Décapage et mise en cire|Cristallisation du marbre|Ponçage et polissage de pierre|Traitement hydrofuge et anti-taches|Nettoyage marbre|Nettoyage granit|Nettoyage pierre calcaire|Nettoyage carrelage et joints|Nettoyage parquet|Vitrification de parquet|Nettoyage PVC et linoléum|Décapage de thermoplastique|Nettoyage béton et résine|Décapage au mouillé|Métallisation (émulsion)|Polissage diamant|Traitement antidérapant|Dégraissage des sols|Détachage et chewing-gums|Décapage de résine"],
+    ["Moquettes et tapis", "Aspiration de la moquette|Injection-extraction de la moquette|Shampoing moquette|Détachage de moquette|Nettoyage à sec de la moquette|Nettoyage de tapis|Nettoyage à la monobrosse (bonnet)|Entretien des tapis d’entrée"],
     ["Sièges et textiles", "Aspiration de chaises|Aspiration de fauteuils|Aspiration de canapés|Injection-extraction de chaises|Injection-extraction de fauteuils|Injection-extraction de canapés|Entretien du cuir|Nettoyage de rideaux et stores|Nettoyage de panneaux acoustiques"],
-    ["Mobilier et rangements", "Nettoyage du mobilier|Nettoyage de bureaux et tables|Nettoyage de casiers|Nettoyage de caissons|Nettoyage d’armoires|Nettoyage de demi-armoires|Nettoyage d’étagères|Débarrassement de mobilier|Déplacement et remise en place de mobilier"],
-    ["Murs, cloisons et plafonds", "Lessivage des murs|Nettoyage des cloisons|Nettoyage de faïence|Nettoyage des plinthes|Nettoyage des plafonds|Dépoussiérage en hauteur|Enlèvement des toiles d’araignées|Enlèvement de graffitis"],
+    ["Mobilier et rangements", "Nettoyage du mobilier|Nettoyage de bureaux et tables|Nettoyage de casiers|Nettoyage de caissons|Nettoyage d’armoires|Nettoyage de demi-armoires|Nettoyage d’étagères|Débarrassement de mobilier|Déplacement et remise en place de mobilier|Nettoyage des téléphones et claviers|Vidage des corbeilles|Nettoyage des archives"],
+    ["Murs, cloisons et plafonds", "Lessivage des murs|Nettoyage des cloisons|Nettoyage de faïence|Nettoyage des plinthes|Nettoyage des plafonds|Dépoussiérage en hauteur|Enlèvement des toiles d’araignées|Enlèvement de graffitis|Détachage des traces sur murs|Nettoyage des dalles de faux plafond|Nettoyage des huisseries et goulottes"],
     ["Portes et inox", "Nettoyage des portes|Remise en état de portes en inox|Remise en état de l’inox|Nettoyage des poignées et interrupteurs|Nettoyage des portes et cabines d’ascenseur"],
-    ["Vitrerie", "Vitrerie intérieure|Vitrerie extérieure|Cloisons vitrées|Vitrerie en hauteur (nacelle ou perche)|Nettoyage des encadrements et rebords"],
-    ["Circulations et escaliers", "Nettoyage des paliers d’ascenseurs|Nettoyage des circulations et couloirs|Nettoyage du hall|Nettoyage des escaliers intérieurs|Nettoyage des marches et contremarches|Nettoyage des rampes et mains courantes|Nettoyage des escaliers extérieurs"],
-    ["Sanitaires", "Remise en état des sanitaires|Détartrage des lavabos|Détartrage des WC et urinoirs|Nettoyage des douches|Nettoyage d’évier|Nettoyage de miroirs et robinetterie|Désinfection des sanitaires"],
-    ["Restauration et cuisine", "Remise en état du restaurant|Remise en état de la cuisine|Remise en état de la cafétéria|Remise en état du petit self|Remise en état du grand self|Dégraissage des sols de cuisine|Dégraissage de hotte et filtres|Nettoyage de la faïence en cuisine|Nettoyage des équipements inox de cuisine|Nettoyage de chambre froide|Nettoyage de réfrigérateurs et micro-ondes"],
-    ["Air et technique", "Nettoyage des bouches de VMC|Nettoyage des grilles de ventilation|Dépoussiérage des luminaires|Dépoussiérage des radiateurs|Dépoussiérage des chemins de câbles|Nettoyage d’un local technique|Nettoyage des écrans et matériel informatique"],
-    ["Sous-sols et extérieurs", "Nettoyage du sous-sol|Nettoyage du parking|Nettoyage haute pression|Nettoyage de terrasse|Nettoyage de façade|Démoussage|Nettoyage des abords et ramassage des déchets|Nettoyage du local poubelles|Nettoyage des bacs à déchets|Déneigement et salage"],
-    ["Remise en état et divers", "Nettoyage de fin de chantier|Remise en état après travaux|Remise en état après dégât des eaux|Remise en état après événement|Désinfection des locaux|Désinsectisation|Dératisation|Débarras et évacuation d’encombrants|Manutention|Réapprovisionnement des consommables"]
+    ["Vitrerie", "Vitrerie intérieure|Vitrerie extérieure|Cloisons vitrées|Vitrerie en hauteur (nacelle ou perche)|Nettoyage des encadrements et rebords|Nettoyage des stores vénitiens|Nettoyage de bardages"],
+    ["Circulations et escaliers", "Nettoyage des paliers d’ascenseurs|Nettoyage des circulations et couloirs|Nettoyage du hall|Nettoyage des escaliers intérieurs|Nettoyage des marches et contremarches|Nettoyage des rampes et mains courantes|Nettoyage des escaliers extérieurs|Nettoyage des paliers et sas|Nettoyage des rails et seuils d’ascenseur"],
+    ["Sanitaires", "Remise en état des sanitaires|Détartrage des lavabos|Détartrage des WC et urinoirs|Nettoyage des douches|Nettoyage d’évier|Nettoyage de miroirs et robinetterie|Désinfection des sanitaires|Bionettoyage des sanitaires|Entretien des siphons et désodorisation|Nettoyage des vestiaires"],
+    ["Restauration et cuisine", "Remise en état du restaurant|Remise en état de la cuisine|Remise en état de la cafétéria|Remise en état du petit self|Remise en état du grand self|Dégraissage des sols de cuisine|Dégraissage de hotte et filtres|Nettoyage de la faïence en cuisine|Nettoyage des équipements inox de cuisine|Nettoyage de chambre froide|Nettoyage de réfrigérateurs et micro-ondes|Nettoyage du matériel de cuisson|Nettoyage des offices et tisaneries|Nettoyage des fontaines et distributeurs"],
+    ["Air et technique", "Nettoyage des bouches de VMC|Nettoyage des grilles de ventilation|Dépoussiérage des luminaires|Dépoussiérage des radiateurs|Dépoussiérage des chemins de câbles|Nettoyage d’un local technique|Nettoyage des écrans et matériel informatique|Nettoyage des ventilo-convecteurs|Nettoyage d’un local serveur et faux plancher"],
+    ["Sous-sols et extérieurs", "Nettoyage du sous-sol|Nettoyage du parking|Nettoyage haute pression|Nettoyage de terrasse|Nettoyage de façade|Démoussage|Nettoyage des abords et ramassage des déchets|Nettoyage du local poubelles|Nettoyage des bacs à déchets|Déneigement et salage|Nettoyage des toitures-terrasses et gouttières"],
+    ["Remise en état et divers", "Nettoyage de fin de chantier|Remise en état après travaux|Remise en état après dégât des eaux|Remise en état après événement|Désinfection des locaux|Désinsectisation|Dératisation|Débarras et évacuation d’encombrants|Manutention|Réapprovisionnement des consommables|Tri sélectif et sortie des conteneurs|Permanence de jour"]
   ].map(function (c) { return { nom: c[0], liste: c[1].split("|") }; });
   var ZONES = ["", "Bureaux", "Circulation", "Hall", "Paliers d’ascenseurs", "Escaliers", "Sanitaires", "Restaurant", "Cuisine", "Cafétéria", "Petit self", "Grand self", "Sous-sol", "Parking", "Terrasse ou extérieur"];
   var ETAGES = [""].concat(Array.from({ length: 27 }, function (x, i) { return i === 26 ? "RDC" : "Étage " + (26 - i); }), ["Sous-sol −1", "Sous-sol −2", "Plusieurs étages"]);
+  ETAGES.splice(ETAGES.indexOf("RDC") + 1, 0, "Rez-de-dalle");
   function simple(t) { return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
   // les mots courants sont ignorés : « nettoyage du sol » cherche « sol »
   function motsUtiles(q) { return simple(q).split(/[^a-z0-9]+/).filter(function (m) { return m.length > 2 && !/^(nettoyage|nettoyer|remise|etat|des|les|une|pour|avec|faire|fais|veux|est)$/.test(m); }).map(function (m) { return m.length > 3 ? m.replace(/s$/, "") : m; }); }
@@ -411,6 +412,48 @@
     var max = out.reduce(function (a, o) { return Math.max(a, Math.floor(o.s / 10)); }, 0);
     return out.filter(function (o) { return Math.floor(o.s / 10) >= max; }).sort(function (a, b) { return b.s - a.s; }).map(function (o) { return o.x; }).slice(0, 40);
   }
+  // Tour Neptune : moquette aux étages, marbre aux paliers d’ascenseurs, RDC et rez-de-dalle, résine au 26 et aux sous-sols (toujours modifiable)
+  var SOLS = ["", "Moquette", "Marbre", "Résine", "Granit", "Pierre calcaire", "Carrelage", "Parquet", "PVC / linoléum", "Thermoplastique", "Béton", "Sans objet"];
+  function solDe(zone, niveau) {
+    if (["Bureaux", "Circulation", "Paliers d’ascenseurs", "Hall"].indexOf(zone) < 0) return "";
+    if (/^(Étage 26|Sous-sol)/.test(niveau)) return "Résine";
+    if (niveau === "RDC" || niveau === "Rez-de-dalle" || zone === "Paliers d’ascenseurs") return "Marbre";
+    return zone === "Hall" ? "" : "Moquette";
+  }
+  var COMMUN_DUR = "Balayage humide|Lavage humide|Lavage mécanisé (autolaveuse)";
+  var PAR_SOL = {
+    "Moquette": "Aspiration de la moquette|Détachage de moquette|Injection-extraction de la moquette|Shampoing moquette|Nettoyage à sec de la moquette",
+    "Marbre": COMMUN_DUR + "|Spray méthode|Lustrage|Cristallisation du marbre|Décapage du marbre|Ponçage et polissage de pierre|Polissage diamant|Traitement hydrofuge et anti-taches",
+    "Pierre calcaire": COMMUN_DUR + "|Cristallisation du marbre|Ponçage et polissage de pierre|Traitement hydrofuge et anti-taches|Nettoyage pierre calcaire",
+    "Granit": COMMUN_DUR + "|Lustrage|Nettoyage granit|Ponçage et polissage de pierre|Traitement hydrofuge et anti-taches",
+    "Résine": COMMUN_DUR + "|Détachage et chewing-gums|Spray méthode|Lustrage|Décapage de résine|Métallisation (émulsion)|Nettoyage béton et résine",
+    "Béton": COMMUN_DUR + "|Nettoyage haute pression|Nettoyage béton et résine",
+    "Carrelage": COMMUN_DUR + "|Nettoyage carrelage et joints",
+    "Parquet": "Aspiration du sol|Balayage humide|Nettoyage parquet|Vitrification de parquet",
+    "PVC / linoléum": COMMUN_DUR + "|Spray méthode|Lustrage|Décapage et mise en cire|Nettoyage PVC et linoléum",
+    "Thermoplastique": COMMUN_DUR + "|Spray méthode|Lustrage|Décapage de thermoplastique|Décapage et mise en cire"
+  };
+  var PAR_ZONE = {
+    "Bureaux": "Nettoyage de bureaux et tables|Nettoyage du mobilier|Aspiration de chaises|Aspiration de fauteuils|Vitrerie intérieure|Nettoyage des cloisons|Nettoyage des portes",
+    "Circulation": "Nettoyage des circulations et couloirs|Nettoyage des portes|Lessivage des murs|Nettoyage des plinthes",
+    "Hall": "Nettoyage du hall|Vitrerie intérieure|Remise en état de l’inox|Aspiration de canapés",
+    "Paliers d’ascenseurs": "Nettoyage des paliers d’ascenseurs|Nettoyage des portes et cabines d’ascenseur|Remise en état de portes en inox|Remise en état de l’inox",
+    "Escaliers": "Nettoyage des escaliers intérieurs|Nettoyage des marches et contremarches|Nettoyage des rampes et mains courantes|Nettoyage des escaliers extérieurs",
+    "Sanitaires": "Remise en état des sanitaires|Détartrage des lavabos|Détartrage des WC et urinoirs|Nettoyage de miroirs et robinetterie|Nettoyage des douches|Désinfection des sanitaires|Nettoyage de faïence",
+    "Restaurant": "Remise en état du restaurant|Aspiration de chaises|Injection-extraction de chaises|Nettoyage de bureaux et tables|Vitrerie intérieure",
+    "Cuisine": "Remise en état de la cuisine|Dégraissage des sols de cuisine|Dégraissage de hotte et filtres|Nettoyage de la faïence en cuisine|Nettoyage des équipements inox de cuisine|Nettoyage de chambre froide",
+    "Cafétéria": "Remise en état de la cafétéria|Aspiration de chaises|Nettoyage de réfrigérateurs et micro-ondes|Nettoyage des équipements inox de cuisine",
+    "Petit self": "Remise en état du petit self|Aspiration de chaises|Nettoyage des équipements inox de cuisine",
+    "Grand self": "Remise en état du grand self|Aspiration de chaises|Nettoyage des équipements inox de cuisine",
+    "Sous-sol": "Nettoyage du sous-sol|Dépoussiérage des chemins de câbles|Enlèvement des toiles d’araignées|Nettoyage d’un local technique",
+    "Parking": "Nettoyage du parking|Nettoyage haute pression|Enlèvement des toiles d’araignées",
+    "Terrasse ou extérieur": "Nettoyage de terrasse|Nettoyage haute pression|Démoussage|Nettoyage de façade|Vitrerie extérieure|Nettoyage des abords et ramassage des déchets"
+  };
+  function proposer(zone, sol) {
+    var out = [];
+    [PAR_SOL[sol], PAR_ZONE[zone]].forEach(function (l) { if (l) l.split("|").forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); }); });
+    return out;
+  }
   function zoneCatalogue(ia) {
     ia.choisis = ia.choisis || [];
     var liste = h("div", { c: "dv-puces" }), pris = h("div", { c: "dv-puces" }), info = h("p", { c: "dv-note" });
@@ -427,11 +470,11 @@
     }
     function rend() {
       ia.q = q.value; ia.categorie = sel.value;
-      var r = chercher(ia.q, ia.categorie);
+      var libre = !ia.q.trim() && !ia.categorie, r = libre ? proposer(ia.zone, ia.sol) : chercher(ia.q, ia.categorie);
       liste.textContent = ""; pris.textContent = "";
       r.filter(function (x) { return ia.choisis.indexOf(x) < 0; }).forEach(function (x) { liste.appendChild(puce(x, false)); });
       ia.choisis.forEach(function (x) { pris.appendChild(puce(x, true)); });
-      info.textContent = ia.choisis.length ? "Votre sélection (" + ia.choisis.length + ")" : (!r.length && motsUtiles(ia.q).length ? "Rien dans la liste : écrivez-le dans la case ci-dessous." : "Choisissez une catégorie ou cherchez, puis touchez les prestations.");
+      info.textContent = ia.choisis.length ? "Votre sélection (" + ia.choisis.length + ")" : (!r.length && motsUtiles(ia.q).length ? "Rien dans la liste : écrivez-le dans la case ci-dessous." : libre && r.length ? "Proposé pour ce lieu : touchez les prestations." : "Choisissez un lieu, une catégorie, ou cherchez.");
     }
     // un seul bouton micro, sobre, pour la recherche
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition, micro = null;
@@ -439,14 +482,24 @@
       micro = h("button", { type: "button", c: "dv-b dv-micro", t: "🎤 Parler" });
       micro.onclick = function () {
         var rec = new SR(); rec.lang = "fr-FR"; micro.disabled = true; micro.textContent = "Je vous écoute…";
-        rec.onresult = function (e) { q.value = e.results[0][0].transcript.replace(/[.!?]+$/, ""); rend(); };
+        rec.onresult = function (e) { q.value = e.results[0][0].transcript.replace(/[.!?]+$/, ""); sel.value = ""; rend(); };
         rec.onerror = function () { msg("Micro indisponible : autorisez-le, ou écrivez.", true); };
         rec.onend = function () { micro.disabled = false; micro.textContent = "🎤 Parler"; };
         try { rec.start(); } catch (e) { rec.onend(); }
       };
     }
-    q.addEventListener("input", rend); sel.onchange = rend; rend();
-    return h("div", null, [champ("Catégorie", sel), h("div", { c: "ed-lab dv-l" }, [h("span", { t: "Chercher (écrit ou dicté)" }), q]), micro, liste, info, pris]);
+    q.addEventListener("input", function () { sel.value = ""; rend(); }); sel.onchange = function () { q.value = ""; rend(); };
+    var lieuSel = h("select", { "data-iv-no": "1" }), etageSel = h("select", { "data-iv-no": "1" }), solSel = h("select", { "data-iv-no": "1" });
+    [[lieuSel, ZONES, "zone"], [etageSel, ETAGES, "niveau"], [solSel, SOLS, "sol"]].forEach(function (s) {
+      s[1].forEach(function (x) { s[0].appendChild(h("option", { t: x || "Non précisé", value: x })); }); s[0].value = ia[s[2]] || "";
+      s[0].onchange = function () {
+        ia[s[2]] = s[0].value;
+        if (s[2] !== "sol") { ia.sol = solDe(ia.zone, ia.niveau || ""); solSel.value = ia.sol; }
+        q.value = ""; sel.value = ""; rend();   // on change de lieu : les propositions changent
+      };
+    });
+    rend();
+    return h("div", null, [champ("Lieu", lieuSel), champ("Étage", etageSel), champ("Nature du sol", solSel), champ("Catégorie", sel), h("div", { c: "ed-lab dv-l" }, [h("span", { t: "Chercher (écrit ou dicté)" }), q]), micro, liste, info, pris]);
   }
   function carteIA(d) {
     var ia = d.ia || (d.ia = { texte: "", res: null }); ia.photos = ia.photos || [];
@@ -487,8 +540,6 @@
     };
     rend();
     return h("div", { c: "ed-card dv-ia" }, [h("h3", { t: "IA IRIS : préparer le devis" }), h("p", { c: "dv-note", t: "Visible par vous seul : les agents et les postes n’apparaissent pas sur le devis." }), zoneCatalogue(ia), h("div", { c: "ed-lab dv-l" }, [h("span", { t: "Précisions (facultatif)" }), mots]),
-      choix("Lieu", "zone", ia, ZONES), choix("Étage", "niveau", ia, ETAGES),
-      choix("Nature du sol (si c’est un sol)", "sol", ia, ["", "Marbre", "Granit", "Pierre calcaire", "Parquet", "Moquette", "PVC / linoléum", "Thermoplastique", "Carrelage", "Béton ou résine", "Sans objet"]),
       choix("État", "etat", ia, ["", "Entretien courant", "Encrassé", "Très encrassé", "Rayé ou terni", "Fin de chantier"]),
       champ("Surface en m² (si connue)", saisie("text", ia.surface || "", function (v) { ia.surface = v; }, { inputmode: "decimal", maxlength: "8" })),
       zonePhotos(ia), go, etat, res]);
