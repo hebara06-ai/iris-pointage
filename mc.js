@@ -125,17 +125,27 @@
     function formulaire() {
       zForm.textContent = ""; var photos = [], retouche = false, tour = 0, minuterie = 0; brouillon = null;
       var etage = liste(ETAGES, "", "Choisir l’étage"), lieu = choixLieu(), prec = h("input", { type: "text", "data-iv-no": "1", maxlength: "120", placeholder: "Ex. porte 2235, côté fenêtres" }), texte = h("textarea", { maxlength: "500", placeholder: "Ex. la poignée de la porte est cassée. Vous pouvez dicter avec le micro du clavier." });
-      var fichier = h("input", { type: "file", accept: "image/*", multiple: "multiple", style: "display:none", "data-iv-no": "1" }), apercu = h("div", { c: "mc-vignettes" }), titre = h("b", { t: "Prendre ou choisir une photo" }), rond = h("i"), zone = h("span", { c: "mc-photo" }, [rond, titre, h("small", { t: "Touchez ici · 3 photos maximum" })]), choix = h("label", {}, [zone, fichier]);
+      var fichier = h("input", { type: "file", accept: "image/*", multiple: "multiple", style: "display:none", "data-iv-no": "1" }), apercu = h("div", { c: "mc-vignettes" }), titre = h("b", { t: "Prendre ou choisir une photo" }), rond = h("i"), zone = h("span", { c: "mc-photo" }, [rond, titre, h("small", { t: "Touchez ici · 3 photos maximum" })]), choix = h("label", {}, [zone, fichier]), galerie = null, autre = null;
+      /* Android : toucher la zone ouvre directement l’appareil photo ; la galerie reste proposée dessous. L’iPhone garde son menu. */
+      if (/Android/i.test(navigator.userAgent)) {
+        fichier.setAttribute("capture", "environment"); fichier.removeAttribute("multiple"); titre.textContent = "Prendre une photo";
+        galerie = h("input", { type: "file", accept: "image/*", multiple: "multiple", style: "display:none", "data-iv-no": "1" });
+        autre = h("div", {}, [h("button", { c: "mc-b", type: "button", t: "Choisir dans la galerie", clic: function () { galerie.click(); } }), galerie]);
+        autre.style.cssText = "display:grid;margin-top:10px";
+      }
       function montrer() {
         apercu.textContent = "";
         photos.forEach(function (p, i) { apercu.appendChild(h("div", {}, [h("img", { src: "data:image/jpeg;base64," + p, alt: "Photo " + (i + 1) }), h("button", { c: "mc-retire", type: "button", t: "Retirer", clic: function () { photos.splice(i, 1); montrer(); } })])); });
-        titre.textContent = photos.length ? "Ajouter une photo (" + photos.length + " sur 3)" : "Prendre ou choisir une photo";
+        titre.textContent = photos.length ? "Ajouter une photo (" + photos.length + " sur 3)" : galerie ? "Prendre une photo" : "Prendre ou choisir une photo";
+        if (autre) autre.style.display = photos.length < 3 ? "grid" : "none";
         choix.style.display = photos.length < 3 ? "" : "none"; revue.textContent = ""; brouillon = null; retouche = false;
       }
-      fichier.onchange = function () {
+      function recevoir() {
+        var fichier = this;
         var F = Array.prototype.slice.call(fichier.files || []), trop = F.length > 3 - photos.length; fichier.value = "";
         F.slice(0, 3 - photos.length).reduce(function (p, f) { return p.then(function () { return new Promise(function (ok) { reduire(f, function (u) { if (photos.length < 3) photos.push(u.split(",")[1]); montrer(); ok(); }); }); }); }, Promise.resolve()).then(function () { if (trop) message(zForm, "Trois photos au maximum.", true); bientot(300); });
-      };
+      }
+      fichier.onchange = recevoir; if (galerie) galerie.onchange = recevoir;
       rond.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>';
       var revue = h("div"), analyser = h("button", { c: "mc-b mc-or", type: "button", t: "Analyser la photo" }), envoi = identifiant();
       function saisie() { return { id: envoi, quand: Date.now(), admin: !!o.admin, etage: etage.value, lieu: lieu.value, precision: prec.value, texte: texte.value, photo: photos[0], photos: photos.slice() }; }
@@ -182,7 +192,7 @@
         };
         revue.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
-      [h("h3", { c: "mc-t", t: "Nouveau constat" }), h("div", {}, [choix, apercu]), champ("Étage", etage), champ("Lieu", lieu), champ("Localisation précise", prec), champ("Votre remarque", texte), h("div", { style: "margin-top:14px" }, [analyser]), revue, h("div", { c: "mc-msg" })].forEach(function (x) { zForm.appendChild(x); });
+      [h("h3", { c: "mc-t", t: "Nouveau constat" }), h("div", {}, autre ? [choix, autre, apercu] : [choix, apercu]), champ("Étage", etage), champ("Lieu", lieu), champ("Localisation précise", prec), champ("Votre remarque", texte), h("div", { style: "margin-top:14px" }, [analyser]), revue, h("div", { c: "mc-msg" })].forEach(function (x) { zForm.appendChild(x); });
     }
 
     function envois() {

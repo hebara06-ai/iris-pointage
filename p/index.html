@@ -159,7 +159,7 @@
 .ir-plus>summary::-webkit-details-marker{display:none}
 .ir-plus>div{margin-top:10px}
 </style>
-<script defer src="../mc.js?v=16"></script><style id="iris-accueil">
+<script defer src="../mc.js?v=17"></script><style id="iris-accueil">
 .c .accg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:22px 0 8px}
 .c .accadm{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin:18px 0 4px}
 .c .accadm button{width:100%!important;margin:0!important;padding:12px 8px!important;min-height:64px;font-size:14px!important;font-weight:600!important;line-height:1.35!important;background:transparent!important;color:#5d5a4e!important;border:1px solid #e6ddc4!important;border-radius:14px!important}
@@ -1674,7 +1674,7 @@ function cmaMessages(pm) {
   }
   M.rendFichiers = rendFichiers;
   inp.onchange = function () {
-    var liste = [].slice.call(inp.files || []); inp.value = "";
+    var liste = [].slice.call(this.files || []); this.value = "";
     liste.forEach(function (f) {
       var mime = cmaTypeFichier(f);
       if (!mime) { note("« " + f.name + " » n’est pas accepté : PDF, JPG, PNG ou HEIC seulement.", true); return; }
@@ -1689,6 +1689,10 @@ function cmaMessages(pm) {
       });
     });
   };
+  if (/Android/i.test(navigator.userAgent)) { /* Android : le bouton ci-dessus n’offre pas toujours l’appareil photo */
+    var cam = document.createElement("input"); cam.type = "file"; cam.accept = "image/*"; cam.setAttribute("capture", "environment"); cam.style.display = "none"; cam.onchange = inp.onchange; in_.appendChild(cam);
+    in_.appendChild(cmaBtn("Prendre une photo", "", function () { cam.click(); }));
+  }
   var out = cmaDiv("cmout"); in_.appendChild(out);
   var ap = cmaDiv("cmap"); ap.style.display = "none"; in_.appendChild(ap);
   var nt = cmaDiv("nt"); nt.style.cssText = "font-size:16px;color:#6b6755;margin:8px 0 0;min-height:20px"; nt.setAttribute("role", "status"); in_.appendChild(nt);
