@@ -303,6 +303,8 @@ html.gros body>.c[data-espace]{zoom:1.22!important}
 .suivi i.f{color:#04112c;border-top-color:#c9a24b}
 .suivi.oui i.f{border-top-color:#13813e}
 .suivi.non i.f{border-top-color:#b91c1c}
+.bbas.avecret{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:2px;padding-left:5px;padding-right:5px}
+.bbas.avecret button{font-size:10.5px!important}
 html body .c .accg{grid-auto-rows:1fr}
 html body .c .accg>button.tud{grid-column:auto!important;min-height:0!important}
 .c .retz{min-height:48px;display:flex;align-items:flex-start;justify-content:flex-start}
@@ -473,7 +475,8 @@ if(DEMOP){info.remove();peindre();return}
 var garde={};try{var m=JSON.parse(localStorage.getItem("iris-demandes"));if(m&&m.d===cle)garde=m.s||{}}catch(e){}for(var k in garde)S[k]=garde[k];peindre();
 var reste=3,fini=function(){if(--reste)return;if(!info.isConnected)return;var n=Object.keys(manque).length;if(n)info.textContent="Liste incomplète ou ancienne : pas de réseau.";else info.remove();try{var s={r:S.r,s:S.s,g:S.g};localStorage.setItem("iris-demandes",JSON.stringify({d:cle,s:s}))}catch(e){}peindre()};
 Object.keys(lire).forEach(function(k){var a=lire[k];try{var R=google.script.run.withSuccessHandler(function(d){if(d&&d.ok)S[k]=a[1](d);else manque[k]=1;fini()}).withFailureHandler(function(){manque[k]=1;fini()});R[a[0]](DEV)}catch(e){manque[k]=1;fini()}})}
-function retourSuit(b){var z=el("div","retz");z.appendChild(b);c.appendChild(z);if(!window.IntersectionObserver)return;var o=new IntersectionObserver(function(l){var e=l[l.length-1];if(!z.isConnected){o.disconnect();return}b.classList.toggle("flot",!e.isIntersecting&&e.boundingClientRect.top<0)});o.observe(z)}
+// en haut de page : bouton Retour ; plus bas : il se range dans la barre, sans rien cacher
+function retourSuit(b){var z=el("div","retz");z.appendChild(b);c.appendChild(z);if(!window.IntersectionObserver)return;var o=new IntersectionObserver(function(l){var e=l[l.length-1];if(!z.isConnected){o.disconnect();return}var bas=!e.isIntersecting&&e.boundingClientRect.top<0,n=c.querySelector(".bbas"),dans=n&&n.querySelector('[data-bb="rt"]'),barre=n&&getComputedStyle(n).display!=="none";b.classList.toggle("flot",bas&&!barre);if(bas&&barre&&!dans){var x=el("button","");x.type="button";x.setAttribute("data-bb","rt");x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>Retour</span>';x.onclick=function(){b.click()};n.insertBefore(x,n.firstChild);n.classList.add("avecret")}else if(dans&&!(bas&&barre)){dans.remove();n.classList.remove("avecret")}});o.observe(z)}
 function sectionRendu(r){var ret=el("button","retour","‹ Retour");ret.type="button";ret.onclick=function(){ouvrirVue("h",REEL&&!DEMOP?REEL:r)};retourSuit(ret);c.appendChild(el("div","titrev",TITRES[VUE]||""));scoreSection(c,r,VUE);if(VUE==="m"){if(window.IrisMC)IrisMC.monter(c,{admin:false,demo:function(){return DEMOP},cle:function(){return DEV}})}else if(VUE==="c")corpsConges(r);else if(VUE==="r")corpsRetards(r);else if(VUE==="t")corpsHeures(r);else if(VUE==="w")blocPlanning(r,"Les 14 prochains jours");else if(VUE==="d")corpsDemandes(r);else if(VUE==="g"){corpsGA(r);blocBulletins(r)}else corpsAbs(r)}/* IRIS — onglet agent « Gestion administrative » (ajout isolé).
    Réutilise les composants de p/index.html : el, c, vide, run, runK, toastD, visionneuse, lirePJ, jetonPJ, DEV, REEL, espace.
    Intégration (après accord) : coller ce bloc avant « function niv », ajouter ["g","Gestion administrative"] au sélecteur d'onglets et « else if(VUE==="g")corpsGA(r) » dans espaceRendu. */
