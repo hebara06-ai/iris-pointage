@@ -4,7 +4,9 @@
 (function () {
   "use strict";
   var h, appel, msg, noeud, zone, M = null, LISTE = [], NUMS = [], F = null, pret = null;
-  var tdb = null;
+  var tdb = null, expressEnCours = false;
+  function etape_(n, t) { var e = h("div", { c: "ir-etape" }, [h("i", { t: String(n) })]); e.appendChild(document.createTextNode(t)); return e; }   // même repère numéroté que « Qui et quand »
+  function rang(a, b) { return h("div", { c: "ed-row dv-rang" }, [a, b]); }
   var W = 595.276, H = 841.89, BLEU = "#0095da", NUIT = "#222e3a", PALE = "#eef6fb";
   var BASE = (document.currentScript && document.currentScript.src || "../dv/dv.js").replace(/dv\.js.*$/, "");
 
@@ -513,13 +515,15 @@
       };
     });
     rend();
-    return h("div", null, [champ("Lieu", lieuSel), champ("Étage", etageSel), champ("Nature du sol", solSel), champ("Catégorie", sel), h("div", { c: "ed-lab dv-l" }, [h("span", { t: "Chercher (écrit ou dicté)" }), q]), micro, liste, info, pris]);
+    return h("div", null, [etape_(1, "Où"), rang(champ("Lieu", lieuSel), champ("Étage", etageSel)), rang(champ("Nature du sol", solSel), choix("État", "etat", ia, ["", "Entretien courant", "Encrassé", "Très encrassé", "Rayé ou terni", "Fin de chantier"])),
+      etape_(2, "Quoi"), rang(champ("Catégorie", sel), h("div", { c: "ed-lab dv-l" }, [h("span", { t: "Chercher" }), q, micro])), liste, info, pris]);
   }
   function carteIA(d) {
     var ia = d.ia || (d.ia = { texte: "", res: null }); ia.photos = ia.photos || [];
     var res = h("div"), etat = h("p", { c: "dv-note", role: "status" });
     var mots = saisie("textarea", ia.texte, function (v) { ia.texte = v; }, { rows: "3", maxlength: "1500", placeholder: "Ex. décapage et cristallisation du sol du hall (80 m²), nettoyage et débarrassement du mobilier" });
     var go = h("button", { c: "dv-b dv-or", t: "IRIS analyse", type: "button" });
+    if (ia.enCours) { go.disabled = true; etat.textContent = "IRIS analyse…"; }
     function rend() {
       res.textContent = ""; var r = ia.res; if (!r) return;
       var prix = Math.round(r.heures * nombre(d.taux) * 100) / 100;
@@ -544,19 +548,20 @@
       var demande = (ia.choisis || []).concat(ia.texte.trim() ? [ia.texte.trim()] : []).join("\n");
       if (demande.length < 4) return msg("Choisissez ou écrivez les travaux.", true);
       if (lieu) demande += "\nLieu : " + lieu;
-      go.disabled = true; res.textContent = ""; etat.textContent = "IRIS analyse… (jusqu’à une minute)";
-      var secours = setTimeout(function () { go.disabled = false; etat.textContent = "Pas de réponse : réessayez."; }, 150000);
+      if (ia.enCours) return;
+      ia.enCours = true; go.disabled = true; res.textContent = ""; etat.textContent = "IRIS analyse… (jusqu’à une minute)";
+      var secours = setTimeout(function () { ia.enCours = false; go.disabled = false; etat.textContent = "Pas de réponse : réessayez."; }, 150000);
       appel("adminDevisIA", { texte: demande, sol: ia.sol, etat: ia.etat, surface: ia.surface, photos: ia.photos.map(function (u) { return u.split(",")[1]; }) }, function (r) {
-        clearTimeout(secours); go.disabled = false; etat.textContent = "";
+        clearTimeout(secours); ia.enCours = false; go.disabled = false; etat.textContent = "";
         if (!r || !r.ok) { etat.textContent = (r && r.msg) || "Analyse impossible."; return; }
-        ia.res = r; rend();
+        ia.res = r;
+        if (!res.isConnected) { if (F && F.d === d) formulaire(); return; }
+        rend();
       });
     };
     rend();
-    return h("div", { c: "ed-card dv-ia" }, [h("h3", { t: "IA IRIS : préparer le devis" }), h("p", { c: "dv-note", t: "Visible par vous seul : les agents et les postes n’apparaissent pas sur le devis." }), zoneCatalogue(ia), h("div", { c: "ed-lab dv-l" }, [h("span", { t: "Précisions (facultatif)" }), mots]),
-      choix("État", "etat", ia, ["", "Entretien courant", "Encrassé", "Très encrassé", "Rayé ou terni", "Fin de chantier"]),
-      champ("Surface en m² (si connue)", saisie("text", ia.surface || "", function (v) { ia.surface = v; }, { inputmode: "decimal", maxlength: "8" })),
-      zonePhotos(ia), go, etat, res]);
+    return h("div", { c: "ed-card dv-ia" }, [h("h3", { t: "IA IRIS : préparer le devis" }), h("p", { c: "dv-note", t: "Visible par vous seul : les agents et les postes n’apparaissent pas sur le devis." }), zoneCatalogue(ia), etape_(3, "Précisions (facultatif)"), h("div", { c: "ed-lab dv-l" }, [mots]),
+      rang(champ("Surface en m²", saisie("text", ia.surface || "", function (v) { ia.surface = v; }, { inputmode: "decimal", maxlength: "8" })), h("div", { c: "ed-lab dv-l" }, [h("span", { t: "Photos" }), zonePhotos(ia)])), go, etat, res]);
   }
   // Devis express : une phrase (dite ou écrite), IRIS remplit tout, il ne reste qu’à valider l’aperçu
   function carteExpress(d) {
@@ -576,16 +581,25 @@
       };
     }
     var go = h("button", { type: "button", c: "dv-b dv-or dv-gros", t: "Créer mon devis" });
+    if (expressEnCours) { go.disabled = true; etat.textContent = "IRIS prépare votre devis…"; }
     go.onclick = function () {
+      if (rec) { var r0 = rec; r0.onend = function () { rec = null; micro.textContent = "🎤 Dicter"; go.onclick(); }; return r0.stop(); }   // la fin de la phrase dictée arrive avant le départ
       var demande = zone_.value.trim();
       if (demande.length < 4) return msg("Dites ou écrivez les travaux.", true);
-      if (rec) rec.stop();
+      if (expressEnCours) return;
+      var depart = F; expressEnCours = true;
       go.disabled = true; etat.textContent = "IRIS prépare votre devis… (jusqu’à une minute)";
-      var secours = setTimeout(function () { go.disabled = false; etat.textContent = "Pas de réponse : réessayez."; }, 150000);
+      function libre(t) { expressEnCours = false; go.disabled = false; etat.textContent = t || ""; }
+      var abandon = false, secours = setTimeout(function () { abandon = true; libre("Pas de réponse : réessayez."); }, 150000);
       appel("adminDevisIA", { texte: demande }, function (r) {
-        clearTimeout(secours); go.disabled = false; etat.textContent = "";
-        if (!r || !r.ok) { etat.textContent = (r && r.msg) || "Analyse impossible."; return; }
-        d.details = r.travaux.join("\n") || demande; d.designation = r.travaux.length > 1 ? r.designation : ""; d.heures = String(r.heures).replace(".", ",");
+        if (abandon) return;
+        clearTimeout(secours); libre();
+        if (!r || !r.ok || !r.heures) { etat.textContent = (r && r.msg) || "Analyse impossible."; return; }
+        if (F !== depart) return msg("Devis express ignoré : un autre devis a été ouvert entre-temps.", true);
+        if (F.existe) { F = neuf(); F.express = demande; }   // ne jamais écraser un devis déjà enregistré
+        d = F.d;
+        if (!nombre(d.taux)) return msg("Indiquez le taux horaire.", true);
+        d.details = (r.travaux || []).join("\n") || demande; d.designation = (r.travaux || []).length > 1 ? r.designation : ""; d.heures = String(r.heures).replace(".", ",");
         d.ia = { texte: demande, res: r, photos: [] };
         formulaire();
         ressources().then(function (R) { apercu(R, r); }, function () { msg("Police ou logo non chargés : vérifiez la connexion.", true); });
@@ -656,12 +670,14 @@
   // ---------- tableau de bord et liste des devis (classés par date et heure) ----------
   var STATUTS = [["attente", "En attente", "#f59e0b"], ["envoye", "Envoyés", "#22c6d6"], ["valide", "Validés", "#22c55e"], ["refuse", "Refusés", "#ef4444"], ["annule", "Annulés", "#cbb785"]];
   var UN = { attente: "En attente", envoye: "Envoyé", valide: "Validé", refuse: "Refusé", annule: "Annulé" };
-  var vue = { periode: "", statut: "" };
+  var vue = { periode: "", statut: "", q: "" };
   function statutDe(x) { return x.statut || (x.envoi ? "envoye" : "attente"); }
   function heureDe(x) { var m = /(\d{1,2}):(\d{2})/.exec(x.quand || ""); return m ? ("0" + m[1]).slice(-2) + ":" + m[2] : ""; }
+  function dimanche() { var j = new Date(lundi() + "T12:00:00Z"); j.setUTCDate(j.getUTCDate() + 6); return j.toISOString().slice(0, 10); }
   function lundi() { var j = new Date(aujourdhui() + "T12:00:00Z"); j.setUTCDate(j.getUTCDate() - (j.getUTCDay() + 6) % 7); return j.toISOString().slice(0, 10); }
-  function dansPeriode(x) { return !vue.periode || (vue.periode === "semaine" ? x.date >= lundi() && x.date <= aujourdhui() : x.date.slice(0, 7) === vue.periode); }
+  function dansPeriode(x) { return !vue.periode || (vue.periode === "semaine" ? x.date >= lundi() && x.date <= dimanche() : x.date.slice(0, 7) === vue.periode); }
   function montantDe(l) { return l.reduce(function (t, x) { return t + nombre(String(x.total || "").replace(/[^\d,.-]/g, "")); }, 0); }
+  function remplacer() { return !F || F.existe || !F.d.details || window.confirm("Le devis en cours n’est pas enregistré. Le remplacer ?"); }
   function historique() {
     var bloc = h("div", { c: "dv-suivi" }); zone.appendChild(bloc);
     (function rend() {
@@ -671,27 +687,38 @@
       per.value = vue.periode; per.onchange = function () { vue.periode = per.value; rend(); };
       var L = LISTE.filter(dansPeriode);
       var voir = function (s) { return function () { vue.statut = s; rend(); var c = bloc.querySelector(".dv-liste"); if (c) c.scrollIntoView({ block: "start", behavior: "smooth" }); }; };
-      bloc.appendChild(h("div", { c: "ed-card" }, [champ("Période affichée", per), h("div", { c: "dv-total", t: "Total : " + euros(montantDe(L)) + " HT · validé : " + euros(montantDe(L.filter(function (x) { return statutDe(x) === "valide"; }))) })]));
+      var fst = h("select", { "data-iv-no": "1", "aria-label": "Statut" }, [h("option", { value: "", t: "Tous les statuts" })].concat(STATUTS.map(function (s) { return h("option", { value: s[0], t: s[1] }); })));
+      fst.value = vue.statut; fst.onchange = function () { vue.statut = fst.value; rend(); };
+      bloc.appendChild(h("div", { c: "ed-card" }, [h("h3", { t: "Retrouver un devis" }), rang(champ("Période", per), champ("Statut", fst)), h("div", { c: "dv-total", t: "Total : " + euros(montantDe(L)) + " HT · validé : " + euros(montantDe(L.filter(function (x) { return statutDe(x) === "valide"; }))) })]));
       // même tableau de bord que les congés
       if (tdb) tdb("Tableau de bord des devis", "devis", [], STATUTS.map(function (s) { return { n: s[1], v: L.filter(function (x) { return statutDe(x) === s[0]; }).length, c: s[2], go: voir(s[0]) }; })).forEach(function (n) { bloc.appendChild(n); });
       var M2 = L.filter(function (x) { return !vue.statut || statutDe(x) === vue.statut; }).sort(function (a, b) { return (b.date + heureDe(b)).localeCompare(a.date + heureDe(a)); });
       var c = h("div", { c: "ed-card dv-liste" }, [h("h3", { t: "Devis enregistrés (" + M2.length + ")" })]);
-      if (vue.statut) { var tous = h("button", { c: "dv-b", type: "button", t: "Voir tous les statuts" }); tous.onclick = function () { vue.statut = ""; rend(); }; c.appendChild(tous); }
+      var rq = h("input", { type: "search", "data-iv-no": "1", placeholder: "Rechercher : numéro, travaux, date…", "aria-label": "Rechercher un devis" }); rq.value = vue.q;
+      var lignesDevis = h("div"), aucun = h("p", { c: "ed-vide", t: "Aucun devis ne correspond." });
+      function filtre() {
+        var mots = simple(rq.value).split(/\s+/).filter(Boolean), vus = 0; vue.q = rq.value;
+        [].forEach.call(lignesDevis.children, function (l) { var t = simple(l.querySelector("div").textContent), ok = mots.every(function (m) { return t.indexOf(m) >= 0; }); l.style.display = ok ? "" : "none"; if (ok) vus++; });
+        aucun.style.display = !vus && mots.length && lignesDevis.children.length ? "" : "none";
+      }
+      rq.oninput = filtre; c.appendChild(rq);
       if (!M2.length) c.appendChild(h("p", { c: "ed-vide", t: LISTE.length ? "Aucun devis pour ce choix." : "Aucun devis enregistré depuis IRIS." }));
       M2.forEach(function (x) {
         var pdfB = h("button", { c: "dv-b", t: "PDF", type: "button" }), mod = h("button", { c: "dv-b", t: "Modifier", type: "button" }), dup = h("button", { c: "dv-b", t: "Copier", type: "button" });
         var d = copie(x.d); d.num = x.num; d.date = x.date;
-        pdfB.onclick = function () { ressources().then(function (R) { pdf(dessinerDevis(d, R), R).then(function (b) { partager(b, nomFichier(d)); }); }, function () { msg("Police ou logo non chargés.", true); }); };
-        mod.onclick = function () { F = { id: x.id, d: d, auto: false, garder: false }; formulaire(); zone.scrollIntoView({ block: "start" }); };
-        dup.onclick = function () { F = neuf(x.d); formulaire(); zone.scrollIntoView({ block: "start" }); };
+        pdfB.onclick = function () { ressources().then(function (R) { pdf(dessinerDevis(d, R), R).then(function (b) { partager(b, nomFichier(d)); }, function () { msg("Le PDF n’a pas pu être créé.", true); }); }, function () { msg("Police ou logo non chargés.", true); }); };
+        mod.onclick = function () { if (!remplacer()) return; F = { id: x.id, d: d, auto: false, garder: false, existe: true }; formulaire(); zone.scrollIntoView({ block: "start" }); };
+        dup.onclick = function () { if (!remplacer()) return; F = neuf(x.d); formulaire(); zone.scrollIntoView({ block: "start" }); };
         var st = h("select", { "data-iv-no": "1", "aria-label": "Statut du devis " + x.num }, STATUTS.map(function (s) { return h("option", { value: s[0], t: UN[s[0]] }); }));
         st.value = statutDe(x);
         st.onchange = function () {
           var avant = statutDe(x); st.disabled = true;
+          setTimeout(function () { if (st.disabled && st.isConnected) { st.disabled = false; st.value = statutDe(x); msg("Pas de réponse : réessayez.", true); } }, 30000);
           appel("adminDevisStatut", { id: x.id, statut: st.value }, function (r) { if (r && r.ok) { x.statut = st.value; msg("Devis N° " + x.num + " : " + UN[x.statut].toLowerCase() + "."); rend(); } else { st.disabled = false; st.value = avant; msg((r && r.msg) || "Impossible.", true); } });
         };
-        c.appendChild(h("div", { c: "dv-h" }, [h("div", {}, [h("b", { t: "N° " + x.num + " · " + x.total }), h("small", { t: frDate(x.date) + (heureDe(x) ? " à " + heureDe(x) : "") + " · " + (lignes(x.d.details)[0] || "") }), h("small", { t: x.envoi ? "Envoyé à " + x.envoi : "Pas envoyé par IRIS" })]), st, h("div", { c: "dv-hb" }, [pdfB, mod, dup])]));
+        lignesDevis.appendChild(h("div", { c: "dv-h" }, [h("div", {}, [h("b", { t: "N° " + x.num + " · " + x.total }), h("small", { t: frDate(x.date) + (heureDe(x) ? " à " + heureDe(x) : "") + " · " + (lignes(x.d.details)[0] || "") }), h("small", { t: x.envoi ? "Envoyé à " + x.envoi : "Pas envoyé par IRIS" })]), st, h("div", { c: "dv-hb" }, [pdfB, mod, dup])]));
       });
+      c.appendChild(lignesDevis); c.appendChild(aucun); filtre();
       bloc.appendChild(c);
     })();
   }
@@ -710,13 +737,16 @@
     fermer.onclick = function () { ov.remove(); };
     var envoyer = h("button", { c: "dv-b dv-or", t: "Confirmer et envoyer", type: "button" }), garder = h("button", { c: "dv-b" + (vers.length ? "" : " dv-or"), t: vers.length ? "Confirmer sans envoyer" : "Confirmer", type: "button" });
     function occupe(v, t) { envoyer.disabled = garder.disabled = fermer.disabled = v; etat.textContent = t || ""; }
+    var tentative = 0;
     function confirmer(avecEnvoi) {
+      var essai = ++tentative;
       occupe(true, "Enregistrement…");
-      var secours = setTimeout(function () { occupe(false, "Pas de réponse : réessayez."); }, 45000), modele = copie(M); delete modele.dernier;
+      var secours = setTimeout(function () { tentative++; occupe(false, "Pas de réponse : réessayez."); }, 45000), modele = copie(M); delete modele.dernier;
       if (F.garder) { CHAMPS.forEach(function (k) { modele[k] = d[k]; M[k] = copie(d[k]); }); modele.taux = d.taux; M.taux = d.taux; }
       var aGarder = copie(d); delete aGarder.ia;
       appel("adminDevisEnregistrer", { id: F.id, num: d.num, date: d.date, total: euros(total(d)), d: aGarder, modele: modele }, function (r) {
         clearTimeout(secours);
+        if (essai !== tentative || !ov.isConnected) return;   // aperçu fermé ou nouvelle tentative : on n’envoie rien
         if (!r || !r.ok) return occupe(false, (r && r.msg) || "Enregistrement impossible.");
         if (r.num !== d.num) { d.num = F.d.num = r.num; pages = dessinerDevis(d, R); images(); occupe(false, "Ce numéro existait déjà : le devis est enregistré sous le N° " + r.num + ". Vérifiez puis confirmez de nouveau."); return; }
         if (NUMS.indexOf(r.num) < 0) NUMS.push(r.num);
@@ -729,9 +759,10 @@
           var nv = h("button", { c: "dv-b", t: "Terminer", type: "button" }); nv.onclick = function () { ov.remove(); F = null; charger(); };
           bas.appendChild(tel); bas.appendChild(nv);
         }
-        if (!avecEnvoi) return fini("Devis N° " + d.num + " enregistré.");
+        if (!avecEnvoi) { F.existe = true; return fini("Devis N° " + d.num + " enregistré."); }
         occupe(true, "Envoi du PDF…");
-        var sec2 = setTimeout(function () { occupe(false, "Pas de réponse : vérifiez « Devis enregistrés » avant de renvoyer."); }, 60000);
+        F.existe = true;
+        var sec2 = setTimeout(function () { etat.textContent = "Réponse lente : ne renvoyez pas, vérifiez « Devis enregistrés »."; fermer.disabled = false; }, 60000);
         b64(blob).then(function (s) {
           appel("adminDevisEnvoyer", { id: F.id, num: d.num, vers: vers, sujet: sujet, message: zMsg.value, nom: nom, pdf: s }, function (e) {
             clearTimeout(sec2);
@@ -750,13 +781,14 @@
   }
   function charger() {
     if (!M) { zone.textContent = ""; zone.appendChild(h("p", { c: "ed-vide", t: "Chargement…" })); }
+    if (!M) setTimeout(function () { if (M) return; var b = h("button", { c: "dv-b dv-or", type: "button", t: "Réessayer" }); b.onclick = charger; zone.textContent = ""; zone.appendChild(h("p", { c: "ed-vide", t: "Pas de réponse du serveur." })); zone.appendChild(b); }, 30000);
     appel("adminDevisLire", {}, function (r) {
       if (!r || !r.ok) return msg((r && r.msg) || "Devis indisponibles.", true);
       M = r.modele; M.dest = M.dest || []; LISTE = r.devis || []; NUMS = r.numeros || [];
       if (!F) F = neuf(); formulaire();
     });
   }
-  var CSS = ".dv{max-width:760px;margin:0 auto;text-align:center}.dv .ed-card{display:block}.dv-l{display:block;margin:12px 0;text-align:center}.dv input[type=text],.dv input[type=date],.dv input[type=email],.dv textarea,.dv-env textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;text-align:center;padding:11px;border:1px solid #d8d0bb;border-radius:12px;background:#fff;color:#0b1a2b}.dv-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}.dv-total{margin-top:10px;padding:14px;border-radius:14px;background:#222e3a;color:#fff;font-size:20px;font-weight:700}.dv-det summary{cursor:pointer;font-weight:700;padding:6px}.dv-c{display:flex;gap:10px;align-items:center;justify-content:center;margin:10px 0;cursor:pointer;overflow-wrap:anywhere}.dv-c input{width:22px;height:22px;flex:0 0 auto}.dv-d{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}.dv-aj{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}.dv-b{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid #c9a24b;background:#fffdf6;color:#0b1a2b;font:inherit;font-weight:700;cursor:pointer}.dv-or{background:#0b1a2b;color:#fff;border-color:#0b1a2b}.dv-b:disabled{opacity:.55}.dv>.dv-b{width:100%;margin:6px 0 16px;font-size:17px}.dv-x{border:0;background:none;color:#8b1d1d;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}.dv-h{border-top:1px solid #ece6d6;padding:12px 0}.dv-h small{display:block;color:#6e6a60;overflow-wrap:anywhere}.dv-hb{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}.dv-ov{position:fixed;inset:0;z-index:2147483000;background:#4b5563;display:flex;flex-direction:column}.dv-pages{flex:1;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;text-align:center;-webkit-overflow-scrolling:touch}.dv-pages img{display:block;width:100%;max-width:760px;margin:0 auto 10px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35)}.dv-env{max-width:760px;box-sizing:border-box;margin:0 auto;background:#fff;border-radius:14px;padding:14px;color:#0b1a2b;overflow-wrap:anywhere}.dv-env label{display:block;margin-top:10px}.dv-ia>.dv-b,.dv-ia div>.dv-b{width:100%;margin-top:10px}.dv-suivi select{font:inherit;font-size:16px;padding:9px;border-radius:12px;border:1px solid #d8d0bb;background:#fff;color:#0b1a2b;max-width:100%;text-align:center}.dv-express{border:2px solid #c9a227}.dv-gros{min-height:52px;font-size:17px}.dv-express textarea{margin-top:10px}.dv-micro{display:block;margin:6px auto 0}.dv-puces{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}.dv-p{font:600 13px/1.3 inherit;font-family:inherit;padding:8px 12px;border-radius:999px;border:1px solid #d8c9a3;background:#fff;color:#0b1a2e}.dv-p.on{background:#0b1a2e;border-color:#0b1a2e;color:#fff}.dv-ia input[type=text]{width:100%;box-sizing:border-box;text-align:center}.dv-ia a{display:block;width:100%;text-align:center;margin-top:4px;font-size:13px;overflow-wrap:anywhere}.dv-ia select{width:100%;font:inherit;text-align:center;padding:10px}.dv-vign{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}.dv-vign figure{position:relative;margin:0;width:72px;height:72px}.dv-vign img{width:100%;height:100%;object-fit:cover;border-radius:10px}.dv-vign button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:#0b1a2e;color:#fff;font:700 15px/24px system-ui}.dv-note{font-size:13px;color:#6e6a60;margin:8px 0}.dv-etat{margin:0;padding:4px 12px;text-align:center;color:#fff;font-weight:700}.dv-bas{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#1f2937}";
+  var CSS = ".dv{max-width:760px;margin:0 auto;text-align:center}.dv .ed-card{display:block}.dv-l{display:block;margin:12px 0;text-align:center}.dv input[type=text],.dv input[type=date],.dv input[type=email],.dv textarea,.dv-env textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;text-align:center;padding:11px;border:1px solid #d8d0bb;border-radius:12px;background:#fff;color:#0b1a2b}.dv-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}.dv-total{margin-top:10px;padding:14px;border-radius:14px;background:#222e3a;color:#fff;font-size:20px;font-weight:700}.dv-det summary{cursor:pointer;font-weight:700;padding:6px}.dv-c{display:flex;gap:10px;align-items:center;justify-content:center;margin:10px 0;cursor:pointer;overflow-wrap:anywhere}.dv-c input{width:22px;height:22px;flex:0 0 auto}.dv-d{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}.dv-aj{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}.dv-b{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid #c9a24b;background:#fffdf6;color:#0b1a2b;font:inherit;font-weight:700;cursor:pointer}.dv-or{background:#0b1a2b;color:#fff;border-color:#0b1a2b}.dv-b:disabled{opacity:.55}.dv>.dv-b{width:100%;margin:6px 0 16px;font-size:17px}.dv-x{border:0;background:none;color:#8b1d1d;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}.dv-h{border-top:1px solid #ece6d6;padding:12px 0}.dv-h small{display:block;color:#6e6a60;overflow-wrap:anywhere}.dv-hb{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}.dv-ov{position:fixed;inset:0;z-index:2147483000;background:#4b5563;display:flex;flex-direction:column}.dv-pages{flex:1;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;text-align:center;-webkit-overflow-scrolling:touch}.dv-pages img{display:block;width:100%;max-width:760px;margin:0 auto 10px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35)}.dv-env{max-width:760px;box-sizing:border-box;margin:0 auto;background:#fff;border-radius:14px;padding:14px;color:#0b1a2b;overflow-wrap:anywhere}.dv-env label{display:block;margin-top:10px}.dv-ia>.dv-b,.dv-ia div>.dv-b{width:100%;margin-top:10px}.dv .dv-rang{display:grid!important;grid-template-columns:minmax(0,1fr);gap:0 24px;align-items:end;margin:0!important}@media(min-width:640px){.dv .dv-rang{grid-template-columns:repeat(2,minmax(0,1fr))}}.dv-rang>*{min-width:0;width:100%}.dv input[type=search]{width:100%;box-sizing:border-box;font:inherit;font-size:16px;text-align:center;padding:11px;border:1px solid #d8d0bb;border-radius:12px;background:#fff;margin:6px 0}.dv-suivi select{font:inherit;font-size:16px;padding:9px;border-radius:12px;border:1px solid #d8d0bb;background:#fff;color:#0b1a2b;max-width:100%;text-align:center}.dv-express{border:2px solid #c9a227}.dv-gros{min-height:52px;font-size:17px}.dv-express textarea{margin-top:10px}.dv-micro{display:block;margin:6px auto 0}.dv-puces{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}.dv-p{font:600 13px/1.3 inherit;font-family:inherit;padding:8px 12px;border-radius:999px;border:1px solid #d8c9a3;background:#fff;color:#0b1a2e}.dv-p.on{background:#0b1a2e;border-color:#0b1a2e;color:#fff}.dv-ia input[type=text]{width:100%;box-sizing:border-box;text-align:center}.dv-ia a{display:block;width:100%;text-align:center;margin-top:4px;font-size:13px;overflow-wrap:anywhere}.dv-ia select{width:100%;font:inherit;text-align:center;padding:10px}.dv-vign{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}.dv-vign figure{position:relative;margin:0;width:72px;height:72px}.dv-vign img{width:100%;height:100%;object-fit:cover;border-radius:10px}.dv-vign button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:#0b1a2e;color:#fff;font:700 15px/24px system-ui}.dv-note{font-size:13px;color:#6e6a60;margin:8px 0}.dv-etat{margin:0;padding:4px 12px;text-align:center;color:#fff;font-weight:700}.dv-bas{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#1f2937}";
   window.IrisDevis = {
     dessiner: dessinerDevis, pdf: pdf, toile: toile, ressources: ressources,
     monter: function (conteneur, o) {

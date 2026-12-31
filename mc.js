@@ -267,8 +267,10 @@
     }
 
     var choix = { mois: "", agent: "", ouvert: true, verif: {} };
+    var vuPrimes = "";
     function cagnottes(p) {
       zPrimes.textContent = ""; if (!p) return;
+      vuPrimes = JSON.stringify(p);
       var P1 = p.paliers[0], P2 = p.paliers[1], mois = choix.mois && p.comptes[choix.mois] ? choix.mois : p.courant;
       var nomMois = function (m) { return new Date(2000 + +m.slice(0, 2), +m.slice(2) - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }); };
       var du = function (n) { return n >= P2[0] ? P2[1] : n >= P1[0] ? P1[1] : 0; };
@@ -311,15 +313,17 @@
       };
       var lancer = function (debut) {
         if (!debut) v = choix.verif[id] = { resultats: [], fini: false };
-        v.encours = true; peindre();
+        v.encours = true; afficher();
         appeler("mcAction", { action: "verifier", cle: x.cle, mois: mois, debut: debut }, function (r) {
-          if (!r || !r.ok) { v.encours = false; v.erreur = (r && r.msg) || "Vérification impossible."; return peindre(); }
+          if (!r || !r.ok) { v.encours = false; v.erreur = (r && r.msg) || "Vérification impossible."; return afficher(); }
           v.total = r.total; v.resultats = v.resultats.concat(r.resultats); v.erreur = "";
-          if (r.suite !== null && document.body.contains(zone)) return lancer(r.suite);
-          v.encours = false; v.fini = r.suite === null; peindre();
-        }, function (m) { v.encours = false; v.erreur = m; peindre(); });
+          if (r.suite !== null) return lancer(r.suite);
+          v.encours = false; v.fini = r.suite === null; afficher();
+        }, function (m) { v.encours = false; v.erreur = m; afficher(); });
       };
+      var afficher = function () { (v && v.voir || peindre)(); };
       var peindre = function () {
+        if (v) v.voir = peindre;
         liste.textContent = ""; if (!v) { info.textContent = ""; return; }
         var vus = {}, douteux = [], nonLus = 0;
         v.resultats.forEach(function (r) {
@@ -344,10 +348,11 @@
     }
     // en direct chez le responsable : les cagnottes se relisent toutes les 20 secondes tant que la section est à l’écran
     if (o.admin) var direct = setInterval(function () {
-      if (!document.body.contains(zPrimes)) return clearInterval(direct);
+      if (!document.body.contains(zPrimes)) return;   // panneau fermé : on patiente, il peut revenir
+      if (zPrimes.querySelector(".mc-verp img, .mc-ver button:disabled")) return;   // photos en cours d’examen : ne rien effacer
       if (document.hidden || zPrimes.contains(document.activeElement) && /SELECT/.test(document.activeElement.tagName)) return;
       if (Object.keys(choix.verif).some(function (k) { return choix.verif[k].encours; })) return;
-      appeler("mcListe", {}, function (r) { if (r && r.ok) cagnottes(r.primes); }, function () { });
+      appeler("mcListe", {}, function (r) { if (r && r.ok && JSON.stringify(r.primes) !== vuPrimes) cagnottes(r.primes); }, function () { });
     }, 20000);
     function charger() {
       appeler("mcListe", {}, function (r) { if (!r || !r.ok) { zStats.textContent = ""; zStats.appendChild(h("p", { c: "mc-ia", t: (r && r.msg) || "Indisponible." })); return; } donnees = r; zListe.style.display = ""; stats(); dessinerListe(); if (o.admin) cagnottes(r.primes); }, function (m) { zStats.textContent = ""; zStats.appendChild(h("p", { c: "mc-ia", t: navigator.onLine ? m : "Hors ligne : vos compteurs reviendront avec le réseau." })); if (!donnees) zListe.style.display = "none"; });
