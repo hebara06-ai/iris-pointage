@@ -325,6 +325,14 @@ html.gros body>.c[data-espace]{zoom:1.22!important}
 .aidv1 img{width:100%;height:100%;object-fit:cover}
 .aidv1 span{font-size:10px;word-break:break-all}
 .aidv1 i{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;background:#0a1b39;color:#fff;font:700 15px/22px system-ui;font-style:normal}
+.aidbx .iv-bar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.aidbx .iv-bar button,.aidbx .iv-bar select{width:100%!important;min-height:44px!important;margin:0!important;font-size:14px!important}
+.aidbx .aidvg div.aidv1{position:relative;height:74px}
+.aidbx .aidvg button.aidvo{width:100%!important;height:74px;min-height:74px!important;padding:0!important;overflow:hidden;border:1px solid #e6dcc0!important;background:#faf8f3!important}
+.aidbx .aidvg button.aidvx{position:absolute;top:2px;right:2px;width:28px!important;height:28px;min-height:28px!important;padding:0!important;border:0!important;border-radius:50%!important;background:#0a1b39!important;color:#fff!important;font:700 17px/28px system-ui!important}
+.aidzoom{position:fixed;inset:0;z-index:200005;background:rgba(2,8,20,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+.aidzoom img{max-width:100%;max-height:80vh;border-radius:10px}
+.aidzoom button{padding:12px 28px!important;border-radius:999px!important;border:1px solid #c9a24b!important;background:#fff!important;color:#0a1b39!important;font-weight:600!important}
 .aidtel{display:flex;align-items:center;gap:14px;padding:8px 16px;margin-bottom:8px!important;border:1px solid #a61e36;color:#a61e36;text-decoration:none;background:#fff}
 .aidtel b{font:700 24px Georgia,serif;min-width:52px}
 .aidtel span{color:#0a1b39;text-align:left}
@@ -471,7 +479,7 @@ var moins=el("button","aidq","−"),val=el("b",""),plus=el("button","aidq","+");
 var maj=function(v){var avant=!!qte[nom];if(v>0)qte[nom]=Math.min(v,99);else delete qte[nom];var d=(qte[nom]?1:0)-(avant?1:0);if(d)compte(d);val.textContent=qte[nom]||"";moins.style.visibility=qte[nom]?"visible":"hidden";l.classList.toggle("pris",!!qte[nom]);total()};
 plus.onclick=function(){if(sel&&!sel.value){sel.classList.add("manque");sel.focus();return}maj((qte[nom]||0)+1)};moins.onclick=function(){maj((qte[nom]||0)-1)};l.appendChild(t);l.appendChild(moins);l.appendChild(val);l.appendChild(plus);det.appendChild(l);maj(0)})};
 MATERIEL.forEach(function(g){rubrique(g,zc,null)});
-var lieu=el("input","aidch"),note=el("textarea","aidch");lieu.type="text";lieu.maxLength=80;lieu.placeholder="Lieu (étage, local)";note.maxLength=300;note.rows=2;note.placeholder="Autre article, ou une 2e taille du même article";note.setAttribute("data-iv-no","1");ok.className="aidok aidfixe";zc.appendChild(lieu);zc.appendChild(note);
+var lieu=el("input","aidch"),note=el("textarea","aidch");lieu.type="text";lieu.maxLength=80;lieu.placeholder="Lieu (étage, local)";note.maxLength=300;note.rows=2;note.placeholder="Autre article, ou une 2e taille du même article";ok.className="aidok aidfixe";zc.appendChild(lieu);zc.appendChild(note);
 var msg=el("p","aidn","Envoyée à votre chef d’équipe et au responsable de secteur.");
 ok.onclick=function(){var art=Object.keys(qte).map(function(k){return qte[k]+" × "+k+(tailles[k]?" ("+tailles[k]+")":"")}),o={articles:art,lieu:lieu.value.trim(),note:note.value.trim()};
 if(!art.length&&!o.note){msg.textContent="Touchez « + » sur les articles voulus.";return}
@@ -482,12 +490,13 @@ zc.appendChild(ok);zc.appendChild(msg);
 pannes(p,zp);zp.hidden=true;onglets.children[vue==="panne"?1:0].click();
 p.fin()}
 // panne d’une machine : description et 4 photos au plus, au chef d’équipe et au responsable de secteur
-function pannes(p,z){var machine="",photos=[],lect=0,g=el("div","aidg");["Aspirateur","Autolaveuse","Monobrosse","Compresseur","Autre matériel"].forEach(function(n){var b=el("button","aidc",n);b.type="button";b.setAttribute("aria-pressed","false");b.onclick=function(){machine=n;Array.prototype.forEach.call(g.children,function(o){o.setAttribute("aria-pressed",o===b?"true":"false")})};g.appendChild(b)});z.appendChild(g);
-var note=el("textarea","aidch"),lieu=el("input","aidch");note.maxLength=300;note.rows=3;note.placeholder="Que se passe-t-il ?";note.setAttribute("data-iv-no","1");lieu.type="text";lieu.maxLength=80;lieu.placeholder="Lieu (étage, local)";z.appendChild(note);z.appendChild(lieu);
-var vign=el("div","aidvg"),fi=document.createElement("input"),ajout=el("button","aidc aidph4",""),msg=el("p","aidn","Envoyée à votre chef d’équipe et au responsable de secteur."),ok=el("button","aidok","Envoyer la panne");fi.type="file";fi.accept="image/*";fi.multiple=true;fi.hidden=true;fi.style.setProperty("display","none","important");ajout.type=ok.type="button";
-var voir=function(){vign.textContent="";photos.forEach(function(x,i){var f=el("button","aidv1");f.type="button";f.setAttribute("aria-label","Retirer la photo "+(i+1));if(x.url){var im=document.createElement("img");im.src=x.url;im.alt="";f.appendChild(im)}else f.appendChild(el("span","",x.nom));f.appendChild(el("i","","×"));f.onclick=function(){photos.splice(i,1);voir()};vign.appendChild(f)});ajout.textContent="📷 Ajouter une photo ("+photos.length+"/4)";ajout.hidden=photos.length>=4};
-fi.onchange=function(){var libre=Math.max(0,4-photos.length-lect);if(fi.files.length>libre)msg.textContent="4 photos au maximum.";Array.prototype.slice.call(fi.files,0,libre).forEach(function(f){lect++;lirePJ(f,function(x){lect--;if(x&&photos.length<4){photos.push(x);voir()}},function(t){lect--;msg.textContent=t})});fi.value=""};ajout.onclick=function(){fi.click()};
-z.appendChild(vign);z.appendChild(ajout);z.appendChild(fi);
+function ouvrirPiece(x){if(!x.url){var bin=atob(x.b64),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);var u=URL.createObjectURL(new Blob([u8],{type:x.mime||"application/pdf"}));window.open(u,"_blank");setTimeout(function(){URL.revokeObjectURL(u)},60000);return}var o=el("div","aidzoom"),im=document.createElement("img"),f=el("button","","Fermer");im.src=x.url;im.alt="";f.type="button";o.appendChild(im);o.appendChild(f);o.onclick=function(){o.remove()};document.body.appendChild(o)}
+function pannes(p,z){var machine="",photos=[],lect=0,g=el("div","aidg");["Aspirateur","Autolaveuse","Duplex","Monobrosse","Injecteur-extracteur","Compresseur","Autre matériel"].forEach(function(n){var b=el("button","aidc",n);b.type="button";b.setAttribute("aria-pressed","false");b.onclick=function(){machine=n;Array.prototype.forEach.call(g.children,function(o){o.setAttribute("aria-pressed",o===b?"true":"false")})};g.appendChild(b)});z.appendChild(g);
+var note=el("textarea","aidch"),lieu=el("input","aidch");note.maxLength=300;note.rows=3;note.placeholder="Que se passe-t-il ?";lieu.type="text";lieu.maxLength=80;lieu.placeholder="Lieu (étage, local)";z.appendChild(note);z.appendChild(lieu);
+var vign=el("div","aidvg"),fi=document.createElement("input"),cam=document.createElement("input"),ajout=el("button","aidc aidph4",""),prendre=el("button","aidc aidph4",""),msg=el("p","aidn","Envoyée à votre chef d’équipe et au responsable de secteur."),ok=el("button","aidok","Envoyer la panne");fi.type=cam.type="file";fi.accept="image/*,application/pdf,.pdf,.heic";fi.multiple=true;cam.accept="image/*";cam.setAttribute("capture","environment");[fi,cam].forEach(function(x){x.hidden=true;x.style.setProperty("display","none","important")});ajout.type=ok.type=prendre.type="button";
+var voir=function(){vign.textContent="";photos.forEach(function(x,i){var f=el("div","aidv1"),o=el("button","aidvo"),s=el("button","aidvx","×");o.type=s.type="button";o.setAttribute("aria-label","Ouvrir la photo "+(i+1));s.setAttribute("aria-label","Retirer la photo "+(i+1));if(x.url){var im=document.createElement("img");im.src=x.url;im.alt="";o.appendChild(im)}else o.appendChild(el("span","",x.nom));o.onclick=function(){ouvrirPiece(x)};s.onclick=function(){photos.splice(i,1);voir()};f.appendChild(o);f.appendChild(s);vign.appendChild(f)});prendre.textContent="📷 Prendre une photo ("+photos.length+"/4)";ajout.textContent="📁 Mes photos et fichiers";prendre.hidden=ajout.hidden=photos.length>=4};
+var lire=function(fi){var libre=Math.max(0,4-photos.length-lect);if(fi.files.length>libre)msg.textContent="4 photos au maximum.";Array.prototype.slice.call(fi.files,0,libre).forEach(function(f){lect++;lirePJ(f,function(x){lect--;if(x&&photos.length<4){photos.push(x);voir()}},function(t){lect--;msg.textContent=t})});fi.value=""};fi.onchange=function(){lire(fi)};cam.onchange=function(){lire(cam)};ajout.onclick=function(){fi.click()};prendre.onclick=function(){cam.click()};
+z.appendChild(vign);z.appendChild(prendre);z.appendChild(ajout);z.appendChild(cam);z.appendChild(fi);
 ok.onclick=function(){var o={panne:machine,note:note.value.trim(),lieu:lieu.value.trim(),photos:photos.map(function(x){return{nom:x.nom,b64:x.b64}})};
 if(lect){msg.textContent="Les photos se préparent, un instant…";return}if(!machine){msg.textContent="Touchez la machine en panne.";return}if(photos.reduce(function(s,x){return s+x.b64.length},0)>13000000){msg.textContent="Photos trop lourdes : retirez-en une.";return}
 if(!o.note&&!o.photos.length){msg.textContent="Décrivez la panne ou ajoutez une photo.";return}
@@ -498,7 +507,7 @@ z.appendChild(ok);z.appendChild(msg);voir()}
 function urgence(r){var p=panneau("Urgence");[["112","Urgences"],["15","SAMU, blessure ou malaise"],["18","Pompiers, feu"],["17","Police, agression"]].forEach(function(x){var a=el("a","aidtel");a.href="tel:"+x[0];a.appendChild(el("b","",x[0]));a.appendChild(el("span","",x[1]));p.b.appendChild(a)});var s=el("button","aidok","Signaler un accident");s.type="button";s.onclick=function(){p.o.remove();mainCourante(r,"Accident : ")};p.b.appendChild(s);p.b.appendChild(el("p","aidn","Appelez les secours d’abord, puis prévenez votre responsable."));p.fin()}
 function jeVeux(r,phrase){var t=String(phrase||"").toLowerCase(),va=function(v){ouvrirVue(v,espaceActuel(r))};
 if(/urgence|accident|bless|malaise|incendie|au feu|agress/.test(t))return urgence(r);
-if(/panne|cass[ée]|r[ée]paration|r[ée]parer/.test(t)&&/aspirateur|monobrosse|auto[ -]?laveuse|compresseur|machine/.test(t))return materiel(r,"panne");
+if(/panne|cass[ée]|r[ée]paration|r[ée]parer/.test(t)&&/aspirateur|monobrosse|auto[ -]?laveuse|duplex|injecteur|injection|extracteur|compresseur|machine/.test(t))return materiel(r,"panne");
 if(/main courante|cass[ée]|en panne|une fuite/.test(t))return mainCourante(r,phrase);
 if(/grattoir|monobrosse|chaussures|lunettes|tenue|mat[ée]riel|produits? (de )?(sols?|vitres?|sanitaires?|entretien|m[ée]nage)|chiffon|lavette|sacs? poubelle|\bgants\b|papier toilette|essuie|savon|frange/.test(t))return materiel(r);
 if(/retard/.test(t))return va("r");if(/cong[ée]|vacances/.test(t))return va("c");if(/absen|malad|arr[êe]t/.test(t))return va("a");
@@ -1008,7 +1017,7 @@ function qsGenerer(z, id) {
 }
 function qsOuvrir(r) {
   qsQuitter(); vide(); c.className = "c l";
-  var z = el("div", "qs"); c.appendChild(z); QS.zone = z; QS.liste = []; QS.sig = ""; QS.jeton = jetonPJ(); QS.dernier = "";
+  var haut = el("button", "retour", "‹ Retour"); haut.type = "button"; haut.onclick = function () { qsQuitter(); espace(REEL || r); }; retourSuit(haut); var z = el("div", "qs"); c.appendChild(z); QS.zone = z; QS.liste = []; QS.sig = ""; QS.jeton = jetonPJ(); QS.dernier = "";
   z.appendChild(el("div", "t", "Posez votre question"));
   var fil = el("div", "qsfil"); z.appendChild(fil);
   fil.appendChild(qsBulle("qsi", "Bonjour ! Je suis IRIS. Posez-moi votre question : congés, paie, droits… Je vous réponds tout de suite, et votre responsable peut aussi vous répondre.", "IRIS"));
@@ -1048,7 +1057,7 @@ function qsOuvrir(r) {
       er.textContent = "Connexion interrompue. Votre question est conservée : appuyez de nouveau sur « Envoyer » (aucun doublon ne sera créé).";
     }).qsPoser(DEV, t, QS.jeton);
   };
-  var ret = el("button", "qsret", "Retour"); ret.type = "button"; ret.onclick = function () { qsQuitter(); espace(REEL || r); }; z.appendChild(ret);
+  barreBas(r);
   qsCharger(false);
   QS.timer = setInterval(function () { if (QS.zone !== z || !document.body.contains(z)) { qsQuitter(); return; } if (document.hidden || QS.env || DEMOP) return; qsCharger(true); }, QS_PERIODE);
 }
