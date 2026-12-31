@@ -266,7 +266,7 @@
       });
     }
 
-    var choix = { mois: "", agent: "", ouvert: false, verif: {} };
+    var choix = { mois: "", agent: "", ouvert: true, verif: {} };
     function cagnottes(p) {
       zPrimes.textContent = ""; if (!p) return;
       var P1 = p.paliers[0], P2 = p.paliers[1], mois = choix.mois && p.comptes[choix.mois] ? choix.mois : p.courant;
@@ -277,7 +277,11 @@
       var valide = function (x) { return etat(x.cle, P2[0]) === "valide" ? P2[1] : etat(x.cle, P1[0]) === "valide" ? P1[1] : 0; };
       var palierDe = function (n) { return n >= P2[0] ? P2 : n >= P1[0] ? P1 : null; };
       var aVerifier = lignes.filter(function (x) { var q = palierDe(x.n); return q && !etat(x.cle, q[0]); }).length, total = lignes.reduce(function (t, x) { return t + valide(x); }, 0);
-      var resume = [aVerifier ? aVerifier + (aVerifier > 1 ? " primes" : " prime") + " à vérifier" : "", total ? total + " € validés" : ""].filter(String).join(" · ");
+      // même calcul que sur l’écran de l’agent : chaque constat compte (0,10 €)
+      var gagne = function (n) { return Math.min(1, n / P2[0]) * P2[1]; };
+      var euros = function (v) { return v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €"; };
+      var enCours = lignes.reduce(function (t, x) { return t + gagne(x.n); }, 0);
+      var resume = ["Cumul affiché chez les agents : " + euros(enCours), aVerifier ? aVerifier + (aVerifier > 1 ? " primes" : " prime") + " à vérifier" : "", total ? total + " € validés" : ""].filter(String).join(" · ");
       var det = h("details", { c: "mc-cag" }); det.open = choix.ouvert; det.ontoggle = function () { choix.ouvert = det.open; };
       det.appendChild(h("summary", {}, [h("b", { t: "Cagnottes des agents" }), h("small", { t: resume || "Aucune prime atteinte pour " + nomMois(mois) })]));
       var option = function (v, t, sel) { var e = h("option", { value: v, t: t }); e.selected = v === sel; return e; };
@@ -289,7 +293,7 @@
       lignes.filter(function (x) { return !choix.agent || x.cle === choix.agent; }).forEach(function (x) {
         var trait = h("i", {}); trait.style.width = (x.n ? Math.max(3, Math.min(100, 100 * x.n / P2[0])) : 0) + "%";
         var q = palierDe(x.n), e = q ? etat(x.cle, q[0]) : "", acquis = valide(x);
-        var pastille = e === "valide" ? q[1] + " € validés" : e === "refuse" ? "Refusée" : q ? q[1] + " € à vérifier" : acquis ? acquis + " € validés" : "0 €";
+        var pastille = e === "valide" ? q[1] + " € validés" : e === "refuse" ? "Refusée" : q ? euros(gagne(x.n)) + " · " + q[1] + " € à vérifier" : acquis ? euros(gagne(x.n)) + " · " + acquis + " € validés" : euros(gagne(x.n));
         var ligne = h("div", { c: "mc-cagl" + (acquis ? " paye b" + acquis : "") + (q && !e ? " attend" : "") }, [h("b", { t: x.nom }), h("em", { t: pastille }), h("span", {}, [trait, h("u", {})]), h("small", { t: x.n + (x.n > 1 ? " constats" : " constat") + (x.n >= P2[0] ? " · maximum atteint" : " · encore " + ((x.n < P1[0] ? P1[0] : P2[0]) - x.n) + " pour " + (x.n < P1[0] ? P1[1] : P2[1]) + " €") })]);
         det.appendChild(ligne);
         if (q && !e) det.appendChild(controle(p, x, mois, q));
@@ -338,6 +342,13 @@
       zone.appendChild(h("div", { c: "mc-verb" }, [bouton("Valider la prime", "mc-oui", function () { decider(true); }), bouton("Refuser", "mc-non", function () { decider(false); })]));
       peindre(); return zone;
     }
+    // en direct chez le responsable : les cagnottes se relisent toutes les 20 secondes tant que la section est à l’écran
+    if (o.admin) var direct = setInterval(function () {
+      if (!document.body.contains(zPrimes)) return clearInterval(direct);
+      if (document.hidden || zPrimes.contains(document.activeElement) && /SELECT/.test(document.activeElement.tagName)) return;
+      if (Object.keys(choix.verif).some(function (k) { return choix.verif[k].encours; })) return;
+      appeler("mcListe", {}, function (r) { if (r && r.ok) cagnottes(r.primes); }, function () { });
+    }, 20000);
     function charger() {
       appeler("mcListe", {}, function (r) { if (!r || !r.ok) { zStats.textContent = ""; zStats.appendChild(h("p", { c: "mc-ia", t: (r && r.msg) || "Indisponible." })); return; } donnees = r; zListe.style.display = ""; stats(); dessinerListe(); if (o.admin) cagnottes(r.primes); }, function (m) { zStats.textContent = ""; zStats.appendChild(h("p", { c: "mc-ia", t: navigator.onLine ? m : "Hors ligne : vos compteurs reviendront avec le réseau." })); if (!donnees) zListe.style.display = "none"; });
     }

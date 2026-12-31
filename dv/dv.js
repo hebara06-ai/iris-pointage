@@ -4,6 +4,7 @@
 (function () {
   "use strict";
   var h, appel, msg, noeud, zone, M = null, LISTE = [], NUMS = [], F = null, pret = null;
+  var tdb = null;
   var W = 595.276, H = 841.89, BLEU = "#0095da", NUIT = "#222e3a", PALE = "#eef6fb";
   var BASE = (document.currentScript && document.currentScript.src || "../dv/dv.js").replace(/dv\.js.*$/, "");
 
@@ -652,18 +653,47 @@
     zone.appendChild(voir);
     historique();
   }
+  // ---------- tableau de bord et liste des devis (classés par date et heure) ----------
+  var STATUTS = [["attente", "En attente", "#f59e0b"], ["envoye", "Envoyés", "#22c6d6"], ["valide", "Validés", "#22c55e"], ["refuse", "Refusés", "#ef4444"], ["annule", "Annulés", "#cbb785"]];
+  var UN = { attente: "En attente", envoye: "Envoyé", valide: "Validé", refuse: "Refusé", annule: "Annulé" };
+  var vue = { periode: "", statut: "" };
+  function statutDe(x) { return x.statut || (x.envoi ? "envoye" : "attente"); }
+  function heureDe(x) { var m = /(\d{1,2}):(\d{2})/.exec(x.quand || ""); return m ? ("0" + m[1]).slice(-2) + ":" + m[2] : ""; }
+  function lundi() { var j = new Date(aujourdhui() + "T12:00:00Z"); j.setUTCDate(j.getUTCDate() - (j.getUTCDay() + 6) % 7); return j.toISOString().slice(0, 10); }
+  function dansPeriode(x) { return !vue.periode || (vue.periode === "semaine" ? x.date >= lundi() && x.date <= aujourdhui() : x.date.slice(0, 7) === vue.periode); }
+  function montantDe(l) { return l.reduce(function (t, x) { return t + nombre(String(x.total || "").replace(/[^\d,.-]/g, "")); }, 0); }
   function historique() {
-    var c = h("div", { c: "ed-card" }, [h("h3", { t: "Devis enregistrés" })]);
-    if (!LISTE.length) c.appendChild(h("p", { c: "ed-vide", t: "Aucun devis enregistré depuis IRIS." }));
-    LISTE.forEach(function (x) {
-      var pdfB = h("button", { c: "dv-b", t: "PDF", type: "button" }), mod = h("button", { c: "dv-b", t: "Modifier", type: "button" }), dup = h("button", { c: "dv-b", t: "Copier", type: "button" });
-      var d = copie(x.d); d.num = x.num; d.date = x.date;
-      pdfB.onclick = function () { ressources().then(function (R) { pdf(dessinerDevis(d, R), R).then(function (b) { partager(b, nomFichier(d)); }); }, function () { msg("Police ou logo non chargés.", true); }); };
-      mod.onclick = function () { F = { id: x.id, d: d, auto: false, garder: false }; formulaire(); zone.scrollIntoView({ block: "start" }); };
-      dup.onclick = function () { F = neuf(x.d); formulaire(); zone.scrollIntoView({ block: "start" }); };
-      c.appendChild(h("div", { c: "dv-h" }, [h("div", {}, [h("b", { t: "N° " + x.num + " · " + x.total }), h("small", { t: frDate(x.date) + " · " + (lignes(x.d.details)[0] || "") }), h("small", { t: x.envoi ? "Envoyé à " + x.envoi : "Pas envoyé par IRIS" })]), h("div", { c: "dv-hb" }, [pdfB, mod, dup])]));
-    });
-    zone.appendChild(c);
+    var bloc = h("div", { c: "dv-suivi" }); zone.appendChild(bloc);
+    (function rend() {
+      bloc.textContent = "";
+      var mois = {}; LISTE.forEach(function (x) { mois[x.date.slice(0, 7)] = 1; }); mois[aujourdhui().slice(0, 7)] = 1;
+      var per = h("select", { "data-iv-no": "1", "aria-label": "Période" }, [h("option", { value: "", t: "Tous les devis" }), h("option", { value: "semaine", t: "Cette semaine" })].concat(Object.keys(mois).sort().reverse().map(function (m) { return h("option", { value: m, t: new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) }); })));
+      per.value = vue.periode; per.onchange = function () { vue.periode = per.value; rend(); };
+      var L = LISTE.filter(dansPeriode);
+      var voir = function (s) { return function () { vue.statut = s; rend(); var c = bloc.querySelector(".dv-liste"); if (c) c.scrollIntoView({ block: "start", behavior: "smooth" }); }; };
+      bloc.appendChild(h("div", { c: "ed-card" }, [champ("Période affichée", per), h("div", { c: "dv-total", t: "Total : " + euros(montantDe(L)) + " HT · validé : " + euros(montantDe(L.filter(function (x) { return statutDe(x) === "valide"; }))) })]));
+      // même tableau de bord que les congés
+      if (tdb) tdb("Tableau de bord des devis", "devis", [], STATUTS.map(function (s) { return { n: s[1], v: L.filter(function (x) { return statutDe(x) === s[0]; }).length, c: s[2], go: voir(s[0]) }; })).forEach(function (n) { bloc.appendChild(n); });
+      var M2 = L.filter(function (x) { return !vue.statut || statutDe(x) === vue.statut; }).sort(function (a, b) { return (b.date + heureDe(b)).localeCompare(a.date + heureDe(a)); });
+      var c = h("div", { c: "ed-card dv-liste" }, [h("h3", { t: "Devis enregistrés (" + M2.length + ")" })]);
+      if (vue.statut) { var tous = h("button", { c: "dv-b", type: "button", t: "Voir tous les statuts" }); tous.onclick = function () { vue.statut = ""; rend(); }; c.appendChild(tous); }
+      if (!M2.length) c.appendChild(h("p", { c: "ed-vide", t: LISTE.length ? "Aucun devis pour ce choix." : "Aucun devis enregistré depuis IRIS." }));
+      M2.forEach(function (x) {
+        var pdfB = h("button", { c: "dv-b", t: "PDF", type: "button" }), mod = h("button", { c: "dv-b", t: "Modifier", type: "button" }), dup = h("button", { c: "dv-b", t: "Copier", type: "button" });
+        var d = copie(x.d); d.num = x.num; d.date = x.date;
+        pdfB.onclick = function () { ressources().then(function (R) { pdf(dessinerDevis(d, R), R).then(function (b) { partager(b, nomFichier(d)); }); }, function () { msg("Police ou logo non chargés.", true); }); };
+        mod.onclick = function () { F = { id: x.id, d: d, auto: false, garder: false }; formulaire(); zone.scrollIntoView({ block: "start" }); };
+        dup.onclick = function () { F = neuf(x.d); formulaire(); zone.scrollIntoView({ block: "start" }); };
+        var st = h("select", { "data-iv-no": "1", "aria-label": "Statut du devis " + x.num }, STATUTS.map(function (s) { return h("option", { value: s[0], t: UN[s[0]] }); }));
+        st.value = statutDe(x);
+        st.onchange = function () {
+          var avant = statutDe(x); st.disabled = true;
+          appel("adminDevisStatut", { id: x.id, statut: st.value }, function (r) { if (r && r.ok) { x.statut = st.value; msg("Devis N° " + x.num + " : " + UN[x.statut].toLowerCase() + "."); rend(); } else { st.disabled = false; st.value = avant; msg((r && r.msg) || "Impossible.", true); } });
+        };
+        c.appendChild(h("div", { c: "dv-h" }, [h("div", {}, [h("b", { t: "N° " + x.num + " · " + x.total }), h("small", { t: frDate(x.date) + (heureDe(x) ? " à " + heureDe(x) : "") + " · " + (lignes(x.d.details)[0] || "") }), h("small", { t: x.envoi ? "Envoyé à " + x.envoi : "Pas envoyé par IRIS" })]), st, h("div", { c: "dv-hb" }, [pdfB, mod, dup])]));
+      });
+      bloc.appendChild(c);
+    })();
   }
   function apercu(R, estimation) {
     var d = copie(F.d), pages = dessinerDevis(d, R), vers = M.dest.filter(function (x) { return x.coche; }).map(function (x) { return x.mail; });
@@ -726,11 +756,11 @@
       if (!F) F = neuf(); formulaire();
     });
   }
-  var CSS = ".dv{max-width:760px;margin:0 auto;text-align:center}.dv .ed-card{display:block}.dv-l{display:block;margin:12px 0;text-align:center}.dv input[type=text],.dv input[type=date],.dv input[type=email],.dv textarea,.dv-env textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;text-align:center;padding:11px;border:1px solid #d8d0bb;border-radius:12px;background:#fff;color:#0b1a2b}.dv-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}.dv-total{margin-top:10px;padding:14px;border-radius:14px;background:#222e3a;color:#fff;font-size:20px;font-weight:700}.dv-det summary{cursor:pointer;font-weight:700;padding:6px}.dv-c{display:flex;gap:10px;align-items:center;justify-content:center;margin:10px 0;cursor:pointer;overflow-wrap:anywhere}.dv-c input{width:22px;height:22px;flex:0 0 auto}.dv-d{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}.dv-aj{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}.dv-b{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid #c9a24b;background:#fffdf6;color:#0b1a2b;font:inherit;font-weight:700;cursor:pointer}.dv-or{background:#0b1a2b;color:#fff;border-color:#0b1a2b}.dv-b:disabled{opacity:.55}.dv>.dv-b{width:100%;margin:6px 0 16px;font-size:17px}.dv-x{border:0;background:none;color:#8b1d1d;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}.dv-h{border-top:1px solid #ece6d6;padding:12px 0}.dv-h small{display:block;color:#6e6a60;overflow-wrap:anywhere}.dv-hb{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}.dv-ov{position:fixed;inset:0;z-index:2147483000;background:#4b5563;display:flex;flex-direction:column}.dv-pages{flex:1;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;text-align:center;-webkit-overflow-scrolling:touch}.dv-pages img{display:block;width:100%;max-width:760px;margin:0 auto 10px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35)}.dv-env{max-width:760px;box-sizing:border-box;margin:0 auto;background:#fff;border-radius:14px;padding:14px;color:#0b1a2b;overflow-wrap:anywhere}.dv-env label{display:block;margin-top:10px}.dv-ia>.dv-b,.dv-ia div>.dv-b{width:100%;margin-top:10px}.dv-express{border:2px solid #c9a227}.dv-gros{min-height:52px;font-size:17px}.dv-express textarea{margin-top:10px}.dv-micro{display:block;margin:6px auto 0}.dv-puces{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}.dv-p{font:600 13px/1.3 inherit;font-family:inherit;padding:8px 12px;border-radius:999px;border:1px solid #d8c9a3;background:#fff;color:#0b1a2e}.dv-p.on{background:#0b1a2e;border-color:#0b1a2e;color:#fff}.dv-ia input[type=text]{width:100%;box-sizing:border-box;text-align:center}.dv-ia a{display:block;width:100%;text-align:center;margin-top:4px;font-size:13px;overflow-wrap:anywhere}.dv-ia select{width:100%;font:inherit;text-align:center;padding:10px}.dv-vign{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}.dv-vign figure{position:relative;margin:0;width:72px;height:72px}.dv-vign img{width:100%;height:100%;object-fit:cover;border-radius:10px}.dv-vign button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:#0b1a2e;color:#fff;font:700 15px/24px system-ui}.dv-note{font-size:13px;color:#6e6a60;margin:8px 0}.dv-etat{margin:0;padding:4px 12px;text-align:center;color:#fff;font-weight:700}.dv-bas{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#1f2937}";
+  var CSS = ".dv{max-width:760px;margin:0 auto;text-align:center}.dv .ed-card{display:block}.dv-l{display:block;margin:12px 0;text-align:center}.dv input[type=text],.dv input[type=date],.dv input[type=email],.dv textarea,.dv-env textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;text-align:center;padding:11px;border:1px solid #d8d0bb;border-radius:12px;background:#fff;color:#0b1a2b}.dv-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}.dv-total{margin-top:10px;padding:14px;border-radius:14px;background:#222e3a;color:#fff;font-size:20px;font-weight:700}.dv-det summary{cursor:pointer;font-weight:700;padding:6px}.dv-c{display:flex;gap:10px;align-items:center;justify-content:center;margin:10px 0;cursor:pointer;overflow-wrap:anywhere}.dv-c input{width:22px;height:22px;flex:0 0 auto}.dv-d{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}.dv-aj{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}.dv-b{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid #c9a24b;background:#fffdf6;color:#0b1a2b;font:inherit;font-weight:700;cursor:pointer}.dv-or{background:#0b1a2b;color:#fff;border-color:#0b1a2b}.dv-b:disabled{opacity:.55}.dv>.dv-b{width:100%;margin:6px 0 16px;font-size:17px}.dv-x{border:0;background:none;color:#8b1d1d;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}.dv-h{border-top:1px solid #ece6d6;padding:12px 0}.dv-h small{display:block;color:#6e6a60;overflow-wrap:anywhere}.dv-hb{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}.dv-ov{position:fixed;inset:0;z-index:2147483000;background:#4b5563;display:flex;flex-direction:column}.dv-pages{flex:1;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;text-align:center;-webkit-overflow-scrolling:touch}.dv-pages img{display:block;width:100%;max-width:760px;margin:0 auto 10px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35)}.dv-env{max-width:760px;box-sizing:border-box;margin:0 auto;background:#fff;border-radius:14px;padding:14px;color:#0b1a2b;overflow-wrap:anywhere}.dv-env label{display:block;margin-top:10px}.dv-ia>.dv-b,.dv-ia div>.dv-b{width:100%;margin-top:10px}.dv-suivi select{font:inherit;font-size:16px;padding:9px;border-radius:12px;border:1px solid #d8d0bb;background:#fff;color:#0b1a2b;max-width:100%;text-align:center}.dv-express{border:2px solid #c9a227}.dv-gros{min-height:52px;font-size:17px}.dv-express textarea{margin-top:10px}.dv-micro{display:block;margin:6px auto 0}.dv-puces{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}.dv-p{font:600 13px/1.3 inherit;font-family:inherit;padding:8px 12px;border-radius:999px;border:1px solid #d8c9a3;background:#fff;color:#0b1a2e}.dv-p.on{background:#0b1a2e;border-color:#0b1a2e;color:#fff}.dv-ia input[type=text]{width:100%;box-sizing:border-box;text-align:center}.dv-ia a{display:block;width:100%;text-align:center;margin-top:4px;font-size:13px;overflow-wrap:anywhere}.dv-ia select{width:100%;font:inherit;text-align:center;padding:10px}.dv-vign{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}.dv-vign figure{position:relative;margin:0;width:72px;height:72px}.dv-vign img{width:100%;height:100%;object-fit:cover;border-radius:10px}.dv-vign button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:#0b1a2e;color:#fff;font:700 15px/24px system-ui}.dv-note{font-size:13px;color:#6e6a60;margin:8px 0}.dv-etat{margin:0;padding:4px 12px;text-align:center;color:#fff;font-weight:700}.dv-bas{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#1f2937}";
   window.IrisDevis = {
     dessiner: dessinerDevis, pdf: pdf, toile: toile, ressources: ressources,
     monter: function (conteneur, o) {
-      h = o.h; appel = o.appel; msg = o.msg;
+      h = o.h; appel = o.appel; msg = o.msg; tdb = o.tdb;
       if (!noeud) {
         var s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s);
         zone = h("div"); noeud = h("div", { c: "dv" }, []); noeud.appendChild(zone);
