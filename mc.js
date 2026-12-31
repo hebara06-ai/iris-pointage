@@ -116,7 +116,7 @@
     function faux(nom, a) {
       if (nom === "mcAnalyser") return { ok: true, ia: true, constat: a.texte || "Poignée de porte cassée.", analyse: "Essai : la photo n’est pas analysée en mode démonstration.", domaine: "EIFFAGE", nature: "Poignée", urgence: "Normal", deja: demo.length ? "Déjà signalé le " + demo[0].date + " (" + demo[0].ref + ") – toujours présent" : "", dejaRef: "" };
       if (nom === "mcEnregistrer") { demo.unshift({ ref: "ESSAI-" + (demo.length + 1), date: new Date().toLocaleDateString("fr-FR"), etage: a.etage, lieu: a.lieu, precision: a.precision, constat: a.constat, domaine: a.domaine, urgence: a.urgence, statut: "En attente", deja: "", auteur: "Essai" }); return { ok: true, msg: "DÉMONSTRATION : ce constat n’a pas été gardé. Quittez le mode démonstration pour l’envoyer vraiment." }; }
-      if (nom === "mcListe") { var p = {}; demo.forEach(function (x) { p[x.domaine] = (p[x.domaine] || 0) + 1; }); var f = demo.filter(function (x) { return x.statut === "Fait"; }).length; return { ok: true, primes: { paliers: [[100, 10], [200, 20]], courant: "2612", agents: [{ cle: "a", nom: "Claire MARTIN (essai)" }, { cle: "b", nom: "Lucas DUBOIS (essai)" }, { cle: "c", nom: "Inès BERNARD (essai)" }], comptes: { "2612": { a: 137, b: 204, c: 12 }, "2611": { a: 80 } } }, constats: demo, stats: { total: demo.length, mois: demo.length, attente: demo.length - f, faits: f, urgents: demo.filter(function (x) { return x.urgence === "Urgent"; }).length, redits: 0, domaines: p } }; }
+      if (nom === "mcListe") { var p = {}; demo.forEach(function (x) { p[x.domaine] = (p[x.domaine] || 0) + 1; }); var f = demo.filter(function (x) { return x.statut === "Fait"; }).length; return { ok: true, primes: { paliers: [[100, 10], [200, 20]], courant: "2612", agents: [{ cle: "a", nom: "Claire MARTIN (essai)" }, { cle: "b", nom: "Lucas DUBOIS (essai)" }, { cle: "c", nom: "Inès BERNARD (essai)" }], comptes: { a: 137, b: 204, c: 12 }, cycles: {} }, constats: demo, stats: { total: demo.length, mois: demo.length, attente: demo.length - f, faits: f, urgents: demo.filter(function (x) { return x.urgence === "Urgent"; }).length, redits: 0, domaines: p } }; }
       if (nom === "mcConfig") { if (a.liste) liste0 = a.liste; return { ok: true, liste: liste0, actif: false, msg: a.liste ? "Essai : rien n’est enregistré." : "" }; }
       if (nom === "mcAction") { if (a.action === "verifier") return { ok: true, total: 3, suite: null, resultats: [{ ref: "NEP-311226-001", date: "31/12/2026 09:10", constat: "Fauteuil déchiré (essai)", h: ["a"], analyse: true, douteux: false, motif: "" }, { ref: "NEP-311226-002", date: "31/12/2026 09:12", constat: "Vitre fissurée (essai)", h: ["a"], analyse: true, douteux: false, motif: "" }, { ref: "NEP-311226-003", date: "31/12/2026 09:15", constat: "Sol taché (essai)", h: ["b"], analyse: true, douteux: true, motif: "Photo d’un écran (essai)." }] }; return { ok: true, msg: "Essai : rien n’est enregistré." }; }
       if (nom === "mcStatut") { if (a.action) { if (a.action === "supprimer") demo.splice(demo.findIndex(function (x) { return x.ref === a.ref; }), 1); if (a.action === "modifier") demo.forEach(function (x) { if (x.ref === a.ref) { x.constat = a.constat; x.precision = a.precision; x.etage = a.etage; if (a.lieu) x.lieu = a.lieu; x.urgence = a.urgence; } }); return { ok: true, msg: "Essai." }; } demo.forEach(function (x) { if (x.ref === a.ref) x.statut = a.fait ? "Fait" : "En attente"; }); return { ok: true, msg: "Essai." }; }
@@ -205,7 +205,7 @@
           if (!etage.value || !lieu.value) return message(zForm, "Choisissez " + (!etage.value ? "l’étage" + (!lieu.value ? " et le lieu" : "") : "le lieu") + " avant d’envoyer.", true);
           clearTimeout(minuterie); tour++; envoyer.disabled = true; message(zForm, "Envoi…"); var q2 = saisie();
           q2.constat = constat.value; q2.domaine = dom.value; q2.urgence = urg.value; q2.nature = brouillon.nature; q2.analyse = brouillon.analyse; q2.dejaRef = brouillon.dejaRef;
-          appeler("mcEnregistrer", q2, function (x) { if (!x || !x.ok) { envoyer.disabled = false; return message(zForm, (x && x.msg) || "Envoi impossible.", true); } formulaire(); message(zForm, x.msg); charger(); if (x.palier && window.bravoPalier) window.bravoPalier(x.palier); }, function () { mettreDeCote(q2); });
+          appeler("mcEnregistrer", q2, function (x) { if (!x || !x.ok) { envoyer.disabled = false; return message(zForm, (x && x.msg) || "Envoi impossible.", true); } formulaire(); message(zForm, x.msg); charger(); }, function () { mettreDeCote(q2); });
         };
         revue.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
@@ -307,45 +307,48 @@
     function cagnottes(p) {
       zPrimes.textContent = ""; if (!p) return;
       vuPrimes = JSON.stringify(p);
-      var P1 = p.paliers[0], P2 = p.paliers[1], mois = choix.mois && p.comptes[choix.mois] ? choix.mois : p.courant;
-      var nomMois = function (m) { return new Date(2000 + +m.slice(0, 2), +m.slice(2) - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }); };
+      var P1 = p.paliers[0], P2 = p.paliers[1];
+      var tour = function (c) { return (p.cycles || {})[c] || "0001"; };
       var du = function (n) { return n >= P2[0] ? P2[1] : n >= P1[0] ? P1[1] : 0; };
-      var lignes = p.agents.map(function (a) { return { cle: a.cle, nom: a.nom, n: (p.comptes[mois] || {})[a.cle] || 0 }; }).sort(function (a, b) { return b.n - a.n || a.nom.localeCompare(b.nom, "fr"); });
-      var E = p.etats || {}, etat = function (c, pal) { return ((E[mois + "_" + pal + "_" + c] || {}).etat) || ""; };
+      var lignes = p.agents.map(function (a) { return { cle: a.cle, nom: a.nom, n: p.comptes[a.cle] || 0 }; }).sort(function (a, b) { return b.n - a.n || a.nom.localeCompare(b.nom, "fr"); });
+      var E = p.etats || {}, etat = function (c, pal) { return ((E[tour(c) + "_" + pal + "_" + c] || {}).etat) || ""; };
+      // primes déjà validées, tous tours confondus : on garde le dernier palier de chaque tour (pour la paie)
+      var payees = {}; Object.keys(E).forEach(function (k) { var m = /^(\d{4})_(\d+)_(.+)$/.exec(k); if (!m || E[k].etat !== "valide") return; var id = m[1] + "_" + m[3], mt = +m[2] === P2[0] ? P2[1] : P1[1]; if (!payees[id] || mt > payees[id].montant) payees[id] = { cle: m[3], montant: mt, quand: E[k].quand || "" }; });
+      var liste_ = Object.keys(payees).map(function (k) { return payees[k]; }), ceMois = new Date().toLocaleDateString("fr-FR").slice(3), paie = liste_.filter(function (y) { return y.quand.slice(3, 10) === ceMois; }).reduce(function (t, y) { return t + y.montant; }, 0);
       var valide = function (x) { return etat(x.cle, P2[0]) === "valide" ? P2[1] : etat(x.cle, P1[0]) === "valide" ? P1[1] : 0; };
       var palierDe = function (n) { return n >= P2[0] ? P2 : n >= P1[0] ? P1 : null; };
-      var aVerifier = lignes.filter(function (x) { var q = palierDe(x.n); return q && !etat(x.cle, q[0]); }).length, total = lignes.reduce(function (t, x) { return t + valide(x); }, 0);
+      var aVerifier = lignes.filter(function (x) { var q = palierDe(x.n); return q && !etat(x.cle, q[0]); }).length;
       // même calcul que sur l’écran de l’agent : chaque constat compte (0,10 €)
       var gagne = function (n) { return Math.min(1, n / P2[0]) * P2[1]; };
       var euros = function (v) { return v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €"; };
       var enCours = lignes.reduce(function (t, x) { return t + gagne(x.n); }, 0);
-      var resume = ["Cumul affiché chez les agents : " + euros(enCours), aVerifier ? aVerifier + (aVerifier > 1 ? " primes" : " prime") + " à vérifier" : "", total ? total + " € validés" : ""].filter(String).join(" · ");
+      var resume = ["Cumul affiché chez les agents : " + euros(enCours), aVerifier ? aVerifier + (aVerifier > 1 ? " primes" : " prime") + " à vérifier" : "", paie ? paie + " € validés ce mois-ci" : ""].filter(String).join(" · ");
       var det = h("details", { c: "mc-cag" }); det.open = choix.ouvert; det.ontoggle = function () { choix.ouvert = det.open; };
-      det.appendChild(h("summary", {}, [h("b", { t: "Cagnottes des agents" }), h("small", { t: resume || "Aucune prime atteinte pour " + nomMois(mois) })]));
+      det.appendChild(h("summary", {}, [h("b", { t: "Cagnottes des agents" }), h("small", { t: resume || "Aucune prime atteinte" })]));
       var option = function (v, t, sel) { var e = h("option", { value: v, t: t }); e.selected = v === sel; return e; };
-      var sm = h("select", { "aria-label": "Mois" }, Object.keys(p.comptes).sort().reverse().map(function (m) { return option(m, nomMois(m), mois); }));
       var sa = h("select", { "aria-label": "Agent" }, [option("", "Tous les agents", choix.agent)].concat(p.agents.slice().sort(function (a, b) { return a.nom.localeCompare(b.nom, "fr"); }).map(function (a) { return option(a.cle, a.nom, choix.agent); })));
-      sm.onchange = function () { choix.mois = sm.value; choix.ouvert = true; cagnottes(p); };
       sa.onchange = function () { choix.agent = sa.value; choix.ouvert = true; cagnottes(p); };
-      det.appendChild(h("div", { c: "mc-cagf" }, [sm, sa]));
+      det.appendChild(h("div", { c: "mc-cagf" }, [sa]));
       lignes.filter(function (x) { return !choix.agent || x.cle === choix.agent; }).forEach(function (x) {
         var trait = h("i", {}); trait.style.width = (x.n ? Math.max(3, Math.min(100, 100 * x.n / P2[0])) : 0) + "%";
         var q = palierDe(x.n), e = q ? etat(x.cle, q[0]) : "", acquis = valide(x);
         var pastille = e === "valide" ? q[1] + " € validés" : e === "refuse" ? "Refusée" : q ? euros(gagne(x.n)) + " · " + q[1] + " € à vérifier" : acquis ? euros(gagne(x.n)) + " · " + acquis + " € validés" : euros(gagne(x.n));
         var ligne = h("div", { c: "mc-cagl" + (acquis ? " paye b" + acquis : "") + (q && !e ? " attend" : "") }, [h("b", { t: x.nom }), h("em", { t: pastille }), h("span", {}, [trait, h("u", {})]), h("small", { t: x.n + (x.n > 1 ? " constats" : " constat") + (x.n >= P2[0] ? " · maximum atteint" : " · encore " + ((x.n < P1[0] ? P1[0] : P2[0]) - x.n) + " pour " + (x.n < P1[0] ? P1[1] : P2[1]) + " €") })]);
         det.appendChild(ligne);
+        var deja = liste_.filter(function (y) { return y.cle === x.cle; });
+        if (deja.length) { var der = deja[deja.length - 1], hist = h("p", { c: "mc-veri", t: "Déjà validé : " + deja.reduce(function (t, y) { return t + y.montant; }, 0) + " € · dernière le " + der.quand.slice(0, 10) }); hist.style.textAlign = "center"; det.appendChild(hist); }
         if (x.n > 0) {
           var somme = ligne.querySelector("em"), zr = h("div"); somme.style.cursor = "pointer"; somme.setAttribute("role", "button"); somme.setAttribute("tabindex", "0"); somme.title = "Remettre à 0";
           somme.onclick = somme.onkeydown = function (ev) {
             if (ev.type === "keydown" && ev.key !== "Enter") return;
             zr.textContent = ""; zr.style.cssText = "text-align:center;padding:6px 16px 12px";
-            var oui = h("button", { c: "mc-b mc-non", type: "button", t: "Oui, remettre à 0", clic: function () { oui.disabled = true; appeler("mcStatut", { action: "remettre0", cle: x.cle, mois: mois }, function (r) { if (r && r.ok) charger(); else { oui.disabled = false; window.alert((r && r.msg) || "Impossible."); } }, function (m) { oui.disabled = false; window.alert(m); }); } });
+            var oui = h("button", { c: "mc-b mc-non", type: "button", t: "Oui, remettre à 0", clic: function () { oui.disabled = true; appeler("mcStatut", { action: "remettre0", cle: x.cle }, function (r) { if (r && r.ok) charger(); else { oui.disabled = false; window.alert((r && r.msg) || "Impossible."); } }, function (m) { oui.disabled = false; window.alert(m); }); } });
             zr.appendChild(h("b", { t: "Remettre la cagnotte de " + x.nom + " à 0 ?" })); zr.appendChild(h("div", {}, [oui, h("button", { c: "mc-b", type: "button", t: "Non", clic: function () { zr.textContent = ""; zr.style.cssText = ""; } })]));
           };
           var apres = ligne.nextSibling; det.insertBefore(zr, apres);
           var lien = h("button", { c: "mc-b", type: "button", t: "Remettre à 0", clic: function () { somme.click(); } }); lien.style.cssText = "display:block;margin:0 auto 8px;padding:6px 16px;min-height:36px;font-size:13px"; det.insertBefore(lien, zr);
         }
-        if (q && !e) det.appendChild(controle(p, x, mois, q));
+        if (q && !e) det.appendChild(controle(p, x, tour(x.cle), q));
       });
       zPrimes.appendChild(det);
     }
