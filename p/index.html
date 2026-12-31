@@ -10,19 +10,6 @@
     var s = document.createElement("style"); s.textContent = "@keyframes iristrait{0%{left:-40%}100%{left:100%}}#iris-trait{position:fixed;left:0;right:0;top:0;height:4px;z-index:100001;overflow:hidden;pointer-events:none;background:rgba(201,162,77,.25)}#iris-trait i{position:absolute;top:0;bottom:0;width:40%;background:#d9b25a;animation:iristrait 1s linear infinite}";
     x = document.createElement("div"); x.id = "iris-trait"; x.appendChild(s); x.appendChild(document.createElement("i")); document.body.appendChild(x);
   }
-  /* contrôle temporaire (31/12) : une ligne visible par l’administrateur seul, pour comprendre un blocage sur son téléphone */
-  var erreurs = [];
-  window.addEventListener("error", function (e) { erreurs.push(String(e.message).slice(0, 90) + " (ligne " + e.lineno + ")"); });
-  window.addEventListener("unhandledrejection", function (e) { erreurs.push("promesse : " + String(e.reason).slice(0, 90)); });
-  setInterval(function () {
-    try {
-      if (typeof estAdmin !== "function" || !estAdmin() || !document.body) return;
-      var x = document.getElementById("iris-controle");
-      if (!x) { x = document.createElement("div"); x.id = "iris-controle"; x.style.cssText = "position:fixed;left:6px;right:6px;bottom:6px;z-index:2147483600;background:#111;color:#fff;font:600 12px/1.35 -apple-system,system-ui,sans-serif;padding:6px 8px;border-radius:8px;text-align:center;pointer-events:none;opacity:.92"; document.body.appendChild(x); }
-      var d = document.documentElement, m = document.elementFromPoint(innerWidth / 2, innerHeight * .75), c = document.querySelector(".c");
-      x.textContent = "Contrôle IRIS 2 · page " + d.scrollHeight + " / écran " + innerHeight + " · défilé " + Math.round(scrollY) + " · verrou " + getComputedStyle(d).overflowY + "/" + getComputedStyle(document.body).overflowY + " " + getComputedStyle(document.body).position + " · devant " + (m ? m.tagName + "." + String(m.className).slice(0, 18) : "-") + " · cases " + document.querySelectorAll(".accg>button").length + " · blocs " + (c ? c.children.length : 0) + " · erreur " + (erreurs.slice(-2).join(" | ") || "aucune");
-    } catch (e) { }
-  }, 1000);
   function brut(nom, args, ok, ko, id) {
     if (Date.now() - touche < 1500) { var o1 = ok, k1 = ko, fini = false, stop = function () { if (!fini) { fini = true; trait(-1); } }; trait(1); ok = function (r) { stop(); if (o1) o1(r); }; ko = function (e) { stop(); if (k1) k1(e); }; }
     var x = new XMLHttpRequest();
