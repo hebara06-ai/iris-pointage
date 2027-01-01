@@ -45,7 +45,7 @@
     return bloc;
   }
   // repères « Près de » : on touche, puis on ajoute le numéro s'il y en a un ; la valeur reste un simple texte
-  function reperes() {
+  function reperes(etage, lieu) {
     var bloc = h("div", { c: "mc-reperes" }), boutons = h("div"), numeros = h("div"), choisis = [];
     bloc.style.cssText = "margin-top:12px;text-align:center"; boutons.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px";
     function signaler() { bloc.dispatchEvent(new Event("input", { bubbles: true })); }
@@ -55,10 +55,47 @@
       function peindre(on) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.style.cssText = "min-height:46px;margin:0;border-radius:14px;font:600 15px system-ui,sans-serif;cursor:pointer;border:1px solid #c9a24b;" + (on ? "background:#04112c;color:#f0d98a" : "background:#fff;color:#04112c"); }
       num.style.marginTop = "8px"; peindre(false);
       b.onclick = function () { var i = choisis.indexOf(c); if (i < 0) { choisis.push(c); numeros.appendChild(num); } else { choisis.splice(i, 1); numeros.removeChild(num); } peindre(i < 0); signaler(); };
-      boutons.appendChild(b);
+      c.b = b; boutons.appendChild(b);
     });
-    bloc.appendChild(h("div", { t: "Près de (facultatif)", style: "font:700 12px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6b5518" })); bloc.appendChild(boutons); bloc.appendChild(numeros);
-    Object.defineProperty(bloc, "value", { get: function () { if (!choisis.length) return ""; return ("Près de : " + choisis.map(function (c) { return (c.nom.toLowerCase() + " " + c.num.value.trim()).trim(); }).join(", ")).slice(0, 120); } });
+    // sanitaires hommes / femmes : une porte d'entrée « 17S - 2G 2D » (n° 1 à 5), et à l'intérieur une porte à gauche et une à droite ; rien à numéroter en PMR
+    var portes = h("div"), porte = choisis, num = 0, cotes = [], entrees = [], dedans = [];
+    var style = "min-height:46px;min-width:0;margin:0;padding:0 2px;white-space:nowrap;border-radius:12px;font:600 13px system-ui,sans-serif;cursor:pointer;border:1px solid #c9a24b;";
+    function peindre(b, on) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.style.cssText = style + (on ? "background:#04112c;color:#f0d98a" : "background:#fff;color:#04112c"); }
+    function titreDe() { var t = h("div", { style: "margin-top:10px;font:700 15px Georgia,serif;color:#04112c" }); portes.appendChild(t); return t; }
+    function grilleDe(n) { var g = h("div", { style: "display:grid;grid-template-columns:repeat(" + n + ",minmax(0,1fr));gap:6px;margin-top:6px" }); portes.appendChild(g); return g; }
+    var titre = titreDe(), grille = grilleDe(5), titre2 = titreDe(), grille2 = grilleDe(2);
+    [1, 2, 3, 4, 5].forEach(function (n) {
+      var b = h("button", { type: "button" }); peindre(b, false);
+      b.onclick = function () { num = num === n ? 0 : n; cotes = []; maj(); signaler(); };
+      entrees.push(b); grille.appendChild(b);
+    });
+    ["G", "D"].forEach(function (c) {
+      var b = h("button", { type: "button" }); peindre(b, false);
+      b.onclick = function () { var i = cotes.indexOf(c); if (i < 0) cotes.push(c); else cotes.splice(i, 1); maj(); signaler(); };
+      dedans.push(b); grille2.appendChild(b);
+    });
+    function sanitaire() { return /^Sanitaires · (Hommes|Femmes)$/.test(lieu.value); }
+    function nomS() { var m = /^\d+/.exec(etage.value); return etage.value ? (m ? m[0] : etage.value + " ") + "S" : ""; }
+    function texteporte() {
+      if (!sanitaire() || !num) return "porte";
+      var base = "porte " + (nomS() ? nomS() + " - " : "n° ");
+      if (!cotes.length) return base + num + "G " + num + "D (entrée)";
+      return base + ["G", "D"].filter(function (c) { return cotes.indexOf(c) >= 0; }).map(function (c) { return num + c; }).join(" + ") + " (intérieur)";
+    }
+    function maj() {
+      var cp = porte.filter(function (c) { return c.nom === "Porte"; })[0], san = /^Sanitaires/.test(lieu.value), voir = !!cp && sanitaire();
+      if (!voir) { num = 0; cotes = []; }
+      portes.style.display = voir ? "" : "none";
+      if (cp) cp.num.style.display = san ? "none" : "";
+      titre.textContent = etage.value ? "Quelle porte est-ce ?" : "Choisissez l’étage, puis la porte";
+      entrees.forEach(function (b, i) { b.textContent = (nomS() ? nomS() + "-" : "n° ") + (i + 1); peindre(b, num === i + 1); });
+      titre2.style.display = num ? "" : "none"; grille2.style.display = num ? "grid" : "none";
+      titre2.textContent = "Ou à l’intérieur ?"; titre2.style.fontSize = "13.5px";
+      dedans.forEach(function (b, i) { var c = i ? "D" : "G"; b.textContent = (i ? "Droite · " : "Gauche · ") + num + c; peindre(b, cotes.indexOf(c) >= 0); });
+    }
+    lieu.addEventListener("change", maj); etage.addEventListener("change", maj); bloc.addEventListener("input", maj);
+    bloc.appendChild(h("div", { t: "Près de (facultatif)", style: "font:700 12px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6b5518" })); bloc.appendChild(boutons); bloc.appendChild(portes); bloc.appendChild(numeros); maj();
+    Object.defineProperty(bloc, "value", { get: function () { if (!choisis.length) return ""; return ("Près de : " + choisis.map(function (c) { if (c.nom === "Porte" && /^Sanitaires/.test(lieu.value)) return texteporte(); return (c.nom.toLowerCase() + " " + c.num.value.trim()).trim(); }).join(", ")).slice(0, 120); } });
     return bloc;
   }
   function champ(titre, el) { return h("label", {}, [document.createTextNode(titre), el]); }
@@ -141,7 +178,7 @@
 
     function formulaire() {
       zForm.textContent = ""; var photos = [], retouche = false, tour = 0, minuterie = 0; brouillon = null;
-      var etage = liste(ETAGES, "", "Choisir l’étage"), lieu = choixLieu(), prec = reperes(), texte = h("textarea", { maxlength: "500", placeholder: "Ex. la poignée de la porte est cassée. Vous pouvez dicter avec le micro du clavier." });
+      var etage = liste(ETAGES, "", "Choisir l’étage"), lieu = choixLieu(), prec = reperes(etage, lieu), texte = h("textarea", { maxlength: "500", placeholder: "Ex. la poignée de la porte est cassée. Vous pouvez dicter avec le micro du clavier." });
       var fichier = h("input", { type: "file", accept: "image/*", multiple: "multiple", style: "display:none", "data-iv-no": "1" }), apercu = h("div", { c: "mc-vignettes" }), titre = h("b", { t: "Prendre ou choisir une photo" }), rond = h("i"), zone = h("span", { c: "mc-photo" }, [rond, titre, h("small", { t: "Touchez ici · 3 photos maximum" })]), choix = h("label", {}, [zone, fichier]), galerie = null, autre = null;
       /* Android : toucher la zone ouvre directement l’appareil photo ; la galerie reste proposée dessous. L’iPhone garde son menu. */
       if (/Android/i.test(navigator.userAgent)) {
