@@ -29,8 +29,6 @@ rep('Mode démonstration · données fictives · rien n’est enregistré', 'PAG
 rep('</body></html>', '<script>addEventListener("load",function(){setTimeout(function(){window.estAdmin=function(){return true};DEMOP=true;window.runK=function(ok){return new Proxy({},{get:function(t,n){return function(){if(n==="planningMes")setTimeout(function(){ok(' + json.dumps(FAUX["planningMes"], ensure_ascii=False) + ')},300);else run(ok)[n]()}}})};var d=demoData();d.__demo=true;ouvrirVue("h",d)},700)})</script></body></html>')
 # ?plein=1 : le premier toucher met la page d'essai en plein écran
 rep('</body></html>', '<script>if(/[?&]plein=1/.test(location.search))addEventListener("click",function(){var e=document.documentElement;if(e.requestFullscreen)e.requestFullscreen()},{once:true,capture:true})</scr'+'ipt></body></html>')
-# ESSAI : « Aujourd'hui » dans l'écriture de la date ; nom et date à peine plus gras
-rep('</body></html>', '<style id="titres-gras">html body .c .auj.auj span{font-family:var(--nomf,"IRIS Cinzel",serif)!important;font-style:var(--noms,normal);font-weight:var(--nomg,500)!important;font-size:12px!important;text-transform:uppercase!important;-webkit-text-stroke:.2px currentColor}html body .c .nom.nomplein,html body .c .nom.nomplein *{-webkit-text-stroke:.45px currentColor}html body .c .auj.auj b,html body .c .auj.auj b *{-webkit-text-stroke:.3px currentColor}</style></body></html>')
 open('essai/index.html', 'wb').write(s.encode('utf-8'))
 m = json.load(io.open('p/manifest.webmanifest', encoding='utf-8'))
 m.update(name='IRIS Essai', short_name='IRIS Essai', start_url='./')
