@@ -46,16 +46,16 @@
   }
   // repères « Près de » : on touche, puis on ajoute le numéro s'il y en a un ; la valeur reste un simple texte
   function reperes(etage, lieu) {
-    var bloc = h("div", { c: "mc-reperes" }), boutons = h("div"), numeros = h("div"), choisis = [], porteTous = null;
+    var bloc = h("div", { c: "mc-reperes" }), boutons = h("div"), numeros = h("div"), choisis = [], porteTous = null, selonLieu = [];
     bloc.style.cssText = "margin-top:12px;text-align:center"; boutons.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px";
     function signaler() { bloc.dispatchEvent(new Event("input", { bubbles: true })); }
-    ["Porte", "Fenêtre", "Poteau", "Ascenseur"].forEach(function (nom) {
+    ["Porte", "Fenêtre", "Escalier", "Lavabo", "Ascenseur"].forEach(function (nom) {
       var num = h("input", { type: "text", "data-iv-no": "1", maxlength: "20", "aria-label": "Numéro : " + nom, placeholder: nom + " n° (facultatif)" }), c = { nom: nom, num: num };
       var b = h("button", { type: "button", t: nom, "aria-pressed": "false" });
       function peindre(on) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.style.cssText = "min-height:46px;min-width:0;margin:0;padding:0 2px;border-radius:14px;font:600 14px system-ui,sans-serif;cursor:pointer;border:1px solid #c9a24b;" + (on ? "background:#04112c;color:#f0d98a" : "background:#fff;color:#04112c"); }
       num.style.marginTop = "8px"; peindre(false);
       b.onclick = function () { var i = choisis.indexOf(c); if (i < 0) { choisis.push(c); numeros.appendChild(num); } else { choisis.splice(i, 1); numeros.removeChild(num); } peindre(i < 0); signaler(); };
-      c.b = b; if (nom === "Porte") porteTous = c; boutons.appendChild(b);
+      c.b = b; if (nom === "Porte") porteTous = c; if (nom === "Escalier" || nom === "Lavabo") selonLieu.push(c); boutons.appendChild(b);
     });
     // sanitaires hommes / femmes : un tableau, un seul toucher (entrée « 17S-2 », puis ses deux portes intérieures 2G et 2D) ; rien à numéroter en PMR
     var portes = h("div"), porte = choisis, choix = "", cases = [];
@@ -87,11 +87,19 @@
       // dans les sanitaires le tableau remplace le bouton « Porte » (en PMR il reste, sans numéro)
       porteTous.b.style.display = voir ? "none" : ""; boutons.style.gridTemplateColumns = voir ? "repeat(3,minmax(0,1fr))" : "1fr 1fr"; portes.style.marginBottom = "16px";
       if (voir && cp) { choisis.splice(choisis.indexOf(cp), 1); numeros.removeChild(cp.num); porteTous.b.setAttribute("aria-pressed", "false"); porteTous.b.style.background = "#fff"; porteTous.b.style.color = "#04112c"; }
+      // dans les sanitaires « Lavabo » prend la place d'« Escalier »
+      selonLieu.forEach(function (c) {
+        var cache = (c.nom === "Lavabo") !== san, i = choisis.indexOf(c);
+        c.b.style.display = cache ? "none" : "";
+        if (cache && i >= 0) { choisis.splice(i, 1); numeros.removeChild(c.num); c.b.setAttribute("aria-pressed", "false"); c.b.style.background = "#fff"; c.b.style.color = "#04112c"; }
+      });
       porteTous.num.style.display = san ? "none" : "";
       titre.textContent = etage.value ? "Quelle porte ? (facultatif)" : "Choisissez d’abord l’étage";
       cases.forEach(function (x) { var ouvert = choix.charAt(0) === String(x.n); x.sous.style.display = ouvert ? "grid" : "none"; x.b.textContent = x.cote === "E" ? (nomS() ? nomS() + " · " : "") + x.n + "G " + x.n + "D" : "Seulement " + x.n + x.cote; peindre(x.b, choix === x.cle); if (x.cote !== "E") x.b.style.borderStyle = "dashed"; });
     }
     lieu.addEventListener("change", maj); etage.addEventListener("change", maj); bloc.addEventListener("input", maj);
+    // porte lue sur la photo : seulement si l'agent n'a encore rien touché
+    bloc.poser = function (n, cote) { if (choix || !n || !sanitaire()) return false; choix = n + (cote || "E"); maj(); signaler(); return true; };
     bloc.appendChild(portes); bloc.appendChild(h("div", { t: "Près de (facultatif)", style: "font:700 12px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6b5518" })); bloc.appendChild(boutons); bloc.appendChild(numeros); maj();
     Object.defineProperty(bloc, "value", { get: function () { var L = choisis.map(function (c) { return (c.nom.toLowerCase() + " " + (c.nom === "Porte" && /^Sanitaires/.test(lieu.value) ? "" : c.num.value.trim())).trim(); }), t = texteporte(); if (t) L.unshift(t); return L.length ? ("Près de : " + L.join(", ")).slice(0, 120) : ""; } });
     return bloc;
@@ -122,6 +130,8 @@
       if (r && !r.ok) { x.erreur = r.msg; return garder(x); }
       var q = {}; Object.keys(x).forEach(function (k) { q[k] = x[k]; });
       if (r) { q.constat = x.constat || (r.ia && r.constat) || x.texte || "Constat avec photo."; q.domaine = x.domaine || r.domaine; q.urgence = x.urgence || r.urgence; q.nature = r.nature; q.analyse = r.analyse; q.dejaRef = r.dejaRef; }
+      var u = r && r.lu, g = /^Sanitaires · (Hommes|Femmes)$/.exec(x.lieu || "");
+      if (u && u.porte && g && !x.precision && u.etage === x.etage && (!u.genre || u.genre === g[1])) q.precision = "Près de : porte " + parseInt(u.etage, 10) + "S " + (u.cote ? u.porte + u.cote + " (intérieur)" : u.porte + "G " + u.porte + "D");
       return serveur("mcEnregistrer", cle, q).then(function (y) {
         if (!y || !y.ok) { x.erreur = (y && y.msg) || "Refusé par le serveur."; return garder(x); }
         return oter(x.id).then(function () { prevenir(y.msg); });
@@ -187,7 +197,7 @@
       }
       function montrer() {
         apercu.textContent = "";
-        photos.forEach(function (p, i) { apercu.appendChild(h("div", {}, [h("img", { src: "data:image/jpeg;base64," + p, alt: "Photo " + (i + 1) }), h("button", { c: "mc-retire", type: "button", t: "Retirer", clic: function () { photos.splice(i, 1); montrer(); } })])); });
+        photos.forEach(function (p, i) { apercu.appendChild(h("div", {}, [h("img", { src: "data:image/jpeg;base64," + p, alt: "Photo " + (i + 1) }), h("button", { c: "mc-retire", type: "button", t: "Retirer", clic: function () { photos.splice(i, 1); tour++; notePorte = ""; analyser.disabled = false; montrer(); } })])); });
         titre.textContent = photos.length ? "Ajouter une photo (" + photos.length + " sur 3)" : galerie ? "Prendre une photo" : "Prendre ou choisir une photo";
         if (autre) autre.style.display = photos.length < 3 ? "grid" : "none";
         choix.style.display = photos.length < 3 ? "" : "none"; revue.textContent = ""; brouillon = null; retouche = false;
@@ -218,10 +228,29 @@
         if (!photos.length) return message(zForm, "Ajoutez une photo.", true);
         if (!o.demo() && !navigator.onLine) return horsLigne();
         var moi = ++tour; analyser.disabled = true; message(zForm, "IRIS regarde la photo…"); var q = saisie();
-        appeler("mcAnalyser", q, function (r) { if (moi !== tour) return; analyser.disabled = false; if (!r || !r.ok) return message(zForm, (r && r.msg) || "Analyse impossible.", true); message(zForm, r.msg || ""); relecture(r, q); }, function () { if (moi !== tour) return; analyser.disabled = false; horsLigne(); });
+        appeler("mcAnalyser", q, function (r) { if (moi !== tour) return; analyser.disabled = false; if (!r || !r.ok) return message(zForm, (r && r.msg) || "Analyse impossible.", true); var lu_ = remplir(r.lu); if (lu_) notePorte = lu_; message(zForm, notePorte || r.msg || ""); relecture(r, q); }, function () { if (moi !== tour) return; analyser.disabled = false; horsLigne(); });
       };
       // relance après une photo, la remarque, l'étage ou le lieu (jamais par-dessus un constat retouché)
       function bientot(ms) { clearTimeout(minuterie); minuterie = setTimeout(function () { if (photos.length && !retouche && zForm.contains(analyser) && (o.demo() || navigator.onLine)) analyser.onclick(); }, ms); }
+      // ce que l'IA a lu sur la porte (étage, lieu, hommes/femmes, numéro) remplit les cases encore vides ;
+      // une case déjà remplie par IRIS, ou touchée par l'agent, n'est plus jamais remplie toute seule
+      var notePorte = "", deja = {};
+      var touche = function (cle) { return function (e) { if (e.isTrusted) { deja[cle] = true; notePorte = ""; } }; };
+      etage.addEventListener("change", touche("etage"));
+      lieu.addEventListener("change", function (e) { touche(e.target === lieu.querySelectorAll("select")[0] ? "lieu" : "genre")(e); }, true);
+      prec.addEventListener("click", touche("porte"), true);
+      function remplir(lu) {
+        if (!lu) return "";
+        var s = lieu.querySelectorAll("select"), mis = [];
+        var poser = function (cle, champ_, v) { if (deja[cle] || !v || champ_.value || ![].some.call(champ_.options, function (x) { return x.value === v; })) return; deja[cle] = true; champ_.value = v; champ_.dispatchEvent(new Event("change", { bubbles: true })); mis.push(v); };
+        poser("etage", etage, lu.etage); poser("lieu", s[0], lu.lieu);
+        if (lu.lieu && s[0].value === lu.lieu) {
+          poser("genre", s[1], lu.genre);
+          // la porte seulement si la photo ne contredit ni l'étage ni hommes/femmes affichés
+          if (!deja.porte && (!lu.etage || lu.etage === etage.value) && (!lu.genre || lu.genre === s[1].value) && prec.poser(lu.porte, lu.cote)) { deja.porte = true; mis.push("porte " + lu.porte + (lu.cote || "G " + lu.porte + "D")); }
+        }
+        return mis.length ? "IRIS a lu la photo et rempli : " + mis.join(" · ") + ". Vérifiez, puis envoyez." : "";
+      }
       function accueil() { var s = lieu.querySelectorAll("select"); if (s[0].value === "Accueil" && (etage.value === "RC" || etage.value === "RD")) s[1].value = etage.value; }
       etage.addEventListener("change", accueil); lieu.addEventListener("change", accueil);
       texte.addEventListener("input", function () { bientot(2500); });
@@ -233,6 +262,7 @@
         var constat = h("textarea", { maxlength: "400", "data-iv-no": "1" }); constat.value = r.constat || "";
         constat.oninput = function () { retouche = true; };
         var dom = liste(DOM.map(function (d) { return d[0]; }), r.domaine), urg = liste(URG, r.urgence), envoyer = h("button", { c: "mc-b mc-or", type: "button", t: "Envoyer le constat" });
+        dom.onchange = urg.onchange = function () { retouche = true; };
         if (r.analyse) revue.appendChild(h("p", { c: "mc-ia", t: "Ce qu’IRIS voit : " + r.analyse }));
         if (r.deja) revue.appendChild(h("div", { c: "mc-deja", t: r.deja }));
         revue.appendChild(champ("Constat envoyé au client", constat)); revue.appendChild(champ("Service concerné", dom)); revue.appendChild(champ("Urgence", urg)); revue.appendChild(envoyer);
