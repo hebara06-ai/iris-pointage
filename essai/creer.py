@@ -10,7 +10,7 @@ def rep(a, b, n=1):
 # aucun envoi : la demande n'est jamais faite, et la sécurité de la page l'interdit aussi
 FAUX = {
   "planningMes": {"ok": True, "jours": [{"date": "01/01/2027", "jour": "Vendredi", "etat": "ferie", "libelle": "Férié", "ferie": "Jour de l’an", "semaine": 53}],
-    "travail": [{"titre": "6 h – 9 h · Dépoussiérage", "sous": "", "jours": [["Lundi", "N1 · N2 · 6e", "N1 et N2 : la moitié chacun"], ["Mardi", "7e · 8e"], ["Mercredi", "11e · 12e"], ["Jeudi", "13e · 14e"]]},
+    "travail": [{"titre": "6 h – 9 h · Dépoussiérage", "sous": "", "jours": [["Lundi", "N1 · N2 · 6e", "N1 et N2 : la moitié chacun"], ["Mardi", "7e · 8e"], ["Mercredi", "11e · 12e"], ["Jeudi", "13e · 14e"], ["Vendredi", "Autre tâche", "donnée par le responsable"]]},
       {"titre": "9 h – 13 h · Mes étages", "sous": "du lundi au vendredi", "etages": ["6e", "11e", "12e"], "taches": ["salles", "tisanerie", "poubelles", "sanitaires", "service", "palier"]}]},
   "retardsMes": {"ok": True, "retards": [{"id": "essai", "jour": "Lundi 28/12", "prevue": "06:00", "arrivee": "06:12", "min": 12, "motif": "Transport", "statut": "Justifié"}]},
   "agentDetails": {"ok": False, "msg": "Page d’essai : pas de graphique ici."}
