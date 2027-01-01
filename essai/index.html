@@ -2496,7 +2496,7 @@ html.iapp body:has(.bbas)>.c{padding-bottom:130px!important}
 body:has(.bbas) .dtoast,body:has(.bbas) #iris-maj,body:has(.bbas) #iris-file{bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
 /* clavier ouvert : la barre s'efface */
 html body:has(textarea:focus,input:not([type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=file],[type=range],[type=color],[type=date],[type=time],[type=month]):focus) nav.bbas{display:none!important}
-</style><script id="calibre-barre">/* calibrage automatique : le premier et le dernier élément visibles de la barre tombent sur les deux traits du cadre ; logos et mots prennent la place disponible */
+</style><script id="calibre-barre">/* calibrage automatique : la barre remplit toute la largeur de l'écran, sur tout appareil ; logos et mots prennent la place disponible */
 (function(){var obs,prevu,fait="";window.__calibrages=0;
 function calibrer(){var box=document.querySelector("body>.c"),n=box&&box.querySelector("nav.bbas");if(!n||!n.offsetWidth){fait="";return}
  var H=document.documentElement,W=H.clientWidth,z=parseFloat(getComputedStyle(box).zoom)||1;
@@ -2513,7 +2513,7 @@ function calibrer(){var box=document.querySelector("body>.c"),n=box&&box.querySe
     else if(e.tagName!=="svg")voir(e)})};
    voir(box);if(d0-g0>cr.width*.6){gc=g0;dr=d0}}
  /* jamais dans l'arrondi d'un iPhone installé */
- var mini=H.classList.contains("iapp")?16:6,G=Math.max(mini,gc*k),D=Math.min(W-mini,dr*k);if(D-G<200){G=mini;D=W-mini}
+ var mini=H.classList.contains("iapp")?14:8,G=mini,D=W-mini; /* la barre remplit tout l'écran, avec une petite marge égale */
  var B=[].filter.call(n.querySelectorAll("button"),function(b){return b.offsetWidth});if(B.length<2)return;
  /* rien n'a changé : on ne recalcule pas */
  var plat=innerHeight<500&&innerWidth>innerHeight;
@@ -2524,14 +2524,14 @@ function calibrer(){var box=document.querySelector("body>.c"),n=box&&box.querySe
  var mot=function(b){var r=document.createRange();r.selectNodeContents(b.querySelector("span"));return r.getBoundingClientRect()};
  var v=function(nom,val){n.style.setProperty(nom,val+"px")};
  var a=B[0],o=B[B.length-1],f,p,i;
- var taille=function(x){f=x;p=Math.max(1.5,Math.min(5,x*.3));v("--bf",f);v("--bp",p);v("--bi",Math.round(Math.max(18,Math.min(plat?22:28,f*1.8))))};
+ var taille=function(x){f=x;p=Math.max(1.5,Math.min(5,x*.3));v("--bf",f);v("--bp",p);v("--bi",Math.round(Math.max(18,Math.min(plat?26:34,f*1.9))))};
  /* plus grande écriture qui tient : on essaie et on mesure (la largeur d'un mot ne suit pas exactement sa taille) */
  /* même taille sur tous les écrans : cinq mots communs, plus une place fixe pour « Accueil » ou « Retour » ; largeur de référence = écran moins 40 px */
  var communs=B.filter(function(b){return !/^(me|rt)$/.test(b.getAttribute("data-bb"))});
- var tient=function(x){taille(x);var q=kn(),mots=communs.reduce(function(t,b){return t+mot(b).width*q},0)+3.7*x;
-  return mots+(B.length-1)*Math.max(2*p+2,.7*x)<=Math.min(D-G,W-40)};
+ var tient=function(x){taille(x);var q=kn(),mots=communs.reduce(function(t,b){return t+mot(b).width*q},0)+3.5*x;
+  return mots+(B.length-1)*Math.max(2*p+2,.7*x)<=D-G};
  v("--bg",0);v("--bd",0);
- var bas=32,haut=plat?52:62,m;/* en quarts de pixel : de 8 à 15,5 px */
+ var bas=32,haut=plat?68:76,m;/* en quarts de pixel : de 8 à 15,5 px */
  while(bas<haut){m=Math.ceil((bas+haut)/2);if(tient(m/4))bas=m;else haut=m-1}
  taille(bas/4);
  /* bord visible : le fond doré pour le bouton choisi, sinon l'encre du mot */
