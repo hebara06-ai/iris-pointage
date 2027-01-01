@@ -2500,9 +2500,6 @@ html body:has(textarea:focus,input:is([type=text],[type=search],[type=tel],[type
 html.moi body nav.bbas{justify-content:space-between;max-width:none;width:100%;margin:0;padding:4px 12px}
 html.moi body nav.bbas>button{flex:0 1 auto;padding:7px clamp(2.5px,.9vw,3.5px) 6px!important}
 html.moi body nav.bbas>button>span{font-size:clamp(8.5px,3.05vw,12.5px)!important}
-html.moi.iapp body nav.bbas{padding:8px 14px}
-/* calibrage automatique : application installée sur un téléphone long (coins arrondis), la barre remonte au-dessus de la courbe */
-@media (max-aspect-ratio:9/17){html.moi.iapp body nav.bbas{padding:8px 14px max(30px,env(safe-area-inset-bottom,0px))}
-html.moi.iapp body:has(.bbas)>.c{padding-bottom:150px!important}}
+html.moi.iapp body nav.bbas{padding:12px 18px 12px 14px}
 @media(min-width:720px){html.moi body nav.bbas{width:440px;max-width:440px}}
 </style></body></html>

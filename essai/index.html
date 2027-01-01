@@ -2500,9 +2500,6 @@ html body:has(textarea:focus,input:is([type=text],[type=search],[type=tel],[type
 html.moi body nav.bbas{justify-content:space-between;max-width:none;width:100%;margin:0;padding:4px 12px}
 html.moi body nav.bbas>button{flex:0 1 auto;padding:7px clamp(2.5px,.9vw,3.5px) 6px!important}
 html.moi body nav.bbas>button>span{font-size:clamp(8.5px,3.05vw,12.5px)!important}
-html.moi.iapp body nav.bbas{padding:8px 14px}
-/* calibrage automatique : application installée sur un téléphone long (coins arrondis), la barre remonte au-dessus de la courbe */
-@media (max-aspect-ratio:9/17){html.moi.iapp body nav.bbas{padding:8px 14px max(30px,env(safe-area-inset-bottom,0px))}
-html.moi.iapp body:has(.bbas)>.c{padding-bottom:150px!important}}
+html.moi.iapp body nav.bbas{padding:12px 18px 12px 14px}
 @media(min-width:720px){html.moi body nav.bbas{width:440px;max-width:440px}}
 </style><script>addEventListener("load",function(){setTimeout(function(){window.estAdmin=function(){return true};DEMOP=true;window.runK=function(ok){return new Proxy({},{get:function(t,n){return function(){if(n==="planningMes")setTimeout(function(){ok({"ok": true, "jours": [{"date": "01/01/2027", "jour": "Vendredi", "etat": "ferie", "libelle": "Férié", "ferie": "Jour de l’an", "semaine": 53}], "travail": [{"titre": "6 h – 9 h · Dépoussiérage", "sous": "", "jours": [["Lundi", "N1 · N2 · 6e", "N1 et N2 : la moitié chacun"], ["Mardi", "7e · 8e"], ["Mercredi", "11e · 12e"], ["Jeudi", "13e · 14e"], ["Vendredi", "Autre tâche", "donnée par le responsable"]]}, {"titre": "9 h – 13 h · Mes étages", "sous": "du lundi au vendredi", "etages": ["6e", "11e", "12e"], "taches": ["salles", "tisanerie", "poubelles", "sanitaires", "service", "palier"]}]})},300);else run(ok)[n]()}}})};var d=demoData();d.__demo=true;ouvrirVue("h",d)},700)})</script></body></html>
