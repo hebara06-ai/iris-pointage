@@ -38,7 +38,7 @@
   fetch("../p/index.html", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) {
     h = h.replace(/<script[^>]+src="[^"]*onesignal[^"]*"[^>]*><\/script>/gi, "");
     var i = h.search(/<head[^>]*>/i), m = i >= 0 ? h.match(/<head[^>]*>/i)[0] : "";
-    var s = '<script>(' + isole.toString() + ')();<\/script>';
+    var s = '<script>(' + isole.toString() + ')();<\/script><style>.rcov{display:none!important}</style>';
     h = i >= 0 ? h.slice(0, i + m.length) + s + h.slice(i + m.length) : h.replace(/<meta charset[^>]*>/i, function (x) { return x + s; });
     if (h.indexOf(s) < 0) { stop("La page agent a changé : consultation impossible."); return; }
     document.open(); document.write(h); document.close();
