@@ -1,0 +1,47 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IRIS — Consultation</title><body style="font:16px sans-serif;text-align:center;padding:40px;color:#0d1b38">Ouverture de l'espace…
+<script>
+(function () {
+  var P = window.parent;
+  function stop(m) { document.body.textContent = m; }
+  if (P === window || !P.IRIS_VOIR) { stop("Cet écran s'ouvre depuis la gestion, avec « Voir son espace »."); return; }
+
+  /* Rien n'est lu ni écrit sur cet appareil, rien ne part au serveur en dehors de la consultation. Ajouté en tête de la page agent. */
+  function isole() {
+    var P = window.parent, mem = function () { var d = {}; return { getItem: function (k) { return k in d ? d[k] : null; }, setItem: function (k, v) { d[k] = String(v); }, removeItem: function (k) { delete d[k]; }, clear: function () { d = {}; }, key: function (i) { return Object.keys(d)[i] || null; }, get length() { return Object.keys(d).length; } }; };
+    function pose(o, n, v) { Object.defineProperty(o, n, { configurable: true, value: v }); }
+    pose(window, "localStorage", mem()); pose(window, "sessionStorage", mem());
+    pose(window, "indexedDB", { open: function () { var r = {}; setTimeout(function () { if (r.onerror) r.onerror({ target: r }); }, 0); return r; } });
+    var jamais = function () { return new Promise(function () {}); };
+    pose(navigator, "serviceWorker", { register: jamais, ready: new Promise(function () {}), addEventListener: function () {}, getRegistrations: function () { return Promise.resolve([]); }, controller: null });
+    pose(navigator, "sendBeacon", function () { return false; });
+    XMLHttpRequest.prototype.send = function () {};
+    var f0 = window.fetch; window.fetch = function (u, o) { return o && o.method && o.method !== "GET" || /script\.google/.test(String(u && u.url || u)) ? jamais() : f0.apply(this, arguments); };
+    var LECT = ["congesEtat", "planningMes", "retardsMes", "carnetMes", "gaMesDossiers", "qsMesQuestions", "agentBilan", "agentSignalements"];
+    var MUET = /^(stampDonnees|meteoDonnees|push|recupStatut|cmCompteur|etat$|vxLire|traduireTexte|mcRefs|mcConfig)/;
+    function avis() { if (document.getElementById("voir-avis") || !document.body) return; var a = document.createElement("div"); a.id = "voir-avis"; a.textContent = "Consultation seule : cette partie n'est pas disponible ici."; a.style.cssText = "position:fixed;left:12px;right:12px;top:12px;z-index:2147483647;background:#0d1b38;color:#fff;border:1px solid #cdb67a;border-radius:12px;padding:12px;text-align:center;font:15px sans-serif"; document.body.appendChild(a); setTimeout(function () { a.remove(); }, 3000); }
+    function make(ok, ko) {
+      return new Proxy({}, { get: function (t, n) {
+        if (n === "withSuccessHandler") return function (f) { return make(f, ko); };
+        if (n === "withFailureHandler") return function (f) { return make(ok, f); };
+        return function () {
+          var a = Array.prototype.slice.call(arguments);
+          if (LECT.indexOf(n) >= 0) { a[0] = ""; P.IRIS_VOIR(n, a, ok || function () {}, ko || function () {}); return; }
+          if (!MUET.test(n)) avis();
+          setTimeout(function () { if (ok) ok({ ok: false, msg: "Consultation seule." }); }, 0);
+        };
+      } });
+    }
+    var g = { script: { run: make(null, null) } };
+    Object.defineProperty(window, "google", { configurable: true, get: function () { return g; }, set: function () {} });
+  }
+
+  fetch("../p/index.html", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) {
+    h = h.replace(/<script[^>]+src="[^"]*onesignal[^"]*"[^>]*><\/script>/gi, "");
+    var i = h.search(/<head[^>]*>/i), m = i >= 0 ? h.match(/<head[^>]*>/i)[0] : "";
+    var s = '<script>(' + isole.toString() + ')();<\/script>';
+    h = i >= 0 ? h.slice(0, i + m.length) + s + h.slice(i + m.length) : h.replace(/<meta charset[^>]*>/i, function (x) { return x + s; });
+    if (h.indexOf(s) < 0) { stop("La page agent a changé : consultation impossible."); return; }
+    document.open(); document.write(h); document.close();
+  }).catch(function () { stop("Pas de réseau. Réessayez."); });
+})();
+</script>
