@@ -3,7 +3,7 @@
   "use strict";
   var DOM = [["SAMSIC SÉCURITÉ", "#b0394a"], ["EIFFAGE", "#1f6f78"], ["SODEXO", "#6b4c9a"], ["SAMSIC FLEX", "#c9821a"], ["SAMSIC PROPRETÉ", "#3a8f6b"], ["DILE (ALLIANZ)", "#2d5a8c"], ["ESSET", "#1f2430"]];
   var ETAGES = ["26ème", "25ème", "24ème", "23ème", "22ème", "21ème", "20ème", "19ème", "18ème", "17ème", "16ème", "15ème", "14ème", "13ème", "12ème", "11ème", "8ème", "7ème", "6ème", "5ème", "4ème", "3ème", "2ème", "1er", "RD", "N2", "N1", "RC", "-1", "-2"];
-  var LIEUX = ["Open space", "Circulation / couloir", "Salle de réunion", "Bulle", "Amphithéâtre 1", "Amphithéâtre 2", "Studio", "Accueil", "Foyer", "Cafétéria", "Tisanerie (salle de pause)", "Kitchenette", "Restaurant", "Sanitaires", "Douches", "Local technique", "Local archives", "PC de sécurité", "PC de sûreté", "Poste de vidéosurveillance (sécurité)", "Porte de secours", "Escalier", "Ascenseur / palier", "Fan zone", "Salle d’atelier", "Salle de sport", "Hub", "Local poubelles", "Sous-sol", "Parking", "Autre"], SECONDS = { "Accueil": ["RC", "RD"], "Restaurant": ["Grand self", "Petit self"] };
+  var LIEUX = ["Open space", "Circulation / couloir", "Salle de réunion", "Bulle", "Amphithéâtre 1", "Amphithéâtre 2", "Studio", "Accueil", "Foyer", "Cafétéria", "Espace zen", "Tisanerie (salle de pause)", "Kitchenette", "Restaurant", "Sanitaires", "Douches", "Local technique", "Local archives", "PC de sécurité", "PC de sûreté", "Poste de vidéosurveillance (sécurité)", "Porte de secours", "Escalier", "Ascenseur / palier", "Fan zone", "Salle d’atelier", "Salle de sport", "Hub", "Local poubelles", "Sous-sol", "Parking", "Autre"], SECONDS = { "Accueil": ["RC", "RD"], "Restaurant": ["Grand self", "Petit self"] };
   var MOBILIER = ["Bureau", "Table", "Chaise", "Fauteuil", "Canapé", "Casier", "Armoire"], BATIMENT = ["Porte", "Poignée", "Fenêtre", "Vitre", "Sol", "Moquette", "Mur", "Faux plafond", "Éclairage", "Prise", "Câble", "Tableau", "Écran", "Climatisation", "Chauffage", "Autre élément"], GENRES = ["Hommes", "Femmes", "PMR hommes", "PMR femmes"];
   var URG = ["Urgent", "Normal", "Faible"];
   var CSS = ".mc{width:100%;max-width:900px;margin:0 auto;text-align:center;color:#0b1a2e;box-sizing:border-box}.mc *{box-sizing:border-box}" +
@@ -45,17 +45,18 @@
     return bloc;
   }
   // repères « Près de » : on touche, puis on ajoute le numéro s'il y en a un ; la valeur reste un simple texte
+  var SANITAIRE = ["Lavabo", "Miroir", "WC", "Faïence", "Faux plafond", "Spot / lumière"];
   function reperes(etage, lieu) {
     var bloc = h("div", { c: "mc-reperes" }), boutons = h("div"), numeros = h("div"), choisis = [], porteTous = null, selonLieu = [];
     bloc.style.cssText = "margin-top:12px;text-align:center"; boutons.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px";
     function signaler() { bloc.dispatchEvent(new Event("input", { bubbles: true })); }
-    ["Porte", "Fenêtre", "Escalier", "Lavabo", "Ascenseur"].forEach(function (nom) {
+    ["Porte", "Fenêtre", "Escalier", "Ascenseur"].concat(SANITAIRE).forEach(function (nom) {
       var num = h("input", { type: "text", "data-iv-no": "1", maxlength: "20", "aria-label": "Numéro : " + nom, placeholder: nom + " n° (facultatif)" }), c = { nom: nom, num: num };
       var b = h("button", { type: "button", t: nom, "aria-pressed": "false" });
       function peindre(on) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.style.cssText = "min-height:46px;min-width:0;margin:0;padding:0 2px;border-radius:14px;font:600 14px system-ui,sans-serif;cursor:pointer;border:1px solid #c9a24b;" + (on ? "background:#04112c;color:#f0d98a" : "background:#fff;color:#04112c"); }
       num.style.marginTop = "8px"; peindre(false);
       b.onclick = function () { var i = choisis.indexOf(c); if (i < 0) { choisis.push(c); numeros.appendChild(num); } else { choisis.splice(i, 1); numeros.removeChild(num); } peindre(i < 0); signaler(); };
-      c.b = b; if (nom === "Porte") porteTous = c; if (nom === "Escalier" || nom === "Lavabo") selonLieu.push(c); boutons.appendChild(b);
+      c.b = b; if (nom === "Porte") porteTous = c; if (nom !== "Porte") selonLieu.push(c); boutons.appendChild(b);
     });
     // sanitaires hommes / femmes : un tableau, un seul toucher (entrée « 17S-2 », puis ses deux portes intérieures 2G et 2D) ; rien à numéroter en PMR
     var portes = h("div"), porte = choisis, choix = "", cases = [];
@@ -85,11 +86,12 @@
       if (!voir) choix = "";
       portes.style.display = voir ? "" : "none";
       // dans les sanitaires le tableau remplace le bouton « Porte » (en PMR il reste, sans numéro)
-      porteTous.b.style.display = voir ? "none" : ""; boutons.style.gridTemplateColumns = voir ? "repeat(3,minmax(0,1fr))" : "1fr 1fr"; portes.style.marginBottom = "16px";
+      porteTous.b.style.display = voir ? "none" : ""; boutons.style.gridTemplateColumns = /^(Sanitaires|Douches)/.test(lieu.value) ? "repeat(2,minmax(0,1fr))" : "1fr 1fr"; portes.style.marginBottom = "16px";
       if (voir && cp) { choisis.splice(choisis.indexOf(cp), 1); numeros.removeChild(cp.num); porteTous.b.setAttribute("aria-pressed", "false"); porteTous.b.style.background = "#fff"; porteTous.b.style.color = "#04112c"; }
-      // dans les sanitaires « Lavabo » prend la place d'« Escalier »
+      // dans les sanitaires et les douches, les boutons deviennent ceux de ce qu'on y trouve
       selonLieu.forEach(function (c) {
-        var cache = (c.nom === "Lavabo") !== san, i = choisis.indexOf(c);
+        var pourSan = SANITAIRE.indexOf(c.nom) >= 0, cache = pourSan !== /^(Sanitaires|Douches)/.test(lieu.value), i = choisis.indexOf(c);
+        c.num.style.display = pourSan ? "none" : "";
         c.b.style.display = cache ? "none" : "";
         if (cache && i >= 0) { choisis.splice(i, 1); numeros.removeChild(c.num); c.b.setAttribute("aria-pressed", "false"); c.b.style.background = "#fff"; c.b.style.color = "#04112c"; }
       });
@@ -101,7 +103,7 @@
     // porte lue sur la photo : seulement si l'agent n'a encore rien touché
     bloc.poser = function (n, cote) { if (choix || !n || !sanitaire()) return false; choix = n + (cote || "E"); maj(); signaler(); return true; };
     bloc.appendChild(portes); bloc.appendChild(h("div", { t: "Près de (facultatif)", style: "font:700 12px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6b5518" })); bloc.appendChild(boutons); bloc.appendChild(numeros); maj();
-    Object.defineProperty(bloc, "value", { get: function () { var L = choisis.map(function (c) { return (c.nom.toLowerCase() + " " + (c.nom === "Porte" && /^Sanitaires/.test(lieu.value) ? "" : c.num.value.trim())).trim(); }), t = texteporte(); if (t) L.unshift(t); return L.length ? ("Près de : " + L.join(", ")).slice(0, 120) : ""; } });
+    Object.defineProperty(bloc, "value", { get: function () { var L = choisis.map(function (c) { return ((c.nom === "WC" ? c.nom : c.nom.toLowerCase()) + " " + (c.nom === "Porte" && /^Sanitaires/.test(lieu.value) ? "" : c.num.value.trim())).trim(); }), t = texteporte(); if (t) L.unshift(t); return L.length ? ("Près de : " + L.join(", ")).slice(0, 120) : ""; } });
     return bloc;
   }
   function champ(titre, el) { return h("label", {}, [document.createTextNode(titre), el]); }
