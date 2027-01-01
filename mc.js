@@ -46,56 +46,54 @@
   }
   // repères « Près de » : on touche, puis on ajoute le numéro s'il y en a un ; la valeur reste un simple texte
   function reperes(etage, lieu) {
-    var bloc = h("div", { c: "mc-reperes" }), boutons = h("div"), numeros = h("div"), choisis = [];
+    var bloc = h("div", { c: "mc-reperes" }), boutons = h("div"), numeros = h("div"), choisis = [], porteTous = null;
     bloc.style.cssText = "margin-top:12px;text-align:center"; boutons.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px";
     function signaler() { bloc.dispatchEvent(new Event("input", { bubbles: true })); }
     ["Porte", "Fenêtre", "Poteau", "Ascenseur"].forEach(function (nom) {
       var num = h("input", { type: "text", "data-iv-no": "1", maxlength: "20", "aria-label": "Numéro : " + nom, placeholder: nom + " n° (facultatif)" }), c = { nom: nom, num: num };
       var b = h("button", { type: "button", t: nom, "aria-pressed": "false" });
-      function peindre(on) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.style.cssText = "min-height:46px;margin:0;border-radius:14px;font:600 15px system-ui,sans-serif;cursor:pointer;border:1px solid #c9a24b;" + (on ? "background:#04112c;color:#f0d98a" : "background:#fff;color:#04112c"); }
+      function peindre(on) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.style.cssText = "min-height:46px;min-width:0;margin:0;padding:0 2px;border-radius:14px;font:600 14px system-ui,sans-serif;cursor:pointer;border:1px solid #c9a24b;" + (on ? "background:#04112c;color:#f0d98a" : "background:#fff;color:#04112c"); }
       num.style.marginTop = "8px"; peindre(false);
       b.onclick = function () { var i = choisis.indexOf(c); if (i < 0) { choisis.push(c); numeros.appendChild(num); } else { choisis.splice(i, 1); numeros.removeChild(num); } peindre(i < 0); signaler(); };
-      c.b = b; boutons.appendChild(b);
+      c.b = b; if (nom === "Porte") porteTous = c; boutons.appendChild(b);
     });
-    // sanitaires hommes / femmes : une porte d'entrée « 17S - 2G 2D » (n° 1 à 5), et à l'intérieur une porte à gauche et une à droite ; rien à numéroter en PMR
-    var portes = h("div"), porte = choisis, num = 0, cotes = [], entrees = [], dedans = [];
-    var style = "min-height:46px;min-width:0;margin:0;padding:0 2px;white-space:nowrap;border-radius:12px;font:600 13px system-ui,sans-serif;cursor:pointer;border:1px solid #c9a24b;";
+    // sanitaires hommes / femmes : un tableau, un seul toucher (entrée « 17S-2 », puis ses deux portes intérieures 2G et 2D) ; rien à numéroter en PMR
+    var portes = h("div"), porte = choisis, choix = "", cases = [];
+    var style = "min-height:46px;min-width:0;margin:0;padding:0 2px;white-space:nowrap;border-radius:12px;font:600 14px system-ui,sans-serif;cursor:pointer;border:1px solid #c9a24b;";
     function peindre(b, on) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.style.cssText = style + (on ? "background:#04112c;color:#f0d98a" : "background:#fff;color:#04112c"); }
-    function titreDe() { var t = h("div", { style: "margin-top:10px;font:700 15px Georgia,serif;color:#04112c" }); portes.appendChild(t); return t; }
-    function grilleDe(n) { var g = h("div", { style: "display:grid;grid-template-columns:repeat(" + n + ",minmax(0,1fr));gap:6px;margin-top:6px" }); portes.appendChild(g); return g; }
-    var titre = titreDe(), grille = grilleDe(5), titre2 = titreDe(), grille2 = grilleDe(2);
+    var titre = h("div", { style: "margin-top:14px;font:700 15px Georgia,serif;color:#04112c" }), grille = h("div", { style: "display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:8px" });
     [1, 2, 3, 4, 5].forEach(function (n) {
-      var b = h("button", { type: "button" }); peindre(b, false);
-      b.onclick = function () { num = num === n ? 0 : n; cotes = []; maj(); signaler(); };
-      entrees.push(b); grille.appendChild(b);
+      var sous = h("div", { style: "display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px" });
+      ["E", "G", "D"].forEach(function (cote) {
+        var b = h("button", { type: "button" }), cle = n + cote;
+        // toucher la porte d'entrée note ses deux lettres d'un coup ; une porte intérieure touchée à nouveau revient à l'entrée
+        b.onclick = function () { choix = choix === cle ? (cote === "E" ? "" : n + "E") : cle; maj(); signaler(); };
+        cases.push({ b: b, cle: cle, n: n, cote: cote, sous: sous }); (cote === "E" ? grille : sous).appendChild(b);
+      });
+      grille.appendChild(sous);
     });
-    ["G", "D"].forEach(function (c) {
-      var b = h("button", { type: "button" }); peindre(b, false);
-      b.onclick = function () { var i = cotes.indexOf(c); if (i < 0) cotes.push(c); else cotes.splice(i, 1); maj(); signaler(); };
-      dedans.push(b); grille2.appendChild(b);
-    });
+    portes.appendChild(titre); portes.appendChild(grille);
     function sanitaire() { return /^Sanitaires · (Hommes|Femmes)$/.test(lieu.value); }
     function nomS() { var m = /^\d+/.exec(etage.value); return etage.value ? (m ? m[0] : etage.value + " ") + "S" : ""; }
     function texteporte() {
-      if (!sanitaire() || !num) return "porte";
-      var base = "porte " + (nomS() ? nomS() + " - " : "n° ");
-      if (!cotes.length) return base + num + "G " + num + "D (entrée)";
-      return base + ["G", "D"].filter(function (c) { return cotes.indexOf(c) >= 0; }).map(function (c) { return num + c; }).join(" + ") + " (intérieur)";
+      if (!sanitaire() || !choix) return "";
+      var n = choix.charAt(0), c = choix.charAt(1), base = "porte " + (nomS() ? nomS() + " " : "");
+      return base + (c === "E" ? n + "G " + n + "D" : n + c + " (intérieur)");
     }
     function maj() {
-      var cp = porte.filter(function (c) { return c.nom === "Porte"; })[0], san = /^Sanitaires/.test(lieu.value), voir = !!cp && sanitaire();
-      if (!voir) { num = 0; cotes = []; }
+      var san = /^Sanitaires/.test(lieu.value), voir = sanitaire(), cp = porte.filter(function (c) { return c.nom === "Porte"; })[0];
+      if (!voir) choix = "";
       portes.style.display = voir ? "" : "none";
-      if (cp) cp.num.style.display = san ? "none" : "";
-      titre.textContent = etage.value ? "Quelle porte est-ce ?" : "Choisissez l’étage, puis la porte";
-      entrees.forEach(function (b, i) { b.textContent = (nomS() ? nomS() + "-" : "n° ") + (i + 1); peindre(b, num === i + 1); });
-      titre2.style.display = num ? "" : "none"; grille2.style.display = num ? "grid" : "none";
-      titre2.textContent = "Ou à l’intérieur ?"; titre2.style.fontSize = "13.5px";
-      dedans.forEach(function (b, i) { var c = i ? "D" : "G"; b.textContent = (i ? "Droite · " : "Gauche · ") + num + c; peindre(b, cotes.indexOf(c) >= 0); });
+      // dans les sanitaires le tableau remplace le bouton « Porte » (en PMR il reste, sans numéro)
+      porteTous.b.style.display = voir ? "none" : ""; boutons.style.gridTemplateColumns = voir ? "repeat(3,minmax(0,1fr))" : "1fr 1fr"; portes.style.marginBottom = "16px";
+      if (voir && cp) { choisis.splice(choisis.indexOf(cp), 1); numeros.removeChild(cp.num); porteTous.b.setAttribute("aria-pressed", "false"); porteTous.b.style.background = "#fff"; porteTous.b.style.color = "#04112c"; }
+      porteTous.num.style.display = san ? "none" : "";
+      titre.textContent = etage.value ? "Quelle porte ? (facultatif)" : "Choisissez d’abord l’étage";
+      cases.forEach(function (x) { var ouvert = choix.charAt(0) === String(x.n); x.sous.style.display = ouvert ? "grid" : "none"; x.b.textContent = x.cote === "E" ? (nomS() ? nomS() + " · " : "") + x.n + "G " + x.n + "D" : "Seulement " + x.n + x.cote; peindre(x.b, choix === x.cle); if (x.cote !== "E") x.b.style.borderStyle = "dashed"; });
     }
     lieu.addEventListener("change", maj); etage.addEventListener("change", maj); bloc.addEventListener("input", maj);
-    bloc.appendChild(h("div", { t: "Près de (facultatif)", style: "font:700 12px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6b5518" })); bloc.appendChild(boutons); bloc.appendChild(portes); bloc.appendChild(numeros); maj();
-    Object.defineProperty(bloc, "value", { get: function () { if (!choisis.length) return ""; return ("Près de : " + choisis.map(function (c) { if (c.nom === "Porte" && /^Sanitaires/.test(lieu.value)) return texteporte(); return (c.nom.toLowerCase() + " " + c.num.value.trim()).trim(); }).join(", ")).slice(0, 120); } });
+    bloc.appendChild(portes); bloc.appendChild(h("div", { t: "Près de (facultatif)", style: "font:700 12px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6b5518" })); bloc.appendChild(boutons); bloc.appendChild(numeros); maj();
+    Object.defineProperty(bloc, "value", { get: function () { var L = choisis.map(function (c) { return (c.nom.toLowerCase() + " " + (c.nom === "Porte" && /^Sanitaires/.test(lieu.value) ? "" : c.num.value.trim())).trim(); }), t = texteporte(); if (t) L.unshift(t); return L.length ? ("Près de : " + L.join(", ")).slice(0, 120) : ""; } });
     return bloc;
   }
   function champ(titre, el) { return h("label", {}, [document.createTextNode(titre), el]); }
