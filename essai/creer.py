@@ -31,7 +31,7 @@ rep('</body></html>', '<script>addEventListener("load",function(){setTimeout(fun
 rep('</body></html>', '<script>if(/[?&]plein=1/.test(location.search))addEventListener("click",function(){var e=document.documentElement;if(e.requestFullscreen)e.requestFullscreen()},{once:true,capture:true})</scr'+'ipt></body></html>')
 # ESSAI : comme sur le grand écran : cadre visible, barre d'un bout à l'autre du cadre, petits boutons centrés
 rep('html body>.c.c.c.c>details,html body>.c.c.c.c>button{width:100%!important}', 'html body>.c.c.c.c>details{width:100%!important}')
-rep('</body></html>', '<style id="cadre-image">@media (max-width:600px),(orientation:landscape) and (max-height:500px){html body>.c.c.c.c{border:1px solid #cdb67a!important;background:#fbfaf6!important;padding-left:12px!important;padding-right:12px!important}html body>.c.c.c.c>button{margin-left:auto!important;margin-right:auto!important}}</style></body></html>')
+rep('</body></html>', '<style id="cadre-image">@media (max-width:600px),(orientation:landscape) and (max-height:500px){html body>.c.c.c.c{border:1px solid #cdb67a!important;background:#fbfaf6!important;padding-left:12px!important;padding-right:12px!important}html body>.c.c.c.c>button:not(nav):not(.bbsonde){display:block!important;margin-left:auto!important;margin-right:auto!important}}</style></body></html>')
 open('essai/index.html', 'wb').write(s.encode('utf-8'))
 m = json.load(io.open('p/manifest.webmanifest', encoding='utf-8'))
 m.update(name='IRIS Essai', short_name='IRIS Essai', start_url='./')
