@@ -35,7 +35,7 @@
     Object.defineProperty(window, "google", { configurable: true, get: function () { return g; }, set: function () {} });
   }
 
-  fetch("../p/index.html", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) {
+  fetch(P.VOIR_APERCU ? "../essai/apercu.html?n=" + Date.now() : "../p/index.html", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) {
     h = h.replace(/url\(polices\//g, "url(../p/polices/").replace(/(["'])(jsQR\.min\.js|jour-)/g, "$1../p/$2");
     h = h.replace(/<script[^>]+src="[^"]*onesignal[^"]*"[^>]*><\/script>/gi, "");
     var i = h.search(/<head[^>]*>/i), m = i >= 0 ? h.match(/<head[^>]*>/i)[0] : "";
