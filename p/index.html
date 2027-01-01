@@ -2458,11 +2458,9 @@ var t;new MutationObserver(function(L){var neufs=[];L.forEach(function(m){m.adde
 })();</script>
 <script id="ajuste-mots">/* Aucun mot ne se touche ni ne dépasse, quelle que soit l'écriture du téléphone */
 (function(){var t;function larg(e){var r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()}
-function barre(){var n=document.querySelector(".c .bbas");if(!n||!n.offsetHeight)return;var sp=[].slice.call(n.querySelectorAll("button>span")).filter(function(x){return x.offsetHeight});sp.forEach(function(x){x.style.removeProperty("font-size")});var f=parseFloat(getComputedStyle(sp[0]).fontSize);
-for(var k=0;k<24&&f>7.5;k++){var b=sp.map(larg),m=n.getBoundingClientRect(),serre=b[0].left-m.left<3||m.right-b[b.length-1].right<3;for(var i=1;i<b.length;i++)if(b[i].left-b[i-1].right<6)serre=true;if(!serre)break;f-=.25;sp.forEach(function(x){x.style.setProperty("font-size",f+"px","important")})}}
 function tuiles(){[].forEach.call(document.querySelectorAll(".c .accg>.tu>span"),function(x){if(!x.offsetHeight)return;x.style.removeProperty("font-size");var f=parseFloat(getComputedStyle(x).fontSize);for(var k=0;k<20&&f>11&&(x.scrollWidth>x.clientWidth||x.scrollHeight>x.clientHeight+1);k++){f-=.5;x.style.setProperty("font-size",f+"px","important")}})}
-function tout(){clearTimeout(t);t=setTimeout(function(){barre();tuiles()},120)}
-new MutationObserver(function(L){if(L.some(function(m){return [].some.call(m.addedNodes,function(n){return n.nodeType===1})})){barre();tuiles()}tout()}).observe(document.body,{childList:true,subtree:true});new MutationObserver(tout).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
+function tout(){clearTimeout(t);t=setTimeout(function(){tuiles()},120)}
+new MutationObserver(function(L){if(L.some(function(m){return [].some.call(m.addedNodes,function(n){return n.nodeType===1})})){tuiles()}tout()}).observe(document.body,{childList:true,subtree:true});new MutationObserver(tout).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
 addEventListener("resize",tout);addEventListener("orientationchange",tout);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(tout);tout()})();</script><style id="sans-rebond">html,body{overscroll-behavior-y:none}.iris-ferme-haut{position:sticky;top:0;z-index:5;display:block;width:100%;margin:0 0 18px!important;padding:14px!important;border-radius:14px!important;border:1px solid #c9a24b!important;background:#0a1b39!important;color:#fff!important;font:700 17px Cambria,Georgia,serif!important}</style>
 <script id="retour-toujours">/* « Retour » toujours sous le pouce : dans la barre sur tous les écrans, et en haut des feuilles longues */
 (function(){var ICO='<svg viewBox="3 3 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M13.5 8.5L10 12l3.5 3.5"/></svg><span>Retour</span>';
@@ -2476,24 +2474,90 @@ function barre(){var box=document.querySelector("body>.c");if(!box)return;var L=
  else{if(rt)rt.remove();if(me&&me.style.display==="none")me.style.removeProperty("display")}}
 function feuilles(){[].forEach.call(document.querySelectorAll("button"),function(b){if(b.textContent.trim()!=="Fermer")return;var p=b.parentElement,defile=null,fixe=false;while(p&&p!==document.body){var st=getComputedStyle(p);if(!defile&&/(auto|scroll)/.test(st.overflowY)&&p.scrollHeight>p.clientHeight+60)defile=p;if(st.position==="fixed")fixe=true;p=p.parentElement}
  if(!fixe||!defile||defile.querySelector(".iris-ferme-haut"))return;var h=document.createElement("button");h.type="button";h.className="iris-ferme-haut";h.textContent="‹ Retour";h.onclick=function(){b.click()};defile.insertBefore(h,defile.firstChild)})}
-new MutationObserver(function(){try{barre();feuilles()}catch(e){}}).observe(document.body,{childList:true,subtree:true});try{barre()}catch(e){}})();</script><style id="barre-bas">/* barre du bas : tout son style est ici. Une seule rangée, logos de même hauteur, mots sur la même ligne, groupe centré (même marge en haut et en bas) */
-html body nav.bbas{position:fixed;left:0;right:0;bottom:0;z-index:40;box-sizing:border-box;display:flex!important;flex-flow:row nowrap;align-items:stretch;justify-content:space-between;gap:2px;width:100%;max-width:500px;margin:0 auto;padding:4px 6px;background:linear-gradient(100deg,#06132d,#0a1b39 50%,#0e284b);border:0;border-top:1px solid #d9b15f;box-shadow:0 -8px 24px rgba(11,26,46,.18)}
-html body nav.bbas>button{position:relative;display:flex!important;flex:1 0 auto;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;box-sizing:border-box;width:auto!important;min-width:0!important;height:auto!important;min-height:0!important;margin:0!important;padding:7px 2px 6px!important;border:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;color:#f2cf6b!important;cursor:pointer}
+new MutationObserver(function(){try{barre();feuilles()}catch(e){}}).observe(document.body,{childList:true,subtree:true});try{barre()}catch(e){}})();</script><style id="barre-bas">/* barre du bas : tout son style est ici. Une seule rangée, logos de même hauteur, mots sur la même ligne, groupe centré (même marge en haut et en bas). Le script « calibre-barre » règle tailles et bords sur le cadre de la page ; les valeurs ci-dessous servent de repli */
+html body nav.bbas{position:fixed;left:0;right:0;bottom:0;z-index:40;box-sizing:border-box;display:flex!important;flex-flow:row nowrap;align-items:stretch;justify-content:space-between;gap:0;width:100%;margin:0;padding:4px var(--bd,14px) 4px var(--bg,14px);background:linear-gradient(100deg,#06132d,#0a1b39 50%,#0e284b);border:0;border-top:1px solid #d9b15f;box-shadow:0 -8px 24px rgba(11,26,46,.18)}
+html body nav.bbas>button{position:relative;display:flex!important;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;box-sizing:border-box;width:auto!important;min-width:0!important;height:auto!important;min-height:0!important;margin:0!important;padding:7px var(--bp,2px) 6px!important;border:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;color:#f2cf6b!important;cursor:pointer}
 html body nav.bbas>button.on{background:rgba(233,205,107,.17)!important}
-html body nav.bbas>button>svg{display:block;flex:0 0 21px;width:21px!important;height:21px!important;margin:0!important;padding:0!important;overflow:visible}
-html body nav.bbas>button>span{display:block;height:14px;margin:0!important;font-family:Cambria,"Times New Roman",serif!important;font-size:clamp(9.5px,3.15vw,12.5px)!important;font-weight:700!important;line-height:14px!important;letter-spacing:0!important;text-transform:none!important;white-space:nowrap!important;text-align:center;color:#fff!important}
+html body nav.bbas>button>svg{display:block;flex:0 0 var(--bi,21px);width:var(--bi,21px)!important;height:var(--bi,21px)!important;margin:0!important;padding:0!important;overflow:visible}
+html body nav.bbas>button>span{display:block;height:1.17em;margin:0!important;font-family:Cambria,"Times New Roman",serif!important;font-size:var(--bf,clamp(9px,3vw,13px))!important;font-weight:700!important;line-height:1.17!important;letter-spacing:0!important;text-transform:none!important;white-space:nowrap!important;text-align:center;color:#fff!important}
 html body nav.bbas>button.on>span{color:#f2cf6b!important}
 html body nav.bbas>button[data-bb="ur"]>svg{color:#ff5247;fill:rgba(255,82,71,.22)}
 html body nav.bbas>button>i{position:absolute;top:1px;left:calc(50% + 6px);box-sizing:border-box;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#22c55e;color:#04210f;font:700 10px/16px system-ui;font-style:normal;text-align:center}
+/* téléphone en paysage : peu de hauteur, la barre se fait basse */
+@media(orientation:landscape) and (max-height:499px){html body nav.bbas>button{gap:2px;padding-top:4px!important;padding-bottom:3px!important}html.iapp body nav.bbas{padding-top:6px;padding-bottom:6px}}
 /* annule l'agrandissement de la page pour que la barre garde ses vraies mesures */
 html body>.c nav.bbas{zoom:.90909}
 @media(max-width:360px){html body>.c nav.bbas{zoom:.95238}}
 html.gros body>.c[data-espace] nav.bbas{zoom:.81967}
 /* iPhone installé : plus de marge, identique en haut et en bas, pour dégager le trait d'accueil */
-html.iapp body nav.bbas{padding-top:12px;padding-bottom:12px}
+html.iapp body nav.bbas{padding-top:12px;padding-bottom:var(--bb,12px)}
+html:not(.iapp) body nav.bbas{padding-bottom:var(--bb,4px)}
+.bbsonde{position:fixed;left:0;right:0;top:0;height:0;margin:0!important;padding:0!important;border:0!important;visibility:hidden;pointer-events:none}
 html.iapp body:has(.bbas)>.c{padding-bottom:130px!important}
-@media(min-width:720px){html body nav.bbas{left:50%;right:auto;transform:translateX(-50%);width:440px;max-width:440px;bottom:14px;border:1px solid #c9a24b;border-radius:20px}}
 body:has(.bbas) .dtoast,body:has(.bbas) #iris-maj,body:has(.bbas) #iris-file{bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
 /* clavier ouvert : la barre s'efface */
-html body:has(textarea:focus,input:is([type=text],[type=search],[type=tel],[type=email],[type=number]):focus) nav.bbas{display:none!important}
-</style></body></html>
+html body:has(textarea:focus,input:not([type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=file],[type=range],[type=color],[type=date],[type=time],[type=month]):focus) nav.bbas{display:none!important}
+</style><script id="calibre-barre">/* calibrage automatique : la barre remplit toute la largeur de l'écran, sur tout appareil ; logos et mots prennent la place disponible */
+(function(){var obs,prevu,fait="";window.__calibrages=0;
+function calibrer(){var box=document.querySelector("body>.c"),n=box&&box.querySelector("nav.bbas");if(!n||!n.offsetWidth){fait="";return}
+ var H=document.documentElement,W=H.clientWidth,z=parseFloat(getComputedStyle(box).zoom)||1;
+ var sonde=box.querySelector(":scope>.bbsonde");if(!sonde){sonde=document.createElement("div");sonde.className="bbsonde";sonde.setAttribute("aria-hidden","true");box.appendChild(sonde)}
+ /* largeur réelle de la barre (plus grande que l'écran si un contenu dépasse) */
+ var Wf=Math.max(W,H.scrollWidth),k=Wf/(sonde.getBoundingClientRect().width||Wf);if(!(k>.6&&k<1.6))k=1;
+ /* les « traits » : le cadre de la page s'il en a un, sinon les bords des blocs affichés */
+ var cr=box.getBoundingClientRect(),gc=cr.left,dr=cr.right;
+  if(!parseFloat(getComputedStyle(box).borderLeftWidth)){var g0=1e9,d0=-1e9;
+   /* on descend jusqu'au premier élément qui se voit (fond ou bordure) : les conteneurs invisibles ne sont pas des « traits » */
+   var voir=function(p){[].forEach.call(p.children,function(e){if(e===n||e===sonde||e.tagName==="NAV"||e.classList.contains("dban"))return;var s=getComputedStyle(e);if(s.position==="fixed"||s.display==="none"||s.visibility==="hidden")return;
+    var r=e.getBoundingClientRect(),f=s.backgroundColor;
+    if(r.height&&r.width>24&&(s.backgroundImage!=="none"||(f!=="rgba(0, 0, 0, 0)"&&f!=="transparent")||parseFloat(s.borderLeftWidth))){g0=Math.min(g0,Math.max(cr.left,r.left));d0=Math.max(d0,Math.min(cr.right,r.right))}
+    else if(e.tagName!=="svg")voir(e)})};
+   voir(box);if(d0-g0>cr.width*.6){gc=g0;dr=d0}}
+ /* jamais dans l'arrondi d'un iPhone installé */
+ /* plein écran (application installée) : la marge suit la courbe des coins de l'écran */
+ var ios=H.classList.contains("iapp"),plein=ios||matchMedia("(display-mode: standalone),(display-mode: fullscreen)").matches;
+ var L=Math.max(innerHeight,screen.height),l=Math.min(screen.width,screen.height),courbe=0;
+ if(plein&&innerHeight>innerWidth&&W<500&&L/l>1.9)courbe=ios?([874,912,956].indexOf(screen.height)>=0?62:[852,932].indexOf(screen.height)>=0?55:L>=940?62:L>=840?55:47):32;
+ var mini=8;
+ if(courbe){var h=(ios?20:14)+6;mini=Math.max(8,Math.ceil(courbe-Math.sqrt(courbe*courbe-(courbe-h)*(courbe-h)))+3);n.style.setProperty("--bb",(h-6)+"px")}else n.style.removeProperty("--bb");
+ var G=mini,D=W-mini; /* la barre remplit tout l'écran */
+ var B=[].filter.call(n.querySelectorAll("button"),function(b){return b.offsetWidth});if(B.length<2)return;
+ /* rien n'a changé : on ne recalcule pas */
+ var plat=innerHeight<500&&innerWidth>innerHeight;
+ var cle=[W,courbe,plat,Math.round(G*4),Math.round(D*4),z,H.className].concat(B.map(function(b){return b.getAttribute("data-bb")+b.className})).join("|");
+ if(cle===fait&&n.getAttribute("data-cal"))return;
+ n.style.zoom=1/z;
+ var kn=function(){return Wf/(n.getBoundingClientRect().width||Wf)};
+ var mot=function(b){var r=document.createRange();r.selectNodeContents(b.querySelector("span"));return r.getBoundingClientRect()};
+ var v=function(nom,val){n.style.setProperty(nom,val+"px")};
+ var a=B[0],o=B[B.length-1],f,p,i;
+ var taille=function(x){f=x;p=Math.max(1.5,Math.min(5,x*.3));v("--bf",f);v("--bp",p);v("--bi",Math.round(Math.max(18,Math.min(plat?26:34,f*1.9))))};
+ /* plus grande écriture qui tient : on essaie et on mesure (la largeur d'un mot ne suit pas exactement sa taille) */
+ /* même taille sur tous les écrans : cinq mots communs, plus une place fixe pour « Accueil » ou « Retour » ; largeur de référence = écran moins 40 px */
+ var communs=B.filter(function(b){return !/^(me|rt)$/.test(b.getAttribute("data-bb"))});
+ var tient=function(x){taille(x);var q=kn(),mots=communs.reduce(function(t,b){return t+mot(b).width*q},0)+3.5*x;
+  return mots+(B.length-1)*Math.max(2*p+2,.7*x)<=D-G};
+ v("--bg",0);v("--bd",0);
+ var bas=32,haut=plat?68:76,m;/* en quarts de pixel : de 8 à 15,5 px */
+ while(bas<haut){m=Math.ceil((bas+haut)/2);if(tient(m/4))bas=m;else haut=m-1}
+ taille(bas/4);
+ /* bord visible : le fond doré pour le bouton choisi, sinon l'encre du mot */
+ var g=G,d=Wf-D;v("--bg",g);v("--bd",d);
+ for(i=0;i<3;i++){var q=kn(),va=(a.classList.contains("on")?a.getBoundingClientRect():mot(a)).left*q,vo=(o.classList.contains("on")?o.getBoundingClientRect():mot(o)).right*q;
+  g=Math.max(0,g+G-va);d=Math.max(0,d+vo-D);v("--bg",g);v("--bd",d)}
+ n.setAttribute("data-cal","1");fait=cle;window.__calibrages++}
+function tout(){try{calibrer()}catch(e){}}
+function bientot(){cancelAnimationFrame(prevu);prevu=requestAnimationFrame(tout)}
+function refaire(){fait="";bientot()}
+var vu,ro=window.ResizeObserver?new ResizeObserver(bientot):null;
+function suivre(){var box=document.querySelector("body>.c");if(ro&&box&&box!==vu){if(vu)ro.unobserve(vu);ro.observe(box);vu=box}}
+if(ro)ro.observe(document.documentElement);
+/* changement d'écran : calibré avant que l'image ne soit dessinée, donc sans saut */
+obs=new MutationObserver(function(){suivre();tout();obs.takeRecords()});obs.observe(document.body,{childList:true,subtree:true});
+new MutationObserver(bientot).observe(document.documentElement,{attributes:true,attributeFilter:["class","style"]});
+["resize","orientationchange","pageshow"].forEach(function(t){addEventListener(t,function(){refaire();setTimeout(refaire,300)})});
+document.addEventListener("focusout",function(){setTimeout(refaire,60)});
+document.addEventListener("animationend",bientot);document.addEventListener("transitionend",bientot);
+if(window.visualViewport)visualViewport.addEventListener("resize",bientot);
+if(document.fonts){if(document.fonts.ready)document.fonts.ready.then(refaire);if(document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",refaire)}
+suivre();tout()})();</script></body></html>
