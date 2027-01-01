@@ -45,7 +45,7 @@
     return bloc;
   }
   // repères « Près de » : on touche, puis on ajoute le numéro s'il y en a un ; la valeur reste un simple texte
-  var SANITAIRE = ["Lavabo", "Miroir", "WC", "Faïence", "Faux plafond", "Spot / lumière"];
+  var SANITAIRE = ["Lavabo", "Miroir", "WC", "WC bouché", "Abattant WC cassé", "Abattant WC absent", "Faïence", "Faux plafond", "Spot / lumière"];
   function reperes(etage, lieu) {
     var bloc = h("div", { c: "mc-reperes" }), boutons = h("div"), numeros = h("div"), choisis = [], porteTous = null, selonLieu = [];
     bloc.style.cssText = "margin-top:12px;text-align:center"; boutons.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px";
@@ -103,7 +103,7 @@
     // porte lue sur la photo : seulement si l'agent n'a encore rien touché
     bloc.poser = function (n, cote) { if (choix || !n || !sanitaire()) return false; choix = n + (cote || "E"); maj(); signaler(); return true; };
     bloc.appendChild(portes); bloc.appendChild(h("div", { t: "Près de (facultatif)", style: "font:700 12px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6b5518" })); bloc.appendChild(boutons); bloc.appendChild(numeros); maj();
-    Object.defineProperty(bloc, "value", { get: function () { var L = choisis.map(function (c) { return ((c.nom === "WC" ? c.nom : c.nom.toLowerCase()) + " " + (c.nom === "Porte" && /^Sanitaires/.test(lieu.value) ? "" : c.num.value.trim())).trim(); }), t = texteporte(); if (t) L.unshift(t); return L.length ? ("Près de : " + L.join(", ")).slice(0, 120) : ""; } });
+    Object.defineProperty(bloc, "value", { get: function () { var L = choisis.map(function (c) { return ((/WC/.test(c.nom) ? c.nom : c.nom.toLowerCase()) + " " + (c.nom === "Porte" && /^Sanitaires/.test(lieu.value) ? "" : c.num.value.trim())).trim(); }), t = texteporte(); if (t) L.unshift(t); return L.length ? ("Près de : " + L.join(", ")).slice(0, 120) : ""; } });
     return bloc;
   }
   function champ(titre, el) { return h("label", {}, [document.createTextNode(titre), el]); }
