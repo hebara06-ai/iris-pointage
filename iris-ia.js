@@ -188,6 +188,8 @@
     function envoyer() {
       var t = champ.value.trim(); if (!t || attente) return;
       if (cfg.annuler && !libre && /\bannul/i.test(t)) return annulation(t);
+      // « fais une main courante », « ouvre l’appareil photo » : on ouvre l’écran du constat
+      if (cfg.constat && /appareil photo|prendre (une )?photo|(faire|fais|nouveau|nouvelle|cr[ée]er|ouvre|ouvrir).{0,20}(main ?courante|constat)/i.test(t)) { champ.value = ""; fermerIris(); cfg.constat(); return; }
       libre = false;
       if (rec) { var r0 = rec; rec = null; r0.onend = null; r0.abort(); micro(false); }
       voixCoupee(); var salut = liste.querySelector(".salut"); if (salut) salut.remove();

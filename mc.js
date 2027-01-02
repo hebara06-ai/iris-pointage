@@ -263,11 +263,16 @@
         revue.textContent = ""; brouillon = r;
         var constat = h("textarea", { maxlength: "400", "data-iv-no": "1" }); constat.value = r.constat || "";
         constat.oninput = function () { retouche = true; };
-        var dom = liste(DOM.map(function (d) { return d[0]; }), r.domaine), urg = liste(URG, r.urgence), envoyer = h("button", { c: "mc-b mc-or", type: "button", t: "Envoyer le constat" });
+        var dom = liste(DOM.map(function (d) { return d[0]; }), r.domaine), urg = liste(URG, r.urgence), envoyer = h("button", { c: "mc-b", type: "button", t: "Valider" });
+        var corriger2 = h("button", { c: "mc-b", type: "button", t: "Modifier", clic: function () { constat.readOnly = false; constat.focus(); } });
+        var jeter = h("button", { c: "mc-b", type: "button", t: "Supprimer", clic: function () { if (window.confirm("Supprimer ce constat ? Il ne sera pas envoyé.")) { formulaire(); message(zForm, "Constat supprimé."); } } });
+        [[envoyer, "#15803d"], [jeter, "#b3261e"]].forEach(function (x) { x[0].style.setProperty("background", x[1], "important"); x[0].style.setProperty("border-color", x[1], "important"); x[0].style.setProperty("color", "#fff", "important"); });
+        [envoyer, corriger2, jeter].forEach(function (x) { x.style.justifyContent = "center"; x.style.width = "100%"; x.style.margin = "0"; x.style.boxSizing = "border-box"; });
+        constat.readOnly = true;
         dom.onchange = urg.onchange = function () { retouche = true; };
         if (r.analyse) revue.appendChild(h("p", { c: "mc-ia", t: "Ce qu’IRIS voit : " + r.analyse }));
         if (r.deja) revue.appendChild(h("div", { c: "mc-deja", t: r.deja }));
-        revue.appendChild(champ("Constat envoyé au client", constat)); revue.appendChild(champ("Service concerné", dom)); revue.appendChild(champ("Urgence", urg)); revue.appendChild(envoyer);
+        revue.appendChild(champ("Constat envoyé au client", constat)); revue.appendChild(champ("Service concerné", dom)); revue.appendChild(champ("Urgence", urg)); var trois = h("div", { style: "display:grid;gap:10px;margin-top:12px" }, [envoyer, corriger2, jeter]); revue.appendChild(trois);
         envoyer.onclick = function () {
           if (!etage.value || !lieu.value) return message(zForm, "Choisissez " + (!etage.value ? "l’étage" + (!lieu.value ? " et le lieu" : "") : "le lieu") + " avant d’envoyer.", true);
           clearTimeout(minuterie); tour++; envoyer.disabled = true; message(zForm, "Envoi…"); var q2 = saisie();
@@ -276,7 +281,34 @@
         };
         revue.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
-      [h("h3", { c: "mc-t", t: "Nouveau constat" }), h("div", {}, autre ? [choix, autre, apercu] : [choix, apercu]), champ("Étage", etage), champ("Lieu", lieu), prec, champ("Votre remarque", texte), h("div", { style: "margin-top:14px" }, [analyser]), revue, h("div", { c: "mc-msg" })].forEach(function (x) { zForm.appendChild(x); });
+      var SR = window.SpeechRecognition || window.webkitSpeechRecognition, ecoute = null;
+      var parler = h("button", { c: "mc-b mc-or", type: "button", t: "🎤 Dire l’étage, le lieu et le problème", clic: function () {
+        if (ecoute) return ecoute.stop();
+        if (!SR) { texte.focus(); return message(zForm, "Touchez le micro de votre clavier pour dicter."); }
+        var r = new SR(), dit = ""; r.lang = "fr-FR"; r.continuous = true; r.interimResults = true;
+        var avant = texte.value.trim();
+        r.onresult = function (e) { dit = ""; for (var i = 0; i < e.results.length; i++) dit += (dit ? " " : "") + e.results[i][0].transcript.trim(); texte.value = ((avant ? avant + " " : "") + dit).slice(0, 500); };
+        r.onend = function () { ecoute = null; parler.textContent = "🎤 Dire l’étage, le lieu et le problème"; if (dit) comprendre(dit); };
+        try { r.start(); ecoute = r; parler.textContent = "J’ai fini"; } catch (e) { texte.focus(); }
+      } });
+      function comprendre(dit) {
+        function plat(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+        var t = plat(dit), mots = { premier: 1, deuxieme: 2, second: 2, troisieme: 3, quatrieme: 4, cinquieme: 5, sixieme: 6, septieme: 7, huitieme: 8, onzieme: 11, douzieme: 12, treizieme: 13, quatorzieme: 14, quinzieme: 15, seizieme: 16 };
+        var val = "", m = /\b(\d{1,2}) ?(?:er|e|eme|ieme)? etage\b|\betage (\d{1,2})\b|\bau (\d{1,2})(?:er|e|eme)\b/.exec(t), n = m ? +(m[1] || m[2] || m[3]) : 0;
+        Object.keys(mots).forEach(function (k) { if (!n && new RegExp("\\b" + k + "\\b").test(t)) n = mots[k]; });
+        if (n) val = n === 1 ? "1er" : n + "ème";
+        else if (/rez de chaussee|rez-de-chaussee/.test(t)) val = "RC";
+        else if (/moins (un|1)\b/.test(t)) val = "-1"; else if (/moins (deux|2)\b/.test(t)) val = "-2";
+        if (val && ETAGES.indexOf(val) >= 0) { etage.value = val; etage.dispatchEvent(new Event("change", { bubbles: true })); }
+        var choix = "", long = 0;
+        LIEUX.forEach(function (l) { l.split(/[\/(]/).forEach(function (p) { var k = plat(p).replace(/\)/g, "").trim(); if (k.length > 2 && k !== "autre" && t.indexOf(k) >= 0 && k.length > long) { long = k.length; choix = l; } }); });
+        if (!choix && /toilette|wc/.test(t)) choix = "Sanitaires";
+        if (choix) { var premier = lieu.querySelector("select"); premier.value = choix; premier.onchange(); premier.dispatchEvent(new Event("change", { bubbles: true })); }
+        tour++;
+        if (photos.length) { retouche = false; bientot(300); message(zForm, "Compris. IRIS rédige le constat…"); }
+        else message(zForm, "Compris. Prenez maintenant la photo : IRIS rédigera le constat.");
+      }
+      [h("h3", { c: "mc-t", t: "Nouveau constat" }), h("div", { style: "display:grid;margin-bottom:10px" }, [parler]), h("div", {}, autre ? [choix, autre, apercu] : [choix, apercu]), champ("Étage", etage), champ("Lieu", lieu), prec, champ("Votre remarque", texte), h("div", { style: "margin-top:14px" }, [analyser]), revue, h("div", { c: "mc-msg" })].forEach(function (x) { zForm.appendChild(x); });
     }
 
     function envois() {
