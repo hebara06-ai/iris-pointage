@@ -308,6 +308,7 @@
         if (photos.length) { retouche = false; bientot(300); message(zForm, "Compris. IRIS rédige le constat…"); }
         else message(zForm, "Compris. Prenez maintenant la photo : IRIS rédigera le constat.");
       }
+      if (window.IRIS_MC_TEXTE) { texte.value = window.IRIS_MC_TEXTE; window.IRIS_MC_TEXTE = ""; }
       [h("h3", { c: "mc-t", t: "Nouveau constat" }), h("div", { style: "display:grid;margin-bottom:10px" }, [parler]), h("div", {}, autre ? [choix, autre, apercu] : [choix, apercu]), champ("Étage", etage), champ("Lieu", lieu), prec, champ("Votre remarque", texte), h("div", { style: "margin-top:14px" }, [analyser]), revue, h("div", { c: "mc-msg" })].forEach(function (x) { zForm.appendChild(x); });
     }
 

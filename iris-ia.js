@@ -187,13 +187,34 @@
     }
     // « prépare-moi le devis », « ouvre mes congés » : on va sur la bonne page et on prépare, sans rien envoyer
     var METIER = /devis|m²|m2\b|mètre|premium|prestig|standard|nettoy|d[ée]cap|cristall|vitre|moquette|marbre|carrelage|\bsols?\b|chantier|hall|bureau/i;
+    // ce qui a été convenu dans la conversation (dernier dit = retenu) : prix, heures, prestations
+    function reprise(t) {
+      var r = { montant: 0, heures: 0, taux: 0, details: "", designation: "" };
+      var num = function (x) { return Number(String(x).replace(/[\s\u00a0\u202f.]/g, "").replace(",", ".")) || 0; };
+      var SOMME = "(\\d{1,3}(?:[ \\u00a0\\u202f.]\\d{3})+(?:,\\d{1,2})?|\\d+(?:,\\d{1,2})?)";
+      fil.concat([{ role: "moi", texte: t }]).forEach(function (y) {
+        var x = String(y.texte), m;
+        if (y.role === "moi") {
+          if ((m = new RegExp(SOMME + " ?(?:€|euros?)(\\s*(?:hors taxes? |ht )?(?:de l.heure|par heure|/ ?h|l.heure))?", "i").exec(x))) { if (m[2]) r.taux = num(m[1]); else r.montant = num(m[1]); }
+          if ((m = /(\d+(?:,\d+)?) ?heures?\b/i.exec(x))) r.heures = num(m[1]);
+          return;
+        }
+        if (!/devis/i.test(x) || !/(montant|total).{0,20}HT/i.test(x)) return;
+        if ((m = new RegExp("(?:montant|total)[^\\n]{0,14}HT *:? *" + SOMME, "i").exec(x))) r.montant = num(m[1]);
+        if ((m = /objet *: *([^\n]+)/i.exec(x))) r.designation = m[1].trim();
+        if ((m = /(?:d[ée]signation|prestations?|d[ée]tails?)[^\n]*:\s*\n((?:\s*[-•*].+\n?)+)/i.exec(x))) r.details = m[1].split("\n").map(function (l) { return l.replace(/^\s*[-•*]\s*/, "").trim(); }).filter(Boolean).join("\n");
+      });
+      if (!r.montant) return null;
+      if (!r.details) r.details = r.designation || fil.filter(function (y) { return y.role === "moi" && METIER.test(y.texte); }).map(function (y) { return y.texte; }).slice(0, 2).join("\n");
+      return r.details ? r : null;
+    }
     function agir(t) {
       var devis = cfg.devisFaire && /\bdevis\b/i.test(t) && /fais|fait|faire|pr[ée]par|cr[ée]e|[ée]tabli|rentre|va dans|ouvr|nouveau|besoin|remplis/i.test(t) && !/liste|enregistr|combien de devis|derniers|comment /i.test(t);
       if (devis) {
         var avant = fil.filter(function (y) { return y.role === "moi" && METIER.test(y.texte); }).slice(-3).map(function (y) { return y.texte; });
-        var demande = avant.concat([t]).join(". ");
+        var demande = avant.concat([t]).join(". "), convenu = reprise(t);
         fil.push({ role: "moi", texte: t, local: true }); champ.value = ""; fermerIris();
-        cfg.devisFaire(/\d|nettoy|d[ée]cap|cristall|vitre|moquette|marbre|carrelage|remise|entretien/i.test(demande) ? demande : "");
+        cfg.devisFaire(/\d|nettoy|d[ée]cap|cristall|vitre|moquette|marbre|carrelage|remise|entretien/i.test(demande) ? demande : "", convenu);
         return true;
       }
       if (cfg.aller) { var faire = cfg.aller(t); if (faire) { champ.value = ""; fermerIris(); faire(); return true; } }
@@ -203,6 +224,11 @@
       var t = champ.value.trim(); if (!t || attente) return;
       if (cfg.annuler && !libre && /\bannul/i.test(t)) return annulation(t);
       // « fais une main courante », « ouvre l’appareil photo » : on ouvre l’écran du constat
+      if (cfg.constat && /main ?courante|constat/i.test(t) && /\b(ça|ca|cela|ce que|transf[èe]re|reprends|copie|mets[- ]le)\b/i.test(t)) {
+        var source = fil.filter(function (y) { return y.role === "moi" && !/main ?courante|constat|devis/i.test(y.texte); }).pop();
+        if (source) window.IRIS_MC_TEXTE = source.texte.slice(0, 500);
+        champ.value = ""; fermerIris(); cfg.constat(); return;
+      }
       if (cfg.constat && /appareil photo|prendre (une )?photo|(faire|fais|nouveau|nouvelle|cr[ée]er|ouvre|ouvrir).{0,20}(main ?courante|constat)/i.test(t)) { champ.value = ""; fermerIris(); cfg.constat(); return; }
       if (!libre && agir(t)) return;
       libre = false;
