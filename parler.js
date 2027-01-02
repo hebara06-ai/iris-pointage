@@ -108,6 +108,7 @@
           if (ferme || moi !== tour) return;
           clearTimeout(attente);
           if (!r || !r.ok) return erreur((r && r.msg) || "IRIS n’a pas compris. Réessayez.");
+          if (cfg.annuler && /\bannul(e|er|es|ez|é|ée|ation)?(?![a-zà-ÿ]).*(cong|vacances|absence|demande)/i.test(r.transcription || "")) { fermer(); return cfg.annuler(r.transcription); }
           dit = r; refus = [];
           try {
             cfg.champs.forEach(function (c) { var w = r.valeurs && r.valeurs[c.id]; if (w && !c.lecture && !poser(c, w, r)) refus.push(c.label); });

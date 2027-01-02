@@ -171,6 +171,7 @@
 
     micro(false);
     if (fil.length) { fil.forEach(bulle); bas(); } else accueil();
+    if (cfg.texte) { champ.value = cfg.texte; envoyer(); }   // demande déjà dictée ailleurs (formulaire)
   }
   var MOIS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"];
   function norm(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
