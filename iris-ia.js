@@ -79,6 +79,23 @@
   }
 
   function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
+  // la pièce jointe en grand, par-dessus la conversation
+  function montrerPiece(r, titre) {
+    var fond = h("div"), fermer = h("button", "", "Fermer"), note = h("div", "", titre);
+    fond.style.cssText = "position:fixed;inset:0;z-index:2147483600;background:rgba(6,14,34,.96);display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;padding:16px;overflow:auto";
+    note.style.cssText = "color:#f0dc9a;font:600 15px system-ui,sans-serif;text-align:center";
+    fermer.type = "button"; fermer.style.cssText = "min-height:48px;padding:10px 32px;border-radius:12px;border:1px solid #c9a24b;background:#fff;color:#0b1a39;font:700 16px system-ui,sans-serif";
+    fermer.onclick = function () { fond.remove(); };
+    fond.appendChild(note);
+    if (!r || !r.ok || !r.b64) note.textContent = (r && r.msg) || "Connexion interrompue : réessayez.";
+    else if (/^image\//.test(r.mime)) { var img = h("img"); img.src = "data:" + r.mime + ";base64," + r.b64; img.alt = titre; img.style.cssText = "max-width:100%;max-height:76vh;border-radius:8px"; fond.appendChild(img); }
+    else {
+      var bin = atob(r.b64), o = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) o[i] = bin.charCodeAt(i);
+      var a = h("a", "", "Ouvrir le document"); a.href = URL.createObjectURL(new Blob([o], { type: r.mime })); a.target = "_blank"; a.rel = "noopener"; a.download = r.nom || "document";
+      a.style.cssText = "color:#fff;font:700 18px system-ui,sans-serif"; fond.appendChild(a);
+    }
+    fond.appendChild(fermer); document.body.appendChild(fond);
+  }
   function btn(cls, txt, fn) { var b = h("button", cls, txt); b.type = "button"; b.onclick = fn; return b; }
 
   function ouvrir(cfg) {
@@ -192,6 +209,14 @@
     function actions(b, m) {
       if (m.voir && cfg.voir) b.appendChild(btn("", "Voir son espace", function () { fermerIris(); cfg.voir(m.voir); }));
       if (m.onglet && cfg.onglet) b.appendChild(btn("", "Ouvrir « " + m.titreOnglet + " »", function () { fermerIris(); cfg.onglet(m.onglet); }));
+      if (m.choix) m.choix.forEach(function (c) { b.appendChild(btn("", c, function () { champ.value = c; parVoix = false; envoyer(); })); });
+      if (m.pieces && cfg.piece) m.pieces.forEach(function (p) {
+        var v = btn("", "Voir : " + p.titre, function () {
+          v.disabled = true; v.textContent = "Ouverture…";
+          cfg.piece({ src: p.src, id: p.id, n: p.n, ref: p.ref }, function (r) { v.disabled = false; v.textContent = "Voir : " + p.titre; montrerPiece(r, p.titre); });
+        });
+        b.appendChild(v);
+      });
     }
     function bulle(m) {
       var b = h("div", "m " + (m.role === "moi" ? "moi" : "iris")); b.setAttribute("dir", "auto");
@@ -315,7 +340,7 @@
       if (fiche && fiche.vivant() && !/\?|^\s*(comment|pourquoi|est-ce|quel)|devis|cong[ée]|absence|retard/i.test(t) && /cass|fissur|ab[iî]m|fuite|arrach|tach|panne|bris|d[ée]chir|bouch|étage|\brc\b|photo|porte|chaise|bureau|moquette|sanitaire|toilette|poubelle|robinet|lumi[èe]re/i.test(t)) {
         champ.value = ""; fermerIris(); fiche.dire(t); return;
       }
-      if (cfg.constat && (/appareil photo|\b(prends?|prendre|prenez|ouvre|ouvrir|fai[st]|faire)\b.{0,25}\bphotos?\b/i.test(t) || /(faire|fais|nouveau|nouvelle|cr[ée]er|ouvre|ouvrir).{0,20}(main ?courante|constat)/i.test(t))) {
+      if (cfg.constat && !/ticket|transport|justificatif|arr[eê]t|document|abonnement|certificat|attestation|maladie/i.test(t) && (/appareil photo|\b(prends?|prendre|prenez|ouvre|ouvrir|fai[st]|faire)\b.{0,25}\bphotos?\b/i.test(t) || /(faire|fais|nouveau|nouvelle|cr[ée]er|ouvre|ouvrir).{0,20}(main ?courante|constat)/i.test(t))) {
         window.IRIS_MC_PHOTO = /photo/i.test(t); window.IRIS_MC_TEXTE = t.slice(0, 500);
         champ.value = ""; fermerIris(); cfg.constat(); return;
       }
@@ -329,7 +354,7 @@
       cfg.appel(fil.slice(-12).map(function (y) { return { role: y.role, texte: y.texte, local: !!y.local }; }), function (r) {
         if (!r || !r.ok) return rate(r && r.msg);
         attente = false; env.disabled = false; pense.remove();
-        var rep = { role: "iris", texte: String(r.texte), sources: r.sources, exemple: r.exemple }; if (r.donnees) { m.local = rep.local = true; rep.tableau = r.tableau; rep.voir = r.voir; rep.onglet = r.onglet; rep.titreOnglet = r.titreOnglet; } fil.push(rep); if (ferme) return;
+        var rep = { role: "iris", texte: String(r.texte), sources: r.sources, exemple: r.exemple }; if (r.donnees) { m.local = rep.local = true; rep.tableau = r.tableau; rep.voir = r.voir; rep.pieces = r.pieces; rep.choix = r.choix; rep.onglet = r.onglet; rep.titreOnglet = r.titreOnglet; } fil.push(rep); if (ferme) return;
         var b = bulle(rep); liste.scrollTop = b.offsetTop - liste.offsetTop - 60;
         if (coche.checked && parVoix) { if (rep.local) lireLocal(rep.texte); else if (window.IrisVoix) IrisVoix.lire(rep.texte, null, rep); }
         // « montre-moi l’espace de… », « ouvre les congés » : on ouvre directement

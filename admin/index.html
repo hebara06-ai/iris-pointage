@@ -695,7 +695,7 @@ var IrisVoix = (function () {
   }
   function irisAdmin() {
     if (!window.IrisIA) return;
-    IrisIA.ouvrir({ annuler: irisAnnulerAdmin, pdf: function (tb, ok, ko) { appel("irisPdf", tb, function (r) { if (r) ok(r); else ko(); }); }, voir: function (v) { voirSonEspace(v); }, constat: function () { window.IRISONGLET("mc"); }, ecouter: function (b, ok, ko) { appel("irisEcouter", b, function (r) { if (r) ok(r); else ko(); }); }, devisFaire: function (q, r) { window.IRIS_DEVIS_REPRISE = r; window.IRIS_DEVIS_DEMANDE = r ? "" : q; window.IRISONGLET("dv"); }, onglet: function (k) { window.IRISONGLET(k); }, appel: function (f, ok, ko) { appel("irisConverser", f, function (r) { if (r) ok(r); else ko(); }); } });
+    IrisIA.ouvrir({ annuler: irisAnnulerAdmin, piece: function (o, cb) { appel("irisPiece", o, cb); }, pdf: function (tb, ok, ko) { appel("irisPdf", tb, function (r) { if (r) ok(r); else ko(); }); }, voir: function (v) { voirSonEspace(v); }, constat: function () { window.IRISONGLET("mc"); }, ecouter: function (b, ok, ko) { appel("irisEcouter", b, function (r) { if (r) ok(r); else ko(); }); }, devisFaire: function (q, r) { window.IRIS_DEVIS_REPRISE = r; window.IRIS_DEVIS_DEMANDE = r ? "" : q; window.IRISONGLET("dv"); }, onglet: function (k) { window.IRISONGLET(k); }, appel: function (f, ok, ko) { appel("irisConverser", f, function (r) { if (r) ok(r); else ko(); }); } });
   }
   window.addEventListener("load", function () { if (window.IrisIA) IrisIA.partout(irisAdmin, function () { var v = document.getElementById("vk"); return !!v && v.style.display === "none"; }); });
   function sure(label, danger, fn) {
@@ -4424,5 +4424,5 @@ var prevu=0;new MutationObserver(function(){if(prevu)return;prevu=1;setTimeout(f
  #ed .ed-top .ed-seg button{flex:0 0 auto!important;padding:5px 10px!important;min-height:44px}
 }
 </style>
-<script src="../iris-ia.js?v=17"></script>
+<script src="../iris-ia.js?v=18"></script>
 </body></html>
