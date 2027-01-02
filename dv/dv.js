@@ -587,7 +587,7 @@
         try { rec.start(); } catch (e) { rec.onend(); }
       };
     }
-    var go = h("button", { type: "button", c: "dv-b dv-or dv-gros", t: "Créer mon devis" });
+    var go = h("button", { type: "button", c: "dv-iris dv-large", t: "Créer mon devis" });
     if (window.IRIS_DEVIS_DEMANDE && !expressEnCours) {
       zone_.value = String(window.IRIS_DEVIS_DEMANDE).slice(0, 1400); F.express = zone_.value; window.IRIS_DEVIS_DEMANDE = "";
       setTimeout(function () { go.scrollIntoView({ block: "center" }); go.onclick(); }, 300);
@@ -616,7 +616,7 @@
         ressources().then(function (R) { apercu(R, r); }, function () { msg("Police ou logo non chargés : vérifiez la connexion.", true); });
       });
     };
-    return h("div", { c: "ed-card dv-ia dv-express" }, [h("h3", { t: "Devis express" }), h("p", { c: "dv-note", t: "Dites les travaux et la surface : IRIS fait le reste, vous validez." }), micro, zone_, go, etat]);
+    return h("div", { c: "ed-card dv-ia dv-express" }, [h("h3", { t: "Devis express" }), h("p", { c: "dv-note", t: "Dites les travaux et la surface : IRIS fait le reste, vous validez." }), micro, zone_, go, etat, blocDest()]);
   }
   // devis repris de la conversation avec IRIS : ses prestations et SON prix, sans nouveau calcul de l'IA
   function reprendre() {
@@ -753,12 +753,47 @@
       bloc.appendChild(c);
     })();
   }
+  function gardeDest() { try { appel("adminDevisDest", { dest: M.dest, auto: !!M.auto }, function () { }); } catch (e) { } }
+
+  function blocDest(change) {
+    var boite = h("div", { c: "dv-dest" }), saisieMail = "";
+    function rend() {
+      boite.textContent = "";
+      boite.appendChild(h("b", { c: "dv-titre", t: "Envoyer le devis à" }));
+      M.dest.forEach(function (x, i) {
+        var c = h("input", { type: "checkbox" }); c.checked = !!x.coche; c.onchange = function () { x.coche = c.checked; gardeDest(); if (change) change(); };
+        var mod = h("button", { c: "dv-mini", type: "button", t: "Modifier" }), ret = h("button", { c: "dv-mini", type: "button", t: "Retirer" });
+        mod.onclick = function () { saisieMail = x.mail; M.dest.splice(i, 1); rend(); if (change) change(); var n = boite.querySelector("input[type=email]"); if (n) n.focus(); };
+        ret.onclick = function () { if (!window.confirm("Retirer " + x.mail + " ?")) return; M.dest.splice(i, 1); gardeDest(); rend(); if (change) change(); };
+        boite.appendChild(h("div", { c: "dv-ligne" }, [h("label", {}, [c, h("span", { t: x.mail })]), h("div", {}, [mod, ret])]));
+      });
+      var neuve = h("input", { type: "email", placeholder: "Nouvelle adresse e-mail", autocapitalize: "off", autocomplete: "off", "data-iv-no": "1", "aria-label": "Nouvelle adresse e-mail" });
+      neuve.value = saisieMail; neuve.oninput = function () { saisieMail = neuve.value; };
+      var plus = h("button", { c: "dv-clair", type: "button", t: "Ajouter l’adresse" });
+      plus.onclick = function () {
+        var v = neuve.value.trim().toLowerCase();
+        if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/.test(v)) return msg("Adresse e-mail incorrecte.", true);
+        if (!M.dest.some(function (y) { return y.mail === v; })) { if (M.dest.length >= 10) return msg("10 adresses au maximum.", true); M.dest.push({ mail: v, coche: true }); }
+        saisieMail = ""; gardeDest(); rend(); if (change) change();
+      };
+      boite.appendChild(neuve); boite.appendChild(plus);
+      var mode = function (v, t) { var b = h("button", { c: !!M.auto === v ? "dv-iris" : "dv-clair", type: "button", t: t, "aria-pressed": String(!!M.auto === v) }); b.onclick = function () { M.auto = v; gardeDest(); rend(); if (change) change(); }; return b; };
+      boite.appendChild(h("div", { c: "dv-seg" }, [mode(true, "Automatique"), mode(false, "Manuel")]));
+      boite.appendChild(h("p", { c: "dv-note", t: M.auto ? "Automatique : le devis part aux adresses cochées dès que vous confirmez." : "Manuel : vous choisissez, devis par devis, de l’envoyer ou non." }));
+    }
+    rend(); boite.rafraichir = rend; return boite;
+  }
+
   // destinataires dictés à IRIS : « envoie qu’à moi », « qu’à Sophia », « ajoute sophia point x arobase … »
   function destinataires() {
     var t = window.IRIS_DEVIS_DEST; if (!t || !M) return ""; window.IRIS_DEVIS_DEST = "";
     var x = String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, " ")
       .replace(/\s*\b(arobase|a commercial)\b\s*/g, "@").replace(/\s*\b(point|dot)\b\s*/g, ".").replace(/\s*\btiret (bas|du bas)\b\s*/g, "_").replace(/\s*\btiret\b\s*/g, "-").replace(/\s*@\s*/g, "@");
-    var dits = (x.match(/[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}/g) || []);
+    var remplace = /modifie|change|remplace|corrige/.test(x), dits = (x.match(/[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}/g) || []);
+    if (remplace && dits.length === 1) {
+      var reste = x.replace(dits[0], " "), anciennes = M.dest.filter(function (y) { return y.mail !== dits[0] && y.mail.split("@")[0].split(/[._-]+/).some(function (n) { return n.length > 2 && new RegExp("\\b" + n + "\\b").test(reste); }); });
+      if (anciennes.length === 1) { anciennes[0].mail = dits[0]; anciennes[0].coche = true; gardeDest(); window.IRIS_DEST_DITE = true; return "Adresse remplacée par " + dits[0] + "."; }
+    }
     dits.forEach(function (m) { if (M.dest.length < 10 && !M.dest.some(function (y) { return y.mail === m; })) M.dest.push({ mail: m, coche: true }); x = x.replace(m, " "); });
     var vises = M.dest.filter(function (y) {
       if (dits.indexOf(y.mail) >= 0) return true;
@@ -772,15 +807,12 @@
     else if (!vises.length) return "Je n’ai pas reconnu l’adresse : cochez-la, ou redites-la.";
     else if (seul && !retire) M.dest.forEach(function (y) { y.coche = vises.indexOf(y) >= 0; });
     else vises.forEach(function (y) { y.coche = !retire; });
-    window.IRIS_DEST_DITE = true;
+    window.IRIS_DEST_DITE = true; gardeDest();
     var c = M.dest.filter(function (y) { return y.coche; }).map(function (y) { return y.mail; });
     return c.length ? "Envoi à : " + c.join(", ") + "." : "Aucune adresse cochée.";
   }
 
   function apercu(R, estimation) {
-    // mode manuel : rien n’est coché d’avance, sauf ce qui vient d’être dit à IRIS
-    var manuel = false; try { manuel = localStorage.getItem("iris-dest-mode") === "manuel"; } catch (e) { }
-    if (manuel && !window.IRIS_DEVIS_DEST && !window.IRIS_DEST_DITE) M.dest.forEach(function (x) { x.coche = false; });
     destinataires(); window.IRIS_DEST_DITE = false;
     var d = copie(F.d), pages = dessinerDevis(d, R), vers = M.dest.filter(function (x) { return x.coche; }).map(function (x) { return x.mail; });
     var ov = h("div", { c: "dv-ov", role: "dialog", "aria-label": "Aperçu du devis" }), corps = h("div", { c: "dv-pages" }), bas = h("div", { c: "dv-bas" }), etat = h("p", { c: "dv-etat", role: "status" });
@@ -795,7 +827,7 @@
     var tech = (estimation && estimation.techniques) || (F.d.ia && F.d.ia.res && F.d.ia.res.techniques) || [];
     if (tech.length && !F.existe) corps.appendChild(h("div", { c: "dv-env" }, [h("b", { t: "Quelle technique retenir ?" })].concat(tech.map(function (t) {
       var ligne = "Technique : " + t.nom, choisie = String(F.d.details).split("\n").indexOf(ligne) >= 0;
-      var b = h("button", { c: "dv-b" + (choisie ? " dv-or" : ""), type: "button", t: (choisie ? "✓ " : "") + t.nom + (t.eco ? " · écologique" : "") });
+      var b = h("button", { c: (choisie ? "dv-iris" : "dv-clair") + " dv-large", type: "button", t: (choisie ? "✓ " : "") + t.nom + (t.eco ? " · écologique" : "") });
       b.onclick = function () {
         var reste = String(F.d.details).split("\n").filter(function (l) { return l && l.indexOf("Technique : ") !== 0; });
         if (!choisie) reste.push(ligne);
@@ -803,19 +835,8 @@
       };
       return h("div", {}, [b, h("p", { c: "dv-note", t: t.resultat || "" })]);
     }), [h("p", { c: "dv-note", t: "Le prix ne change pas : ajustez-le si besoin." })])));
-    var quoi = h("b"), cases = h("div"), neuve = h("input", { type: "email", placeholder: "Ajouter une adresse", autocapitalize: "off", autocomplete: "off", "data-iv-no": "1", "aria-label": "Ajouter une adresse" });
-    var plus = h("button", { c: "dv-b", t: "Ajouter", type: "button" }), au2 = h("input", { type: "checkbox" }), man = h("input", { type: "checkbox" });
-    au2.checked = !!M.auto; au2.onchange = function () { M.auto = au2.checked; boutons(); };
-    man.checked = manuel; man.onchange = function () { try { localStorage.setItem("iris-dest-mode", man.checked ? "manuel" : "auto"); } catch (e) { } };
-    function liste() {
-      cases.textContent = "";
-      M.dest.forEach(function (x) { var c = h("input", { type: "checkbox" }); c.checked = !!x.coche; c.onchange = function () { x.coche = c.checked; boutons(); }; cases.appendChild(h("label", { c: "dv-c" }, [c, h("span", { t: x.mail })])); });
-    }
-    plus.onclick = function () { var v = neuve.value.trim().toLowerCase(); if (!v) return; window.IRIS_DEVIS_DEST = "ajoute " + v; destinataires(); window.IRIS_DEST_DITE = false; neuve.value = ""; liste(); boutons(); };
-    corps.appendChild(h("div", { c: "dv-env" }, [quoi, cases, h("div", { c: "dv-aj" }, [neuve, plus]),
-      h("label", { c: "dv-c" }, [au2, h("span", { t: "Envoi automatique dès que je confirme" })]),
-      h("label", { c: "dv-c" }, [man, h("span", { t: "Mode manuel : ne rien cocher d’avance" })]),
-      h("div", { c: "ed-lab" }, [h("span", { t: "Message de l’e-mail" }), zMsg])]));
+    var quoi = h("b");
+    corps.appendChild(h("div", { c: "dv-env" }, [quoi, blocDest(function () { boutons(); }), h("div", { c: "ed-lab" }, [h("span", { t: "Message de l’e-mail" }), zMsg])]));
     var fermer = h("button", { c: "dv-b", t: "Modifier", type: "button" });
     fermer.onclick = function () { ov.remove(); };
     var envoyer = h("button", { c: "dv-b dv-or", t: "Confirmer et envoyer", type: "button" }), garder = h("button", { c: "dv-b", t: "Confirmer", type: "button" });
@@ -865,7 +886,7 @@
       if (vers.length) { envoyer.className = "dv-b" + (M.auto ? " dv-or" : ""); bas.appendChild(envoyer); }
       if (!vers.length || !M.auto) { garder.className = "dv-b dv-or"; garder.textContent = vers.length ? "Confirmer sans envoyer" : "Confirmer"; bas.appendChild(garder); }
     }
-    liste(); boutons();
+    boutons();
     ov.appendChild(corps); ov.appendChild(etat); ov.appendChild(bas); document.body.appendChild(ov);
   }
   function charger() {
@@ -877,7 +898,7 @@
       if (!F) F = neuf(); formulaire(); reprendre();
     });
   }
-  var CSS = ".dv{max-width:760px;margin:0 auto;text-align:center}.dv .ed-card{display:block}.dv-l{display:block;margin:12px 0;text-align:center}.dv input[type=text],.dv input[type=date],.dv input[type=email],.dv textarea,.dv-env textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;text-align:center;padding:11px;border:1px solid #d8d0bb;border-radius:12px;background:#fff;color:#0b1a2b}.dv-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}.dv-total{margin-top:10px;padding:14px;border-radius:14px;background:#222e3a;color:#fff;font-size:20px;font-weight:700}.dv-det summary{cursor:pointer;font-weight:700;padding:6px}.dv-c{display:flex;gap:10px;align-items:center;justify-content:center;margin:10px 0;cursor:pointer;overflow-wrap:anywhere}.dv-c input{width:22px;height:22px;flex:0 0 auto}.dv-d{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}.dv-aj{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}.dv-b{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid #c9a24b;background:#fffdf6;color:#0b1a2b;font:inherit;font-weight:700;cursor:pointer}.dv-or{background:#0b1a2b;color:#fff;border-color:#0b1a2b}.dv-b:disabled{opacity:.55}.dv>.dv-b{width:100%;margin:6px 0 16px;font-size:17px}.dv-x{border:0;background:none;color:#8b1d1d;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}.dv-h{border-top:1px solid #ece6d6;padding:12px 0}.dv-h small{display:block;color:#6e6a60;overflow-wrap:anywhere}.dv-hb{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}.dv-ov{position:fixed;inset:0;z-index:2147483000;background:#4b5563;display:flex;flex-direction:column}.dv-pages{flex:1;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;text-align:center;-webkit-overflow-scrolling:touch}.dv-pages img{display:block;width:100%;max-width:760px;margin:0 auto 10px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35)}.dv-env{max-width:760px;box-sizing:border-box;margin:0 auto;background:#fff;border-radius:14px;padding:14px;color:#0b1a2b;overflow-wrap:anywhere}.dv-env label{display:block;margin-top:10px}.dv-ia>.dv-b,.dv-ia div>.dv-b{width:100%;margin-top:10px}.dv .dv-rang{display:grid!important;grid-template-columns:minmax(0,1fr);gap:0 24px;align-items:end;margin:0!important}@media(min-width:640px){.dv .dv-rang{grid-template-columns:repeat(2,minmax(0,1fr))}}.dv-rang>*{min-width:0;width:100%}.dv input[type=search]{width:100%;box-sizing:border-box;font:inherit;font-size:16px;text-align:center;padding:11px;border:1px solid #d8d0bb;border-radius:12px;background:#fff;margin:6px 0}.dv-suivi select{font:inherit;font-size:16px;padding:9px;border-radius:12px;border:1px solid #d8d0bb;background:#fff;color:#0b1a2b;max-width:100%;text-align:center}.dv-express{border:2px solid #c9a227}.dv-gros{min-height:52px;font-size:17px}.dv-express textarea{margin-top:10px}.dv-micro{display:block;margin:6px auto 0}.dv-puces{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}.dv-p{font:600 13px/1.3 inherit;font-family:inherit;padding:8px 12px;border-radius:999px;border:1px solid #d8c9a3;background:#fff;color:#0b1a2e}.dv-p.on{background:#0b1a2e;border-color:#0b1a2e;color:#fff}.dv-ia input[type=text]{width:100%;box-sizing:border-box;text-align:center}.dv-ia a{display:block;width:100%;text-align:center;margin-top:4px;font-size:13px;overflow-wrap:anywhere}.dv-ia select{width:100%;font:inherit;text-align:center;padding:10px}.dv-vign{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}.dv-vign figure{position:relative;margin:0;width:72px;height:72px}.dv-vign img{width:100%;height:100%;object-fit:cover;border-radius:10px}.dv-vign button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:#0b1a2e;color:#fff;font:700 15px/24px system-ui}.dv-note{font-size:13px;color:#6e6a60;margin:8px 0}.dv-etat{margin:0;padding:4px 12px;text-align:center;color:#fff;font-weight:700}.dv-bas{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#1f2937}";
+  var CSS = ".dv{max-width:760px;margin:0 auto;text-align:center}.dv .ed-card{display:block}.dv-l{display:block;margin:12px 0;text-align:center}.dv input[type=text],.dv input[type=date],.dv input[type=email],.dv textarea,.dv-env textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;text-align:center;padding:11px;border:1px solid #d8d0bb;border-radius:12px;background:#fff;color:#0b1a2b}.dv-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}.dv-total{margin-top:10px;padding:14px;border-radius:14px;background:#222e3a;color:#fff;font-size:20px;font-weight:700}.dv-det summary{cursor:pointer;font-weight:700;padding:6px}.dv-c{display:flex;gap:10px;align-items:center;justify-content:center;margin:10px 0;cursor:pointer;overflow-wrap:anywhere}.dv-c input{width:22px;height:22px;flex:0 0 auto}.dv-d{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}.dv-aj{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}.dv-b{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid #c9a24b;background:#fffdf6;color:#0b1a2b;font:inherit;font-weight:700;cursor:pointer}.dv-or{background:#0b1a2b;color:#fff;border-color:#0b1a2b}.dv-b:disabled{opacity:.55}.dv>.dv-b{width:100%;margin:6px 0 16px;font-size:17px}.dv-x{border:0;background:none;color:#8b1d1d;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}.dv-h{border-top:1px solid #ece6d6;padding:12px 0}.dv-h small{display:block;color:#6e6a60;overflow-wrap:anywhere}.dv-hb{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}.dv-ov{position:fixed;inset:0;z-index:2147483000;background:#4b5563;display:flex;flex-direction:column}.dv-pages{flex:1;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;text-align:center;-webkit-overflow-scrolling:touch}.dv-pages img{display:block;width:100%;max-width:760px;margin:0 auto 10px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35)}.dv-env{max-width:760px;box-sizing:border-box;margin:0 auto;background:#fff;border-radius:14px;padding:14px;color:#0b1a2b;overflow-wrap:anywhere}.dv-env label{display:block;margin-top:10px}.dv-ia>.dv-b,.dv-ia div>.dv-b{width:100%;margin-top:10px}.dv .dv-rang{display:grid!important;grid-template-columns:minmax(0,1fr);gap:0 24px;align-items:end;margin:0!important}@media(min-width:640px){.dv .dv-rang{grid-template-columns:repeat(2,minmax(0,1fr))}}.dv-rang>*{min-width:0;width:100%}.dv input[type=search]{width:100%;box-sizing:border-box;font:inherit;font-size:16px;text-align:center;padding:11px;border:1px solid #d8d0bb;border-radius:12px;background:#fff;margin:6px 0}.dv-suivi select{font:inherit;font-size:16px;padding:9px;border-radius:12px;border:1px solid #d8d0bb;background:#fff;color:#0b1a2b;max-width:100%;text-align:center}.dv-express{border:2px solid #c9a227}.dv-dest{margin:14px 0 4px;padding:14px;border:1.5px solid #c9a24b;border-radius:16px;background:#fffdf6;color:#04112c;text-align:center}.dv-titre{display:block;font:700 13px/1.4 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8a6d1f}.dv-ligne{margin-top:10px;padding:10px 12px 4px;border:1px solid #d9c98f;border-radius:14px;background:#fff}.dv-ligne label{display:flex;align-items:center;gap:10px;text-align:left;margin:0}.dv-ligne input{width:22px;height:22px;flex:none;accent-color:#04112c}.dv-ligne span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px;font-weight:700}.dv-mini{border:0;background:none;color:#8a6d1f;font:700 12px system-ui,sans-serif;text-decoration:underline;padding:8px 10px;cursor:pointer}.dv-dest input[type=email]{width:100%;box-sizing:border-box;margin-top:12px;padding:12px;border:1px solid #d9c98f;border-radius:14px;font:16px system-ui,sans-serif;text-align:center;background:#fff;color:#04112c}.dv-iris,.dv-clair{min-height:50px;padding:8px 10px;border-radius:16px;border:2px solid #c9a24b;font:700 13px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}.dv-iris{background:linear-gradient(135deg,#04112c,#16336b);color:#f3dc93;box-shadow:0 6px 16px rgba(4,17,44,.25)}.dv-iris:disabled{opacity:.55}.dv-clair{background:#fff;color:#04112c}.dv-dest>.dv-clair,.dv-large{width:100%;margin-top:10px}.dv-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.dv-gros{min-height:52px;font-size:17px}.dv-express textarea{margin-top:10px}.dv-micro{display:block;margin:6px auto 0}.dv-puces{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}.dv-p{font:600 13px/1.3 inherit;font-family:inherit;padding:8px 12px;border-radius:999px;border:1px solid #d8c9a3;background:#fff;color:#0b1a2e}.dv-p.on{background:#0b1a2e;border-color:#0b1a2e;color:#fff}.dv-ia input[type=text]{width:100%;box-sizing:border-box;text-align:center}.dv-ia a{display:block;width:100%;text-align:center;margin-top:4px;font-size:13px;overflow-wrap:anywhere}.dv-ia select{width:100%;font:inherit;text-align:center;padding:10px}.dv-vign{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}.dv-vign figure{position:relative;margin:0;width:72px;height:72px}.dv-vign img{width:100%;height:100%;object-fit:cover;border-radius:10px}.dv-vign button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:#0b1a2e;color:#fff;font:700 15px/24px system-ui}.dv-note{font-size:13px;color:#6e6a60;margin:8px 0}.dv-etat{margin:0;padding:4px 12px;text-align:center;color:#fff;font-weight:700}.dv-bas{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#1f2937}";
   window.IrisDevis = {
     dessiner: dessinerDevis, destinataires: destinataires, pdf: pdf, toile: toile, ressources: ressources,
     monter: function (conteneur, o) {

@@ -13,7 +13,7 @@
     ".mc-barre{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 28px;gap:10px;align-items:center;margin:8px 0;font:14px Georgia,serif;text-align:right}.mc-barre s{display:block;height:9px;border-radius:99px;background:#eee9dc;overflow:hidden;text-decoration:none}.mc-barre u{display:block;height:100%;border-radius:99px;text-decoration:none}.mc-barre b{text-align:left}" +
     ".mc label{display:block;max-width:440px;margin:16px auto 0;font:600 11px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8a6d2a}" +
     ".mc select,.mc input[type=text],.mc textarea{display:block;width:100%;margin:7px 0 0;padding:13px 14px;font:500 16px system-ui,sans-serif;letter-spacing:0;text-transform:none;text-align:center;text-align-last:center;color:#0b1a2e;border:1px solid #e0d2a8;border-radius:12px;background:#fffefb;min-height:48px}.mc textarea{min-height:84px;text-align:left;text-align-last:left;resize:vertical}" +
-    ".mc button.mc-b{display:inline-block;width:auto;margin:6px 4px;padding:12px 22px;border-radius:999px;border:1px solid #e0d2a8;background:#fff;color:#0b1a2e;font:600 14px system-ui,sans-serif;cursor:pointer;min-height:44px}.mc button.mc-or{background:linear-gradient(135deg,#e6c75f,#c9a24b);border-color:#c9a24b}.mc button.mc-b:disabled{opacity:.55}" +
+    ".mc button.mc-b{display:inline-block;width:auto;margin:6px 4px;padding:12px 22px;border-radius:999px;border:1px solid #e0d2a8;background:#fff;color:#0b1a2e;font:600 14px system-ui,sans-serif;cursor:pointer;min-height:44px}.mc button.mc-or{background:linear-gradient(135deg,#e6c75f,#c9a24b);border-color:#c9a24b}.mc button.mc-b:disabled{opacity:.55}.mc button.mc-iris{min-height:56px;border-radius:16px;border:2px solid #c9a24b;background:linear-gradient(135deg,#04112c,#16336b);color:#f3dc93;font:700 16px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;box-shadow:0 6px 16px rgba(4,17,44,.25)}.mc button.mc-iris.mc-actif{background:#9b111e;color:#fff}" +
     ".mc-photo{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:440px;margin:8px auto 0;padding:24px 16px;border:2px solid #c9a24b;border-radius:20px;background:linear-gradient(135deg,#0b1a2e,#1c3f66 55%,#1f6f78);color:#fff;cursor:pointer;box-shadow:0 10px 24px rgba(11,26,46,.25);text-align:center}.mc-photo i{display:flex;align-items:center;justify-content:center;width:66px;height:66px;border-radius:50%;background:linear-gradient(145deg,#f4dc97,#c9a24b);color:#0b1a2e;box-shadow:0 0 0 7px rgba(240,220,164,.18)}.mc-photo svg{width:34px;height:34px}.mc-photo b{font:700 17px system-ui,sans-serif}.mc-photo small{font:500 12.5px system-ui,sans-serif;color:#f0dca4}.mc-photo:active{transform:scale(.98)}.mc img{max-width:100%;max-height:260px;border-radius:14px;margin-top:10px}.mc-vignettes{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}.mc-vignettes div{width:30%;min-width:84px;text-align:center}.mc-vignettes img{width:100%;height:96px;object-fit:cover}" +
     ".mc-ia{max-width:520px;margin:14px auto 0;font:italic 17px/1.5 'Cormorant Garamond',Georgia,serif;color:#4a5268}.mc-deja{max-width:520px;margin:12px auto 0;background:#fdf0d5;border:1px solid #e0b45c;color:#7a5310;border-radius:12px;padding:10px;font:600 14px system-ui,sans-serif}" +
     ".mc-l{border:1px solid #e4d6ae;border-left:6px solid var(--k);border-radius:14px;padding:14px;margin:12px 0;background:#fffefb}.mc-l.non{background:#fbe4e7;border-color:#c0394a}.mc-l .ref{font:600 12px system-ui,sans-serif;letter-spacing:.1em;color:#8a6d2a}.mc-l .lieu{font:600 18px Georgia,serif;margin:4px 0}.mc-l .txt{font:17px/1.45 'Cormorant Garamond',Georgia,serif}" +
@@ -282,15 +282,35 @@
         revue.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
       var SR = window.SpeechRecognition || window.webkitSpeechRecognition, ecoute = null;
-      var parler = h("button", { c: "mc-b mc-or", type: "button", t: "🎤 Dire l’étage, le lieu et le problème", clic: function () {
-        if (ecoute) return ecoute.stop();
+      var parler = h("button", { c: "mc-b mc-iris", type: "button", t: "", clic: function () {
+        if (ecoute) return ecoute.fin ? ecoute.fin() : ecoute.stop();
+        if (window.IrisIA && IrisIA.dicter && navigator.mediaDevices && window.MediaRecorder) {
+          ecoute = IrisIA.dicter({
+            etat: function (actif) { if (!actif) ecoute = null; libelle(actif); },
+            erreur: function (t) { message(zForm, t || "Je n’ai rien entendu : redites.", true); },
+            wav: function (b64) {
+              message(zForm, "IRIS écrit ce que vous avez dit…");
+              appeler("irisEcouter", b64, function (r) {
+                if (!r || !r.ok || !r.texte) return message(zForm, (r && r.msg) || "Je n’ai rien entendu : redites.", true);
+                message(zForm, ""); texte.value = (texte.value.trim() ? texte.value.trim() + " " : "") + r.texte; comprendre(r.texte);
+              }, function (t) { message(zForm, t, true); });
+            }
+          });
+          return;
+        }
         if (!SR) { texte.focus(); return message(zForm, "Touchez le micro de votre clavier pour dicter."); }
         var r = new SR(), dit = ""; r.lang = "fr-FR"; r.continuous = true; r.interimResults = true;
         var avant = texte.value.trim();
         r.onresult = function (e) { dit = ""; for (var i = 0; i < e.results.length; i++) dit += (dit ? " " : "") + e.results[i][0].transcript.trim(); texte.value = ((avant ? avant + " " : "") + dit).slice(0, 500); };
-        r.onend = function () { ecoute = null; parler.textContent = "🎤 Dire l’étage, le lieu et le problème"; if (dit) comprendre(dit); };
-        try { r.start(); ecoute = r; parler.textContent = "J’ai fini"; } catch (e) { texte.focus(); }
+        r.onend = function () { ecoute = null; libelle(false); if (dit) comprendre(dit); };
+        try { r.start(); ecoute = r; libelle(true); } catch (e) { texte.focus(); }
       } });
+      function libelle(actif) {
+        parler.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-5px;margin-right:10px"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>';
+        parler.appendChild(document.createTextNode(actif ? "J’ai fini" : "Parler à IRIS"));
+        parler.classList.toggle("mc-actif", actif);
+      }
+      libelle(false);
       function comprendre(dit) {
         function plat(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
         var t = plat(dit), mots = { premier: 1, deuxieme: 2, second: 2, troisieme: 3, quatrieme: 4, cinquieme: 5, sixieme: 6, septieme: 7, huitieme: 8, onzieme: 11, douzieme: 12, treizieme: 13, quatorzieme: 14, quinzieme: 15, seizieme: 16 };
@@ -309,7 +329,7 @@
         else message(zForm, "Compris. Prenez maintenant la photo : IRIS rédigera le constat.");
       }
       if (window.IRIS_MC_TEXTE) { texte.value = window.IRIS_MC_TEXTE; window.IRIS_MC_TEXTE = ""; }
-      [h("h3", { c: "mc-t", t: "Nouveau constat" }), h("div", { style: "display:grid;margin-bottom:10px" }, [parler]), h("div", {}, autre ? [choix, autre, apercu] : [choix, apercu]), champ("Étage", etage), champ("Lieu", lieu), prec, champ("Votre remarque", texte), h("div", { style: "margin-top:14px" }, [analyser]), revue, h("div", { c: "mc-msg" })].forEach(function (x) { zForm.appendChild(x); });
+      [h("h3", { c: "mc-t", t: "Nouveau constat" }), h("div", { style: "display:grid;margin-bottom:10px" }, [parler, h("p", { style: "margin:6px 0 0;text-align:center;font-size:13px;color:#6e6a60", t: "Dites l’étage, le lieu et le problème." })]), h("div", {}, autre ? [choix, autre, apercu] : [choix, apercu]), champ("Étage", etage), champ("Lieu", lieu), prec, champ("Votre remarque", texte), h("div", { style: "margin-top:14px" }, [analyser]), revue, h("div", { c: "mc-msg" })].forEach(function (x) { zForm.appendChild(x); });
     }
 
     function envois() {

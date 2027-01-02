@@ -50,6 +50,33 @@
       fin(); return btoa(bin);
     }).catch(function (e) { fin(); throw e; });
   }
+  // enregistre la voix ; s'arrête au bouton, après 10 s de silence ou à 60 s
+  function dicter(o) {
+    var jete = false, stop = false, arreter = function () { stop = true; o.etat(false); };
+    var p = { fin: function () { arreter(); }, jeter: function () { jete = true; p.fin(); } };
+    o.etat(true);
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flux) {
+      if (stop || (o.abandon && o.abandon())) { flux.getTracks().forEach(function (k) { k.stop(); }); return; }
+      var morceaux = [], mr = new MediaRecorder(flux), ac = null, veille = 0, maxi = 0;
+      mr.ondataavailable = function (e) { if (e.data && e.data.size) morceaux.push(e.data); };
+      mr.onstop = function () {
+        clearInterval(veille); clearTimeout(maxi); try { if (ac) ac.close(); } catch (e) { } flux.getTracks().forEach(function (k) { k.stop(); });
+        o.etat(false);
+        if (jete || (o.abandon && o.abandon())) return;
+        enWav(new Blob(morceaux, { type: mr.mimeType || "audio/webm" })).then(o.wav).catch(function () { o.erreur(); });
+      };
+      mr.start();
+      p.fin = function () { if (mr.state !== "inactive") mr.stop(); };
+      try {
+        ac = new (window.AudioContext || window.webkitAudioContext)(); var an = ac.createAnalyser(); an.fftSize = 512; ac.createMediaStreamSource(flux).connect(an);
+        var buf = new Uint8Array(an.fftSize), dernier = Date.now();
+        veille = setInterval(function () { an.getByteTimeDomainData(buf); var fort = 0; for (var i = 0; i < buf.length; i++) fort = Math.max(fort, Math.abs(buf[i] - 128)); if (fort > 8) dernier = Date.now(); else if (Date.now() - dernier > 10000) p.fin(); }, 250);
+      } catch (e) { }
+      maxi = setTimeout(function () { p.fin(); }, 60000);
+    }).catch(function () { arreter(); o.erreur("Le micro est refusé : autorisez-le dans les réglages."); });
+    return p;
+  }
+
   function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
   function btn(cls, txt, fn) { var b = h("button", cls, txt); b.type = "button"; b.onclick = fn; return b; }
 
@@ -107,33 +134,17 @@
       if (prise) return prise.fin();
       voixCoupee();
       if (attente) return;
-      var p = prise = { annule: false, fin: function () { p.annule = true; prise = null; micro(false); } };
-      micro(true);
-      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flux) {
-        if (ferme || prise !== p) { flux.getTracks().forEach(function (k) { k.stop(); }); return; }
-        var morceaux = [], mr = new MediaRecorder(flux), ac = null, veille = 0, limiteMax = 0, jete = false;
-        function couper() { clearInterval(veille); clearTimeout(limiteMax); try { if (ac) ac.close(); } catch (e) { } flux.getTracks().forEach(function (k) { k.stop(); }); }
-        mr.ondataavailable = function (e) { if (e.data && e.data.size) morceaux.push(e.data); };
-        mr.onstop = function () {
-          couper(); if (prise === p) prise = null; micro(false);
-          if (ferme || jete) return;
+      var raté = function (msg) { champ.placeholder = "Ou écrivez ici"; bulle({ role: "iris", texte: msg || "Je n’ai rien entendu. Touchez « Parler à IRIS » et redites." }); bas(); };
+      prise = dicter({
+        etat: function (actif) { if (!actif) prise = null; micro(actif); },
+        abandon: function () { return ferme; },
+        erreur: raté,
+        wav: function (b64) {
           champ.placeholder = "IRIS écrit ce que vous avez dit…";
-          var raté = function (msg) { champ.placeholder = "Ou écrivez ici"; bulle({ role: "iris", texte: msg || "Je n’ai rien entendu. Touchez « Parler à IRIS » et redites." }); bas(); };
-          enWav(new Blob(morceaux, { type: mr.mimeType || "audio/webm" })).then(function (b64) {
-            cfg.ecouter(b64, function (r) { if (ferme) return; if (!r || !r.ok || !r.texte) return raté(r && r.msg); champ.placeholder = "Ou écrivez ici"; champ.value = (champ.value.trim() ? champ.value.trim() + " " : "") + r.texte; parVoix = true; envoyer(); }, function () { raté("Connexion interrompue : redites."); });
-          }).catch(function () { raté(); });
-        };
-        mr.start();
-        p.fin = function () { if (mr.state !== "inactive") mr.stop(); };
-        // arrêt tout seul après 10 secondes de silence, 60 secondes au plus
-        try {
-          ac = new (window.AudioContext || window.webkitAudioContext)(); var an = ac.createAnalyser(); an.fftSize = 512; ac.createMediaStreamSource(flux).connect(an);
-          var buf = new Uint8Array(an.fftSize), dernier = Date.now();
-          veille = setInterval(function () { an.getByteTimeDomainData(buf); var fort = 0; for (var i = 0; i < buf.length; i++) fort = Math.max(fort, Math.abs(buf[i] - 128)); if (fort > 8) dernier = Date.now(); else if (Date.now() - dernier > 10000) p.fin(); }, 250);
-        } catch (e) { }
-        limiteMax = setTimeout(function () { p.fin(); }, 60000);
-        x.addEventListener("click", function () { jete = true; p.fin(); });
-      }).catch(function () { if (prise === p) prise = null; micro(false); champ.placeholder = "Le micro est refusé : autorisez-le dans les réglages"; });
+          cfg.ecouter(b64, function (r) { if (ferme) return; if (!r || !r.ok || !r.texte) return raté(r && r.msg); champ.placeholder = "Ou écrivez ici"; champ.value = (champ.value.trim() ? champ.value.trim() + " " : "") + r.texte; parVoix = true; envoyer(); }, function () { raté("Connexion interrompue : redites."); });
+        }
+      });
+      x.addEventListener("click", function () { if (prise) prise.jeter(); });
     }
     function ecouter() {
       if (cfg.ecouter && navigator.mediaDevices && window.MediaRecorder) return enregistrer();
@@ -259,7 +270,7 @@
     }
     function agir(t) {
       // destinataires du devis, dits à la voix
-      var adresses = cfg.devisFaire && /(envoi[e]?r?\b.{0,30}(qu.{0,2}[àa]\b|seulement|uniquement|[àa] tou|[àa] moi)|\b(ajoute|rajoute|enl[èe]ve|retire|supprime|coche|d[ée]coche)\b.{0,60}(adresse|e-?mail|\bmail|arobase|@|destinataire)|\b(coche|d[ée]coche)\b \S+|arobase|\S+@\S+)/i.test(t);
+      var adresses = cfg.devisFaire && /(envoi[e]?r?\b.{0,30}(qu.{0,2}[àa]\b|seulement|uniquement|[àa] tou|[àa] moi)|\b(ajoute|rajoute|modifie|change|remplace|corrige|enl[èe]ve|retire|supprime|coche|d[ée]coche)\b.{0,60}(adresse|e-?mail|\bmail|arobase|@|destinataire)|\b(coche|d[ée]coche)\b \S+|arobase|\S+@\S+)/i.test(t);
       if (adresses) {
         window.IRIS_DEVIS_DEST = t;
         if (!/\bdevis\b.{0,40}\d|pr[ée]pare|cr[ée]e/i.test(t)) {
@@ -345,5 +356,5 @@
     b.onclick = lancer; document.body.appendChild(b);
     setInterval(function () { var v = false; try { v = visible() && !document.getElementById("iia"); } catch (e) { } b.style.display = v ? "flex" : "none"; }, 500);
   }
-  window.IrisIA = { ouvrir: ouvrir, partout: partout, filtrer: filtrer };
+  window.IrisIA = { dicter: dicter, ouvrir: ouvrir, partout: partout, filtrer: filtrer };
 })();
