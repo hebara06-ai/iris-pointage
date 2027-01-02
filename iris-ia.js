@@ -35,6 +35,21 @@
     "#iia .choix button.ok{background:#fff;color:#0b1a39;letter-spacing:0;text-transform:none}" +
     "@media(min-width:700px){#iia{left:calc(50% - 200px);right:auto;width:400px;box-shadow:0 0 0 100vmax #04112c;border-left:1px solid #c9a24b;border-right:1px solid #c9a24b}}";
 
+  function enWav(blob) {
+    var fin = function () { try { ac.close(); } catch (e) { } };
+    var AC = window.AudioContext || window.webkitAudioContext, Off = window.OfflineAudioContext || window.webkitOfflineAudioContext, ac = new AC();
+    return blob.arrayBuffer().then(function (ab) { return new Promise(function (ok, ko) { ac.decodeAudioData(ab, ok, ko); }); }).then(function (a) {
+      var o = new Off(1, Math.max(1, Math.ceil(Math.min(a.duration, 60) * 16000)), 16000), s = o.createBufferSource(); s.buffer = a; s.connect(o.destination); s.start();
+      return new Promise(function (ok, ko) { o.oncomplete = function (e) { ok(e.renderedBuffer); }; var p = o.startRendering(); if (p && p.catch) p.catch(ko); });
+    }).then(function (r) {
+      var d = r.getChannelData(0), n = d.length, v = new DataView(new ArrayBuffer(44 + n * 2)), i;
+      function t(p, x) { for (var k = 0; k < x.length; k++) v.setUint8(p + k, x.charCodeAt(k)); }
+      t(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); t(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); t(36, "data"); v.setUint32(40, n * 2, true);
+      for (i = 0; i < n; i++) { var x = Math.max(-1, Math.min(1, d[i])); v.setInt16(44 + i * 2, x * 32767, true); }
+      var u = new Uint8Array(v.buffer), bin = ""; for (i = 0; i < u.length; i += 32768) bin += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
+      fin(); return btoa(bin);
+    }).catch(function (e) { fin(); throw e; });
+  }
   function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
   function btn(cls, txt, fn) { var b = h("button", cls, txt); b.type = "button"; b.onclick = fn; return b; }
 
@@ -87,7 +102,41 @@
     ov.appendChild(tete); ov.appendChild(liste); ov.appendChild(dock); document.body.appendChild(ov);
 
     function micro(on) { parle.className = "parle" + (on ? " on" : ""); parle.innerHTML = MICRO; parle.appendChild(document.createTextNode(on ? "J’ai fini" : "Parler à IRIS")); }
+    var prise = null;
+    function enregistrer() {
+      if (prise) return prise.fin();
+      voixCoupee();
+      if (attente) return;
+      var p = prise = { annule: false, fin: function () { p.annule = true; prise = null; micro(false); } };
+      micro(true);
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flux) {
+        if (ferme || prise !== p) { flux.getTracks().forEach(function (k) { k.stop(); }); return; }
+        var morceaux = [], mr = new MediaRecorder(flux), ac = null, veille = 0, limiteMax = 0, jete = false;
+        function couper() { clearInterval(veille); clearTimeout(limiteMax); try { if (ac) ac.close(); } catch (e) { } flux.getTracks().forEach(function (k) { k.stop(); }); }
+        mr.ondataavailable = function (e) { if (e.data && e.data.size) morceaux.push(e.data); };
+        mr.onstop = function () {
+          couper(); if (prise === p) prise = null; micro(false);
+          if (ferme || jete) return;
+          champ.placeholder = "IRIS écrit ce que vous avez dit…";
+          var raté = function (msg) { champ.placeholder = "Ou écrivez ici"; bulle({ role: "iris", texte: msg || "Je n’ai rien entendu. Touchez « Parler à IRIS » et redites." }); bas(); };
+          enWav(new Blob(morceaux, { type: mr.mimeType || "audio/webm" })).then(function (b64) {
+            cfg.ecouter(b64, function (r) { if (ferme) return; if (!r || !r.ok || !r.texte) return raté(r && r.msg); champ.placeholder = "Ou écrivez ici"; champ.value = (champ.value.trim() ? champ.value.trim() + " " : "") + r.texte; parVoix = true; envoyer(); }, function () { raté("Connexion interrompue : redites."); });
+          }).catch(function () { raté(); });
+        };
+        mr.start();
+        p.fin = function () { if (mr.state !== "inactive") mr.stop(); };
+        // arrêt tout seul après 10 secondes de silence, 60 secondes au plus
+        try {
+          ac = new (window.AudioContext || window.webkitAudioContext)(); var an = ac.createAnalyser(); an.fftSize = 512; ac.createMediaStreamSource(flux).connect(an);
+          var buf = new Uint8Array(an.fftSize), dernier = Date.now();
+          veille = setInterval(function () { an.getByteTimeDomainData(buf); var fort = 0; for (var i = 0; i < buf.length; i++) fort = Math.max(fort, Math.abs(buf[i] - 128)); if (fort > 8) dernier = Date.now(); else if (Date.now() - dernier > 10000) p.fin(); }, 250);
+        } catch (e) { }
+        limiteMax = setTimeout(function () { p.fin(); }, 60000);
+        x.addEventListener("click", function () { jete = true; p.fin(); });
+      }).catch(function () { if (prise === p) prise = null; micro(false); champ.placeholder = "Le micro est refusé : autorisez-le dans les réglages"; });
+    }
     function ecouter() {
+      if (cfg.ecouter && navigator.mediaDevices && window.MediaRecorder) return enregistrer();
       if (rec) return rec.stop();
       voixCoupee();
       if (!SR) { champ.focus(); champ.placeholder = "Touchez le micro du clavier pour parler"; return; }
@@ -209,7 +258,19 @@
       return r.details ? r : null;
     }
     function agir(t) {
-      var devis = cfg.devisFaire && /\bdevis\b/i.test(t) && /fais|fait|faire|pr[ée]par|cr[ée]e|[ée]tabli|rentre|va dans|ouvr|nouveau|besoin|remplis/i.test(t) && !/liste|enregistr|combien de devis|derniers|comment /i.test(t);
+      // destinataires du devis, dits à la voix
+      var adresses = cfg.devisFaire && /(envoi[e]?r?\b.{0,30}(qu.{0,2}[àa]\b|seulement|uniquement|[àa] tou|[àa] moi)|\b(ajoute|rajoute|enl[èe]ve|retire|supprime|coche|d[ée]coche)\b.{0,60}(adresse|e-?mail|\bmail|arobase|@|destinataire)|\b(coche|d[ée]coche)\b \S+|arobase|\S+@\S+)/i.test(t);
+      if (adresses) {
+        window.IRIS_DEVIS_DEST = t;
+        if (!/\bdevis\b.{0,40}\d|pr[ée]pare|cr[ée]e/i.test(t)) {
+          var dit = (window.IrisDevis && IrisDevis.destinataires && IrisDevis.destinataires()) || "C’est noté : j’appliquerai ces destinataires au devis.";
+          var q = { role: "moi", texte: t, local: true }, rp = { role: "iris", texte: dit, local: true }; fil.push(q, rp);
+          var sl = liste.querySelector(".salut"); if (sl) sl.remove(); bulle(q); bulle(rp); champ.value = ""; bas();
+          if (parVoix && coche.checked) lireLocal(dit);
+          return true;
+        }
+      }
+      var devis = cfg.devisFaire && /\bdevis\b/i.test(t) && /fai|pr[ée]par|cr[ée]|[ée]tabli|rentre|\bva\b|ouvr|nouveau|besoin|remplis|transm|transf|envoi|mets|\bmet\b|passe|g[ée]n[èe]r|sors|donne|veux|voudrais|peux|note/i.test(t) && !/liste|enregistr|combien de devis|derniers|comment /i.test(t);
       if (devis) {
         var avant = fil.filter(function (y) { return y.role === "moi" && METIER.test(y.texte); }).slice(-3).map(function (y) { return y.texte; });
         var demande = avant.concat([t]).join(". "), convenu = reprise(t);
