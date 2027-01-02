@@ -301,7 +301,10 @@
         if (source) window.IRIS_MC_TEXTE = source.texte.slice(0, 500);
         champ.value = ""; fermerIris(); cfg.constat(); return;
       }
-      if (cfg.constat && /appareil photo|prendre (une )?photo|(faire|fais|nouveau|nouvelle|cr[ée]er|ouvre|ouvrir).{0,20}(main ?courante|constat)/i.test(t)) { champ.value = ""; fermerIris(); cfg.constat(); return; }
+      if (cfg.constat && (/appareil photo|\b(prends?|prendre|prenez|ouvre|ouvrir|fai[st]|faire)\b.{0,25}\bphotos?\b/i.test(t) || /(faire|fais|nouveau|nouvelle|cr[ée]er|ouvre|ouvrir).{0,20}(main ?courante|constat)/i.test(t))) {
+        window.IRIS_MC_PHOTO = /photo/i.test(t); window.IRIS_MC_TEXTE = t.slice(0, 500);
+        champ.value = ""; fermerIris(); cfg.constat(); return;
+      }
       if (!libre && agir(t)) return;
       libre = false;
       if (rec) { var r0 = rec; rec = null; r0.onend = null; r0.abort(); micro(false); }

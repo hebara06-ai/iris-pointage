@@ -311,7 +311,21 @@
         parler.classList.toggle("mc-actif", actif);
       }
       libelle(false);
+      var zPhoto = h("div");
+      // l’iPhone n’ouvre l’appareil photo que sur une touche : on la propose en grand, juste sous le micro
+      var PHOTO = /\b(s[’' ]il (te|vous) pla[îi]t )?(ouvre|ouvrir|prends?|prendre|prenez|fais|fait|faire)[ -]?(moi )?[^.,;!?]{0,20}?\b(appareil photo|photos?)\b( s[’' ]il (te|vous) pla[îi]t)?[.,;!?]?/gi;
+      function proposerPhoto() {
+        zPhoto.textContent = "";
+        var b = h("button", { c: "mc-b mc-iris mc-declic", type: "button", t: "📷 Ouvrir l’appareil photo", clic: function () { zPhoto.textContent = ""; fichier.click(); } });
+        b.style.cssText = "display:block;width:100%;margin:10px 0";
+        zPhoto.appendChild(b); b.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      function demandePhoto(dit) {
+        PHOTO.lastIndex = 0; if (!PHOTO.test(dit)) return false;
+        texte.value = texte.value.replace(PHOTO, " ").replace(/\s+/g, " ").trim(); return true;
+      }
       function comprendre(dit) {
+        var veutPhoto = demandePhoto(dit);
         function plat(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
         var t = plat(dit), mots = { premier: 1, deuxieme: 2, second: 2, troisieme: 3, quatrieme: 4, cinquieme: 5, sixieme: 6, septieme: 7, huitieme: 8, onzieme: 11, douzieme: 12, treizieme: 13, quatorzieme: 14, quinzieme: 15, seizieme: 16 };
         var val = "", m = /\b(\d{1,2}) ?(?:er|e|eme|ieme)? etage\b|\betage (\d{1,2})\b|\bau (\d{1,2})(?:er|e|eme)\b/.exec(t), n = m ? +(m[1] || m[2] || m[3]) : 0;
@@ -327,9 +341,14 @@
         tour++;
         if (photos.length) { retouche = false; bientot(300); message(zForm, "Compris. IRIS rédige le constat…"); }
         else message(zForm, "Compris. Prenez maintenant la photo : IRIS rédigera le constat.");
+        if (veutPhoto || !photos.length) proposerPhoto();
       }
-      if (window.IRIS_MC_TEXTE) { texte.value = window.IRIS_MC_TEXTE; window.IRIS_MC_TEXTE = ""; }
-      [h("h3", { c: "mc-t", t: "Nouveau constat" }), h("div", { style: "display:grid;margin-bottom:10px" }, [parler, h("p", { style: "margin:6px 0 0;text-align:center;font-size:13px;color:#6e6a60", t: "Dites l’étage, le lieu et le problème." })]), h("div", {}, autre ? [choix, autre, apercu] : [choix, apercu]), champ("Étage", etage), champ("Lieu", lieu), prec, champ("Votre remarque", texte), h("div", { style: "margin-top:14px" }, [analyser]), revue, h("div", { c: "mc-msg" })].forEach(function (x) { zForm.appendChild(x); });
+      if (window.IRIS_MC_TEXTE) {
+        var repris = window.IRIS_MC_TEXTE, photo = window.IRIS_MC_PHOTO; window.IRIS_MC_TEXTE = ""; window.IRIS_MC_PHOTO = false;
+        texte.value = repris.replace(/\b(fais|faire|cr[ée]er?|ouvre|ouvrir|nouveau|nouvelle)[ -]?(moi )?(une |un |la |le )?(main ?courante|constat)\b[.,;:]?/gi, " ").trim();
+        setTimeout(function () { comprendre(repris); if (photo) proposerPhoto(); }, 400);
+      }
+      [h("h3", { c: "mc-t", t: "Nouveau constat" }), h("div", { style: "display:grid;margin-bottom:10px" }, [parler, h("p", { style: "margin:6px 0 0;text-align:center;font-size:13px;color:#6e6a60", t: "Dites l’étage, le lieu et le problème. Dites « prends une photo »." }), zPhoto]), h("div", {}, autre ? [choix, autre, apercu] : [choix, apercu]), champ("Étage", etage), champ("Lieu", lieu), prec, champ("Votre remarque", texte), h("div", { style: "margin-top:14px" }, [analyser]), revue, h("div", { c: "mc-msg" })].forEach(function (x) { zForm.appendChild(x); });
     }
 
     function envois() {
