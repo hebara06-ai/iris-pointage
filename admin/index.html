@@ -3951,11 +3951,7 @@ hmaj();setInterval(hmaj,120000);</script><div id="vk" style="position:fixed;top:
     var run = google.script.run.withSuccessHandler(function (r) {
       bt.disabled = false;
       if (r && r.ok && r.etape2) { defi = r.defi; pw.value = ""; pw.type = "text"; pw.setAttribute("inputmode", "numeric"); pw.setAttribute("autocomplete", "one-time-code"); pw.placeholder = "Code à 6 chiffres reçu par e-mail"; bt.textContent = "Valider le code"; er.textContent = r.msg || ""; pw.focus(); return; }
-      if (r && r.ok) { retourMdp(); CLE = r.jeton; derAct = derRen = Date.now(); vk.style.display = "none"; pw.value = ""; if (r.role === "paie" && window.ouvrirPaie) { ouvrirPaie(); return; } if (location.search.indexOf("guardian=1") >= 0 && window.ouvrirGuardian) { ouvrirGuardian(); return; } if (window.charge) charge(); if (window.maj) maj(); }
-      else if (r && r.msg === "Accès refusé." && !defi) { // lien secret périmé sur cet appareil : on l'oublie et on passe à « mot de passe + code »
-        try { localStorage.removeItem("iris_admin"); } catch (e) { } LIEN = ""; pw.value = ""; er.textContent = "";
-        var nv = Array.prototype.filter.call(vk.querySelectorAll("a"), function (a) { return /^Nouvel appareil/.test(a.textContent); })[0];
-        if (nv) { nv.click(); var av = document.createElement("div"); av.textContent = "Votre mot de passe n’est pas en cause : ajoutez votre code de sécurité, une seule fois."; av.style.cssText = "color:#f3dc93;font:600 15px system-ui,sans-serif;max-width:80vw;text-align:center;margin:10px auto 0"; var ch = vk.querySelector("input[placeholder='Mot de passe']:not(#vkp)"); if (ch) ch.parentNode.insertBefore(av, ch); } }
+      if (r && r.ok) { if (r.lien) { LIEN = r.lien; try { localStorage.setItem("iris_admin", r.lien); } catch (e) { } } retourMdp(); CLE = r.jeton; derAct = derRen = Date.now(); vk.style.display = "none"; pw.value = ""; if (r.role === "paie" && window.ouvrirPaie) { ouvrirPaie(); return; } if (location.search.indexOf("guardian=1") >= 0 && window.ouvrirGuardian) { ouvrirGuardian(); return; } if (window.charge) charge(); if (window.maj) maj(); }
       else { er.textContent = (r && r.msg) || "Connexion impossible."; if (defi && /expiré|essais/.test(er.textContent)) { retourMdp(); pw.value = ""; } }
     }).withFailureHandler(function () { bt.disabled = false; er.textContent = "Connexion impossible, réessayez."; });
     if (defi) run.connexionCode(LIEN, defi, m); else run.connexion(LIEN, m);
@@ -4294,6 +4290,7 @@ if(DERN)window.tbDraw(DERN);else maj2();
 </script><script>/* IRIS admin — connexion depuis un NOUVEL appareil (téléphone, autre ordinateur) sans le lien secret : mot de passe + code de sécurité.
    Ajout isolé : la connexion avec le lien et la récupération restent inchangées. */
 (function () {
+  return; // le mot de passe seul suffit désormais sur tout appareil : plus d’écran « Nouvel appareil »
   var vk = document.getElementById("vk"); if (!vk) return;
   function E(t, st, tx) { var e = document.createElement(t); if (st) e.style.cssText = st; if (tx) e.textContent = tx; return e; }
   var STI = "width:280px;max-width:80vw;font-size:17px;padding:13px 14px;border-radius:14px;border:1px solid #c9973f;background:rgba(255,255,255,.08);color:#fff;text-align:center;outline:none;box-sizing:border-box;margin-top:10px";
