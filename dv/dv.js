@@ -791,6 +791,18 @@
     var sujet = "Devis N° " + d.num + " – " + (d.client[1] || d.site);
     var texte = d.civilite + ",\n\nVeuillez trouver ci-joint notre devis N° " + d.num + " d’un montant de " + euros(total(d)) + " HT.\n\nCordialement,\n" + d.etab;
     var zMsg = h("textarea", { rows: "6" }); zMsg.value = texte;
+    // choix de la technique : écrit dans « Détails des travaux », le prix reste inchangé
+    var tech = (estimation && estimation.techniques) || (F.d.ia && F.d.ia.res && F.d.ia.res.techniques) || [];
+    if (tech.length && !F.existe) corps.appendChild(h("div", { c: "dv-env" }, [h("b", { t: "Quelle technique retenir ?" })].concat(tech.map(function (t) {
+      var ligne = "Technique : " + t.nom, choisie = String(F.d.details).split("\n").indexOf(ligne) >= 0;
+      var b = h("button", { c: "dv-b" + (choisie ? " dv-or" : ""), type: "button", t: (choisie ? "✓ " : "") + t.nom + (t.eco ? " · écologique" : "") });
+      b.onclick = function () {
+        var reste = String(F.d.details).split("\n").filter(function (l) { return l && l.indexOf("Technique : ") !== 0; });
+        if (!choisie) reste.push(ligne);
+        F.d.details = reste.join("\n"); window.IRIS_DEST_DITE = true; ov.remove(); apercu(R, estimation); formulaire();
+      };
+      return h("div", {}, [b, h("p", { c: "dv-note", t: t.resultat || "" })]);
+    }), [h("p", { c: "dv-note", t: "Le prix ne change pas : ajustez-le si besoin." })])));
     var quoi = h("b"), cases = h("div"), neuve = h("input", { type: "email", placeholder: "Ajouter une adresse", autocapitalize: "off", autocomplete: "off", "data-iv-no": "1", "aria-label": "Ajouter une adresse" });
     var plus = h("button", { c: "dv-b", t: "Ajouter", type: "button" }), au2 = h("input", { type: "checkbox" }), man = h("input", { type: "checkbox" });
     au2.checked = !!M.auto; au2.onchange = function () { M.auto = au2.checked; boutons(); };

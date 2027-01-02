@@ -557,7 +557,7 @@ if(window.IrisParler){card.insertBefore(IrisParler.bouton({titre:"Devis",libelle
 if(window.IrisVoix){var re=function(mode){return function(t,cb){(window.IRIS_DEVIS_REECRIRE||qsReecrireIA)(t,mode,cb)}},bar=IrisVoix.barre(ta,{dicter:false,corriger:re("corriger"),reformuler:re("reformuler")}),aide=bar.querySelector(".iv-aide span");if(aide)aide.textContent="Assistance IRIS";card.insertBefore(bar,go)}};
 new MutationObserver(equipe).observe(corps,{childList:true,subtree:true});
 var monte=function(){window.IrisDevis.monter(corps,{h:H,appel:appel,msg:dire,tdb:function(){return []}})};
-if(window.IrisDevis)return monte();var sc=H("script",{src:"../dv/dv.js?v=19"});sc.onload=monte;sc.onerror=function(){dire("Connexion impossible, réessayez.")};document.head.appendChild(sc)}
+if(window.IrisDevis)return monte();var sc=H("script",{src:"../dv/dv.js?v=20"});sc.onload=monte;sc.onerror=function(){dire("Connexion impossible, réessayez.")};document.head.appendChild(sc)}
 /* Mes heures du mois : total travaillé, à récupérer et détail jour par jour */
 var HMOIS=0;
 function corpsHeures(r){var z=el("div","hm");c.appendChild(z);var n=new Date(),deb=new Date(n.getFullYear(),n.getMonth()-HMOIS,1,0,0,0),fin=HMOIS?new Date(n.getFullYear(),n.getMonth()-HMOIS+1,0,23,59,59):new Date(n.getFullYear(),n.getMonth(),n.getDate(),23,59,59),titre=deb.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
