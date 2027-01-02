@@ -301,6 +301,11 @@
         if (source) window.IRIS_MC_TEXTE = source.texte.slice(0, 500);
         champ.value = ""; fermerIris(); cfg.constat(); return;
       }
+      // la main courante est à l’écran : ce qui est dit à IRIS va directement dans le signalement
+      var fiche = window.IRIS_MC_FORM;
+      if (fiche && fiche.vivant() && !/\?|^\s*(comment|pourquoi|est-ce|quel)|devis|cong[ée]|absence|retard/i.test(t) && /cass|fissur|ab[iî]m|fuite|arrach|tach|panne|bris|d[ée]chir|bouch|étage|\brc\b|photo|porte|chaise|bureau|moquette|sanitaire|toilette|poubelle|robinet|lumi[èe]re/i.test(t)) {
+        champ.value = ""; fermerIris(); fiche.dire(t); return;
+      }
       if (cfg.constat && (/appareil photo|\b(prends?|prendre|prenez|ouvre|ouvrir|fai[st]|faire)\b.{0,25}\bphotos?\b/i.test(t) || /(faire|fais|nouveau|nouvelle|cr[ée]er|ouvre|ouvrir).{0,20}(main ?courante|constat)/i.test(t))) {
         window.IRIS_MC_PHOTO = /photo/i.test(t); window.IRIS_MC_TEXTE = t.slice(0, 500);
         champ.value = ""; fermerIris(); cfg.constat(); return;

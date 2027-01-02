@@ -587,7 +587,7 @@
         try { rec.start(); } catch (e) { rec.onend(); }
       };
     }
-    var go = h("button", { type: "button", c: "dv-iris dv-large", t: "Créer mon devis" });
+    var go = h("button", { type: "button", c: "dv-iris dv-large dv-or", t: "Créer mon devis" });
     if (window.IRIS_DEVIS_DEMANDE && !expressEnCours) {
       zone_.value = String(window.IRIS_DEVIS_DEMANDE).slice(0, 1400); F.express = zone_.value; window.IRIS_DEVIS_DEMANDE = "";
       setTimeout(function () { go.scrollIntoView({ block: "center" }); go.onclick(); }, 300);
