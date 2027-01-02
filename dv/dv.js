@@ -804,7 +804,7 @@
         var s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s);
         zone = h("div"); noeud = h("div", { c: "dv" }, []); noeud.appendChild(zone);
         conteneur.appendChild(noeud); charger(); ressources().catch(function () { });
-      } else conteneur.appendChild(noeud);
+      } else { conteneur.appendChild(noeud); if (!M) charger(); }
     }
   };
 })();
