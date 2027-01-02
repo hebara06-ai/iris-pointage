@@ -35,7 +35,7 @@
   var SIGLES = { SMIC: 1, INRS: 1 };
 
   window.irisDire = function (texte) {
-    var s = String(texte || "");
+    var s = String(texte || "").replace(/https?:\/\/\S+/g, "lien");   // avant de lire les chiffres d’une adresse
     // noms et mots en majuscules (sinon épelés)
     s = s.replace(/[A-Za-zÀ-ÖØ-öø-ÿ]+/g, function (m) {
       var v = DITS[m.toLocaleLowerCase("fr")]; if (v) return v;
@@ -54,12 +54,12 @@
     });
     // durées (65 h, 151,67 h) : pas des heures de la journée ; et signes des calculs
     s = s.replace(/(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, "$1");
-    s = s.replace(/(\d+),(\d+)\s?h\b/g, function (m, e, d) { return (/^0+$/.test(d) ? chiffres(e) : decimal(e, d)) + " heures"; });
-    s = s.replace(/\b(\d+)\s?h\b(?!\s?\d)/g, function (m, n) { return +n > 23 ? chiffres(n) + " heures" : m; });
+    s = s.replace(/(\d+),(\d+)\s?[hH]\b/g, function (m, e, d) { return (/^0+$/.test(d) ? chiffres(e) : decimal(e, d)) + " heures"; });
+    s = s.replace(/\b(\d+)\s?[hH]\b(?!\s?\d)/g, function (m, n) { return +n > 23 ? chiffres(n) + " heures" : m; });
     s = s.replace(/\s×\s/g, " fois ").replace(/\s÷\s/g, " divisé par ").replace(/\s=\s/g, " égale ").replace(/(^|\s)\+\s?(?=\d)/g, "$1plus ");
     // heures 9h30, 09:00
-    s = s.replace(/\b([01]?\d|2[0-3])\s?(?:h|:)\s?([0-5]\d)\b/g, function (m, h, mn) { return heure(h, mn); });
-    s = s.replace(/\b([01]?\d|2[0-3])\s?h\b/g, function (m, h) { return heure(h, 0); });
+    s = s.replace(/\b([01]?\d|2[0-3])\s?(?:[hH]|:)\s?([0-5]\d)\b/g, function (m, h, mn) { return heure(h, mn); });
+    s = s.replace(/\b([01]?\d|2[0-3])\s?[hH]\b/g, function (m, h) { return heure(h, 0); });
     // milliers écrits avec des espaces : 1 250 -> 1250
     s = s.replace(/(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, "$1");
     // prix

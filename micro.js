@@ -11,7 +11,7 @@
   Micro.prototype.start = function () {
     if (this._on) throw new Error("micro déjà ouvert");
     if (courant) courant.abort();
-    this._on = true; this._fin = false; this._entendu = false; this._finals = []; this._brefs = 0; courant = this;
+    this._on = true; this._fin = false; this._erreur = false; this._entendu = false; this._finals = []; this._brefs = 0; courant = this;
     try { this._ouvrir(); } catch (x) { this._on = false; courant = null; throw x; }
     this._attendre(); this._appel("onstart");
   };
@@ -45,7 +45,7 @@
     r.onerror = function (e) {
       if (moi._r !== r || !moi._on) return;
       var k = e && e.error;
-      if (BLOQUANT[k] || (k === "aborted" && !moi._fin)) { moi._fin = true; moi._appel("onerror", e); }
+      if (BLOQUANT[k] || (k === "aborted" && !moi._fin)) { moi._fin = true; moi._erreur = true; moi._appel("onerror", e); }
     };
     r.onend = function () {
       if (moi._r !== r || !moi._on) return;
@@ -63,7 +63,7 @@
   Micro.prototype._terminer = function () {
     if (!this._on) return;
     this._on = false; clearTimeout(this._garde); clearTimeout(this._secours); if (courant === this) courant = null;
-    if (!this._entendu && !this._abandon) this._appel("onerror", { error: "no-speech" });
+    if (!this._entendu && !this._abandon && !this._erreur) this._appel("onerror", { error: "no-speech" });
     this._abandon = false; this._appel("onend");
   };
   Micro.prototype.stop = function () {

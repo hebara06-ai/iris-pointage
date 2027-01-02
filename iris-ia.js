@@ -109,17 +109,21 @@
     function bas() { liste.scrollTop = liste.scrollHeight; }
     function accueil() {
       var z = h("div", "salut"); z.appendChild(h("b", "", "Bonjour" + (cfg.prenom ? " " + cfg.prenom : "") + ". Que puis-je faire pour vous ?"));
+      (cfg.agent ? [["Calculer mon salaire", "Je voudrais calculer mon salaire du mois. Pose-moi les questions."],
+       ["Arrêt maladie", "Je suis en arrêt maladie : qu’est-ce que je dois faire et qu’est-ce que je touche ?"],
+       ["Visite médicale", "Tous les combien de temps je dois passer une visite médicale ?"]] :
       [["Conseiller sur un sol en marbre", "Comment redonner de la brillance à un hall en marbre terni ?"],
        ["Rectifier un message", "Rectifie ce message : bonjour, les agent doive signalé tout problème avant 9h."],
-       ["Analyser une organisation", "Aide-moi à organiser deux agents pour un hall de 300 m² avant 9 heures."]].forEach(function (s) {
+       ["Analyser une organisation", "Aide-moi à organiser deux agents pour un hall de 300 m² avant 9 heures."]]).forEach(function (s) {
         z.appendChild(btn("", s[0], function () { champ.value = s[1]; parVoix = false; envoyer(); }));
       });
+      if (cfg.responsable) z.appendChild(btn("", "Question à mon responsable", function () { x.onclick(); cfg.responsable(); }));
       if (cfg.devis) z.appendChild(btn("", "Préparer un devis", function () { x.onclick(); cfg.devis(); }));
       liste.appendChild(z);
     }
     function envoyer() {
       var t = champ.value.trim(); if (!t || attente) return;
-      if (rec) rec.abort(), rec = null, micro(false);
+      if (rec) { var r0 = rec; rec = null; r0.onend = null; r0.abort(); micro(false); }
       voixCoupee(); var salut = liste.querySelector(".salut"); if (salut) salut.remove();
       var m = { role: "moi", texte: t }; fil.push(m); bulle(m); champ.value = "";
       attente = true; env.disabled = true; var pense = bulle({ role: "iris", texte: "IRIS réfléchit…" }); pense.querySelector("button") && pense.querySelector("button").remove(); bas();
