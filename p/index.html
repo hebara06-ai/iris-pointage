@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><script src="../micro.js?v=1"></script><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.onesignal.com https://api.onesignal.com https://onesignal.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.open-meteo.com https://api-bdc.io https://onesignal.com https://*.onesignal.com https://cdn.onesignal.com; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin><link rel="prefetch" href="jsQR.min.js"><title>IRIS</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0a1b39"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="IRIS"><script>(function shim(){
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><script src="../micro.js?v=1"></script><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.onesignal.com https://api.onesignal.com https://onesignal.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; frame-src 'self' blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.open-meteo.com https://api-bdc.io https://onesignal.com https://*.onesignal.com https://cdn.onesignal.com; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin><link rel="prefetch" href="jsQR.min.js"><title>IRIS</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0a1b39"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="IRIS"><script>(function shim(){
   var URL_APP = "https://script.google.com/macros/s/AKfycbzAc5Ge9XGmOE5bBbOxkN528oSBNvgw3MZEGRZVH15HxMZnVB_MwputipQMebgHXAxO/exec";
   /* un trait doré en haut pendant que le serveur répond à un toucher */
   var touche = 0, attente = 0;
@@ -737,6 +737,12 @@ var IrisVoix = (function () {
   // Voix naturelle (serveur IRIS -> Google) : fournie par la page ; repli automatique sur la voix du téléphone en cas de plafond, de panne ou de blocage du navigateur
   var cloud = null, cloudHS = 0, audio = null, SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
   function definirCloud(fn) { cloud = typeof fn === 'function' ? fn : null; }
+  var debloque = false;
+  function debloquer() {
+    if (debloque || lecteur || !cloud || typeof Audio !== 'function') return;
+    try { if (!audio) audio = new Audio(); audio.src = SILENCE; var p = audio.play(); if (p && p.then) p.then(function () { debloque = true; }, function () { }); } catch (e) { }
+  }
+  try { document.addEventListener('click', debloquer, true); document.addEventListener('touchend', debloquer, true); } catch (e) { }
   function arreter() {
     try { if (synth) synth.cancel(); } catch (e) { }
     try { if (audio) { audio.onended = audio.onerror = null; audio.pause(); } } catch (e) { }
@@ -758,7 +764,7 @@ var IrisVoix = (function () {
       var bin = atob(String(r.b64)), oc = new Uint8Array(bin.length), i; for (i = 0; i < bin.length; i++) oc[i] = bin.charCodeAt(i);
       var url = URL.createObjectURL(new Blob([oc], { type: r.mime || 'audio/mpeg' }));
       audio.onended = function () { try { URL.revokeObjectURL(url); } catch (e) { } ok(); }; audio.onerror = function () { ko(); };
-      audio.src = url; var pr = audio.play(); if (pr && pr.catch) pr.catch(function () { ko(); });
+      audio.src = url; var pr = audio.play(); if (pr && pr.catch) pr.catch(function (e) { ko(e && e.name); });
     } catch (e) { ko(); }
   }
   function lireCloud(t, etat) {
@@ -778,7 +784,7 @@ var IrisVoix = (function () {
       obtenir(i, function (r) {
         if (etat.annule || lecteur !== etat) return;
         if (!r || !r.ok || !r.b64) { repli(i); return; }
-        jouerB64(r, function () { suite(i + 1); }, function () { repli(i); });
+        jouerB64(r, function () { suite(i + 1); }, function (raison) { if (raison === 'NotAllowedError') { if (lecteur === etat) { lecteur = null; etat.fin(); } return; } repli(i); });
         if (i + 1 < paquets.length) obtenir(i + 1, function () { });
       });
     }
