@@ -52,13 +52,18 @@
     s = s.replace(/\b1er\b/g, "premier").replace(/\b1re\b/g, "première").replace(/\b(\d+)(?:e|ème)\b/g, function (m, n) {
       var t = nombre(+n); return t.replace(/(vingt|cent)s$/, "$1").replace(/e$/, "").replace(/cinq$/, "cinqu").replace(/neuf$/, "neuv") + "ième";
     });
+    // durées (65 h, 151,67 h) : pas des heures de la journée ; et signes des calculs
+    s = s.replace(/(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, "$1");
+    s = s.replace(/(\d+),(\d+)\s?h\b/g, function (m, e, d) { return (/^0+$/.test(d) ? chiffres(e) : decimal(e, d)) + " heures"; });
+    s = s.replace(/\b(\d+)\s?h\b(?!\s?\d)/g, function (m, n) { return +n > 23 ? chiffres(n) + " heures" : m; });
+    s = s.replace(/\s×\s/g, " fois ").replace(/\s÷\s/g, " divisé par ").replace(/\s=\s/g, " égale ").replace(/(^|\s)\+\s?(?=\d)/g, "$1plus ");
     // heures 9h30, 09:00
     s = s.replace(/\b([01]?\d|2[0-3])\s?(?:h|:)\s?([0-5]\d)\b/g, function (m, h, mn) { return heure(h, mn); });
     s = s.replace(/\b([01]?\d|2[0-3])\s?h\b/g, function (m, h) { return heure(h, 0); });
     // milliers écrits avec des espaces : 1 250 -> 1250
     s = s.replace(/(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, "$1");
     // prix
-    s = s.replace(/(\d+)(?:[,.](\d{1,2}))?\s?€/g, function (m, e, c) { return chiffres(e) + (+e > 1 ? " euros" : " euro") + (c && +c ? " " + nombre(+(c.length === 1 ? c + "0" : c)) : ""); }).replace(/€/g, " euros");
+    s = s.replace(/(\d+)(?:[,.](\d{1,2}))?\s?€/g, function (m, e, c) { return chiffres(e) + (+e > 1 ? " euros" : " euro") + (c && +c ? (c.length === 2 && +c < 10 ? " et " + nombre(+c) + (+c > 1 ? " centimes" : " centime") : " " + nombre(+(c.length === 1 ? c + "0" : c))) : ""); }).replace(/€/g, " euros");
     // tous les autres nombres, sauf collés à des lettres (v243)
     s = s.replace(/(^|[^A-Za-zÀ-ÿ\d])(\d+)(?:,(\d+))?(?![A-Za-zÀ-ÿ\d])/g, function (m, av, e, d) { return av + decimal(e, d); });
     return s.replace(/ {2,}/g, " ");
