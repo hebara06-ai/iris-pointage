@@ -593,7 +593,7 @@ var IrisVoix = (function () {
   var btn = document.getElementById("btned"); if (!btn) return;
   var ov = document.createElement("div"); ov.id = "ed"; document.body.appendChild(ov);
   var toast = document.createElement("div"); toast.id = "edm"; document.body.appendChild(toast);
-  var onglet = (location.search.indexOf("qs=1") >= 0 ? "qs" : location.search.indexOf("cm=1") >= 0 ? "cm" : "at"), DATA = null, jourSel = "", tt = null, NJ = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+  var onglet = (location.search.indexOf("qs=1") >= 0 ? "qs" : location.search.indexOf("cm=1") >= 0 ? "cm" : (/[?&]onglet=(at|pt|ab|rt|cg|sg|qs|cm|mc|ag|ga|dv|pa)\b/.exec(location.search) || [0, "at"])[1]), DATA = null, jourSel = "", tt = null, NJ = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
   function h(t, a, k) { var e = document.createElement(t); if (a) for (var x in a) { if (x === "c") e.className = a[x]; else if (x === "t") e.textContent = a[x]; else e.setAttribute(x, a[x]); } (k || []).forEach(function (c) { if (c) e.appendChild(c); }); return e; }
   function tl(t) { var l = String(t || "").toLowerCase(), n = l.indexOf("non") >= 0; if (l.indexOf("précisé") >= 0) return "Retard"; if (l.indexOf("attente") >= 0) return "Absence en attente"; return l.indexOf("retard") === 0 ? (n ? "Retard non excusé" : "Retard excusé") : (n ? "Absence non justifiée" : "Absence justifiée"); }
 
@@ -695,7 +695,7 @@ var IrisVoix = (function () {
   }
   function irisAdmin() {
     if (!window.IrisIA) return;
-    IrisIA.ouvrir({ annuler: irisAnnulerAdmin, appel: function (f, ok, ko) { appel("irisConverser", f, function (r) { if (r) ok(r); else ko(); }); } });
+    IrisIA.ouvrir({ annuler: irisAnnulerAdmin, pdf: function (tb, ok, ko) { appel("irisPdf", tb, function (r) { if (r) ok(r); else ko(); }); }, voir: function (v) { voirSonEspace(v); }, onglet: function (k) { window.IRISONGLET(k); }, appel: function (f, ok, ko) { appel("irisConverser", f, function (r) { if (r) ok(r); else ko(); }); } });
   }
   window.addEventListener("load", function () { if (window.IrisIA) IrisIA.partout(irisAdmin, function () { var v = document.getElementById("vk"); return !!v && v.style.display === "none"; }); });
   function sure(label, danger, fn) {
@@ -807,6 +807,9 @@ var IrisVoix = (function () {
     }
     c.appendChild(carte);
   }
+  window.IRISONGLET = function (cle) {
+    onglet = cle; ov.className = "on"; document.body.style.overflow = "hidden"; dessiner(); if (!DATA) charger(); ov.scrollTop = 0;
+  };
   window.IRISCORRIGER = function (nom, prenom) {
     agFiltre = { nom: nom, prenom: prenom }; onglet = "pt"; jourSel = ""; ov.className = "on"; document.body.style.overflow = "hidden"; DATA = null;
     try { SG = null; } catch (e) { }
@@ -4421,5 +4424,5 @@ var prevu=0;new MutationObserver(function(){if(prevu)return;prevu=1;setTimeout(f
  #ed .ed-top .ed-seg button{flex:0 0 auto!important;padding:5px 10px!important;min-height:44px}
 }
 </style>
-<script src="../iris-ia.js?v=8"></script>
+<script src="../iris-ia.js?v=9"></script>
 </body></html>
