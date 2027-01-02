@@ -40,7 +40,7 @@
   function ouvrir(cfg) {
     if (document.getElementById("iia")) return;
     if (!document.getElementById("iia-css")) { var st = h("style"); st.id = "iia-css"; st.textContent = CSS; document.head.appendChild(st); }
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, attente = false, ferme = false, parVoix = false;
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, attente = false, ferme = false, parVoix = false, libre = false;
     var ov = h("div"); ov.id = "iia"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Parler à IRIS");
     var tete = h("div", "h", "IRIS"), liste = h("div", "f"), dock = h("div", "d");
     function voixCoupee() { try { if (window.IrisVoix) IrisVoix.arreter(); } catch (e) { } }
@@ -121,8 +121,39 @@
       if (cfg.devis) z.appendChild(btn("", "Préparer un devis", function () { x.onclick(); cfg.devis(); }));
       liste.appendChild(z);
     }
+    // « annule mon congé du 12 » : IRIS retrouve la demande et l'affiche ; rien ne s'annule sans le bouton « Confirmer »
+    function annulation(t) {
+      if (rec) { var r0 = rec; rec = null; r0.onend = null; r0.abort(); micro(false); }
+      voixCoupee(); var salut = liste.querySelector(".salut"); if (salut) salut.remove();
+      var m = { role: "moi", texte: t }; bulle(m); champ.value = "";
+      attente = true; env.disabled = true; var pense = bulle({ role: "iris", texte: "IRIS cherche la demande…" }); var ec = pense.querySelector("button"); if (ec) ec.remove(); bas();
+      cfg.annuler(function (items, msg) {
+        attente = false; env.disabled = false; pense.remove(); if (ferme) return;
+        var trouves = items ? filtrer(items, t) : [];
+        var phrase = !items ? (msg || "Je n’arrive pas à lire les demandes : réessayez.") : !trouves.length ? "Je ne trouve aucune demande à annuler." : trouves.length === 1 ? "Voici la demande. Touchez le bouton pour confirmer." : "Voici les demandes. Laquelle voulez-vous annuler ?";
+        var tete2 = bulle({ role: "iris", texte: phrase });
+        if (parVoix && coche.checked && window.IrisVoix) IrisVoix.lire(phrase, null, "annul-" + Date.now());
+        trouves.slice(0, 6).forEach(function (it) { carte(it); });
+        var autre = btn("", "Non, c’est une autre question", function () { autre.remove(); champ.value = t; libre = true; envoyer(); }); tete2.appendChild(autre);
+        liste.scrollTop = tete2.offsetTop - liste.offsetTop - 60;
+      });
+    }
+    function carte(it) {
+      var b = h("div", "m iris"); b.appendChild(document.createTextNode((it.nom ? it.nom + "\n" : "") + it.type + " — " + (it.debut === it.fin || !it.fin ? it.debut : "du " + it.debut + " au " + it.fin) + "\n" + it.etat));
+      it.boutons.forEach(function (x) {
+        var arme = false, bt = btn("", x.texte, function () {
+          if (!arme) { arme = true; bt.textContent = "Confirmer : " + x.texte.toLowerCase(); return; }
+          var tous = b.querySelectorAll("button"); Array.prototype.forEach.call(tous, function (y) { y.disabled = true; }); bt.textContent = "Envoi…";
+          x.agir(function (r) { Array.prototype.forEach.call(tous, function (y) { y.remove(); }); b.appendChild(document.createTextNode("\n\n" + ((r && r.msg) || (r && r.ok ? "C’est fait." : "Échec : réessayez.")))); });
+        });
+        b.appendChild(bt);
+      });
+      liste.appendChild(b);
+    }
     function envoyer() {
       var t = champ.value.trim(); if (!t || attente) return;
+      if (cfg.annuler && !libre && /\bannul/i.test(t)) return annulation(t);
+      libre = false;
       if (rec) { var r0 = rec; rec = null; r0.onend = null; r0.abort(); micro(false); }
       voixCoupee(); var salut = liste.querySelector(".salut"); if (salut) salut.remove();
       var m = { role: "moi", texte: t }; fil.push(m); bulle(m); champ.value = "";
@@ -141,5 +172,36 @@
     micro(false);
     if (fil.length) { fil.forEach(bulle); bas(); } else accueil();
   }
-  window.IrisIA = { ouvrir: ouvrir };
+  var MOIS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"];
+  function norm(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  function num(fr) { var m = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(fr || ""); return m ? new Date(+m[3], +m[2] - 1, +m[1], 12) : null; }
+  // resserre la liste d'après le nom, la date et le type entendus ; une précision qui ne correspond à rien donne « aucune demande » pour la date
+  function filtrer(items, texte) {
+    var t = norm(texte), l = items;
+    var noms = l.filter(function (it) { return it.nom && norm(it.nom).split(/\s+/).some(function (w) { return w.length > 2 && new RegExp("\\b" + w + "\\b").test(t); }); });
+    if (noms.length) l = noms;
+    var jour = null, mois = null, m = /\b(\d{1,2})[\/.](\d{1,2})\b/.exec(t);
+    if (m) { jour = +m[1]; mois = +m[2] - 1; }
+    else {
+      m = /\b(\d{1,2})(?:er)?\b/.exec(t); if (m) jour = +m[1];
+      MOIS.forEach(function (n, i) { if (new RegExp("\\b" + n + "\\b").test(t)) mois = i; });
+    }
+    if (jour || mois !== null) l = l.filter(function (it) {
+      var a = num(it.debut), b = num(it.fin) || a; if (!a) return false;
+      for (var d = new Date(a), n = 0; d <= b && n < 400; d.setDate(d.getDate() + 1), n++) if ((!jour || d.getDate() === jour) && (mois === null || d.getMonth() === mois)) return true;
+      return false;
+    });
+    var ty = /sans solde/.test(t) ? /sans solde/ : /paye/.test(t) ? /paye/ : /absence|arret|maladie/.test(t) ? /absence|arret|maladie/ : null;
+    if (ty) { var lt = l.filter(function (it) { return ty.test(norm(it.type)); }); if (lt.length) l = lt; }
+    return l;
+  }
+  // bouton rond « Parler à IRIS » posé sur tous les écrans, au-dessus de la barre du bas
+  function partout(lancer, visible) {
+    if (document.getElementById("iia-rond")) return;
+    var b = document.createElement("button"); b.id = "iia-rond"; b.type = "button"; b.setAttribute("aria-label", "Parler à IRIS"); b.innerHTML = MICRO;
+    b.style.cssText = "position:fixed;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:98000;width:54px;height:54px;min-height:0;margin:0;padding:0;border-radius:50%;border:2px solid #c9a24b;background:linear-gradient(135deg,#04112c,#16336b);color:#f3dc93;display:none;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer";
+    b.onclick = lancer; document.body.appendChild(b);
+    setInterval(function () { var v = false; try { v = visible() && !document.getElementById("iia"); } catch (e) { } b.style.display = v ? "flex" : "none"; }, 500);
+  }
+  window.IrisIA = { ouvrir: ouvrir, partout: partout, filtrer: filtrer };
 })();

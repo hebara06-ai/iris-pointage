@@ -677,6 +677,27 @@ var IrisVoix = (function () {
   document.addEventListener("visibilitychange", function () { if (!document.hidden) syncA(); });
   syncA();
   function action(nom, o) { appel(nom, o, function (r) { if (r && r.ok) { msg(r.msg || "Enregistré"); charger(); if (typeof maj === "function") maj(); } else { msg((r && r.msg) || "Échec.", true); if (r && r.rafraichir) charger(); } }); }
+  function annulDire(x) { return "Annulation demandée par l’agent" + (x.annul.le ? " le " + x.annul.le : "") + (x.annul.raison ? " : " + x.annul.raison : ""); }
+  function annulBoutons(x) { return [sure("Accepter l’annulation", true, function () { action("adminConges", { action: "annulation_reponse", id: x.id, accepter: true }); }), sure("Refuser l’annulation", false, function () { action("adminConges", { action: "annulation_reponse", id: x.id, accepter: false }); })]; }
+  function annulAjoute(cible, bar, x) { if (x.statut === "En attente" || x.statut === "Autorisé") bar.appendChild(sure("Annuler la demande", true, function () { action("adminConges", { action: "annuler", id: x.id }); })); if (x.annul) { cible.appendChild(h("div", { c: "ed-rc", t: annulDire(x) })); cible.appendChild(h("div", { c: "ed-row" }, annulBoutons(x))); } }
+  function annulListe() { return ((typeof DATA !== "undefined" && DATA && DATA.conges) || []).filter(function (x) { return x.annul; }); }
+  /* IRIS dans la Gestion : conversation, et annulation des congés ou absences sur demande (avec confirmation) */
+  function irisAnnulerAdmin(cb) {
+    appel("adminLire", "", function (r) {
+      if (!r) return cb(null);
+      var limite = Date.now() - 45 * 86400000;
+      cb((r.conges || []).filter(function (x) { var m = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(x.fin || x.debut || ""); return (x.statut === "En attente" || x.statut === "Autorisé") && m && new Date(+m[3], +m[2] - 1, +m[1]).getTime() > limite; }).map(function (x) {
+        var faire = function (o) { return function (fait) { appel("adminConges", o, function (rr) { fait(rr); if (rr && rr.ok) charger(); }); }; };
+        return { nom: x.nom + " " + x.prenom, type: x.type, debut: x.debut, fin: x.fin, etat: x.statut + (x.annul ? " · annulation demandée par l’agent" : ""),
+          boutons: x.annul ? [{ texte: "Accepter l’annulation", agir: faire({ action: "annulation_reponse", id: x.id, accepter: true }) }, { texte: "Refuser l’annulation", agir: faire({ action: "annulation_reponse", id: x.id, accepter: false }) }] : [{ texte: "Annuler cette demande", agir: faire({ action: "annuler", id: x.id }) }] };
+      }));
+    });
+  }
+  function irisAdmin() {
+    if (!window.IrisIA) return;
+    IrisIA.ouvrir({ annuler: irisAnnulerAdmin, appel: function (f, ok, ko) { appel("irisConverser", f, function (r) { if (r) ok(r); else ko(); }); } });
+  }
+  window.addEventListener("load", function () { if (window.IrisIA) IrisIA.partout(irisAdmin, function () { var v = document.getElementById("vk"); return !!v && v.style.display === "none"; }); });
   function sure(label, danger, fn) {
     var b = h("button", { c: "ed-b" + (danger ? " ed-d" : ""), t: label, type: "button" }), armed = false, tm;
     b.onclick = function () { if (!armed) { armed = true; b.textContent = "Confirmer ?"; b.className = "ed-b ed-arm"; tm = setTimeout(function () { armed = false; b.textContent = label; b.className = "ed-b" + (danger ? " ed-d" : ""); }, 4000); return; } clearTimeout(tm); fn(); };
@@ -957,6 +978,7 @@ var IrisVoix = (function () {
       mod.onclick = function () { if (fm.style.display === "") { fm.style.display = "none"; return; } fm.style.display = ""; formModif(); };
       bar.appendChild(mod);
       bar.appendChild(sure("Supprimer", true, function () { action("adminConges", { action: "supprimer", l: x.l, id: x.id }); }));
+      annulAjoute(det, bar, x);
       det.appendChild(bar);
       det.appendChild(fm);
       var hy = h("div"); det.appendChild(hy); if (window.IRISHIST) window.IRISHIST(hy, x.nom, x.prenom, function (q, ok) { appel("adminAgentDetails", q, ok); });
@@ -1446,8 +1468,10 @@ var IrisVoix = (function () {
       if (x.pjRecu) kids.push(h("div", { c: "ed-rc", t: "Justificatif transmis : " + (x.pjNom || "pièce jointe") + " · reçu le " + x.pjRecu }));if (x.cpl) kids.push(h("div", { c: "ed-rc", t: "Demande envoyée à l’agent : " + x.cpl.msg }));if (x.commentaire) kids.push(h("div", { c: "ed-rc", t: "Votre commentaire : " + x.commentaire }));
       var fmC = h("div", { c: "ir-form", style: "display:none" }), md = h("button", { c: "ed-b", t: "Modifier", type: "button" }); md.onclick = function () { bascule(fmC, function () { formConge(fmC, x); }); }; bar.insertBefore(md, bar.lastChild);
       kids.push(pan); kids.push(fmC);
+      var za = h("div"); annulAjoute(za, bar, x); kids.push(za);
       return h("div", { c: "ed-la" }, kids);
     }
+    var anl = annulListe(); if (anl.length) { var c0 = h("div", { c: "ed-card" }, [h("h3", { t: anl.length + " annulation(s) demandée(s)" })]); anl.forEach(function (x) { c0.appendChild(ligne(x)); }); c.appendChild(c0); }
     var c1 = h("div", { c: "ed-card" }, [h("h3", { t: att.length ? att.length + " demande(s) en attente" : "Demandes en attente" })]);
     if (!att.length) c1.appendChild(h("div", { c: "ir-ok", t: "✅ Tout est à jour : aucune demande en attente." }));
     var lotC = att.length > 1 ? lotUI("adminConges", [{ label: "Autoriser la sélection", fabrique: function (x) { return { action: "statut", l: x.l, id: x.id, statut: "Autorisé" }; } }, { label: "Refuser la sélection", danger: true, fabrique: function (x, com) { return { action: "statut", l: x.l, id: x.id, statut: "Refusé", commentaire: com }; } }], function () { charger(); if (typeof maj === "function") maj(); }) : null;
@@ -3769,11 +3793,12 @@ var IrisVoix = (function () {
   function paneAt(c) {
     atCharger();
     var cg = ((DATA && DATA.conges) || []).filter(function (x) { return x.statut === "En attente"; }), ab = absAttente(), rt = AT.retards || [], nsg = nbSgOuverts(), qs = Number(QS.aTraiter) || 0, ga = gaNonLus(), rg = nbRegul(), dv = AT.devis || 0;
-    var n = cg.length + ab.length + rt.length + nsg;
+    var n = cg.length + ab.length + rt.length + nsg + annulListe().length;
     var lu = !!SG && AT.retards !== null;
     c.appendChild(h("div", { c: "at-t" }, [h("b", { t: n ? String(n) : lu ? "✓" : "…" }), h("span", { t: n ? (n > 1 ? "décisions vous attendent" : "décision vous attend") : lu ? "Aucune décision en attente" : "Lecture en cours" })]));
     c.appendChild(carteBriefing());
     if (AT.retards === null) c.appendChild(h("p", { c: "ed-vide", t: AT.err || "Lecture des retards signalés…" }));
+    var an = annulListe(); if (an.length) c.appendChild(atCarte("Annulations demandées", an.slice(0, 10).map(function (x) { return atFiche(x.nom + " " + x.prenom, x.type + " · " + x.debut + (x.fin && x.fin !== x.debut ? " → " + x.fin : "") + " · " + x.jours + " j", annulDire(x), annulBoutons(x)); }), an.length, "cg"));
     if (cg.length) c.appendChild(atCarte("Congés", cg.slice(0, 10).map(function (x) {
       var dec = function (st, mot) { var o = { action: "statut", l: x.l, id: x.id, statut: st }; if (mot) o.commentaire = mot; action("adminConges", o); };
       return atFiche(x.nom + " " + x.prenom, (x.type === "Absence exceptionnelle" ? "Absence" : x.type) + " · " + x.debut + (x.fin && x.fin !== x.debut ? " → " + x.fin : "") + " · " + x.jours + " j", x.motif, atBoutons(function () { dec("Autorisé"); }, function (m) { dec("Refusé", m); }, true, null, "c" + x.id).concat(atPieces(x, "conge", x.id)));
@@ -3801,7 +3826,7 @@ var IrisVoix = (function () {
     var y = ov.scrollTop, ancien = ov.querySelector(".ed-cale"), hAvant = ancien && ancien.dataset.o === onglet ? Math.ceil(ancien.getBoundingClientRect().height) : 0; ov.textContent = "";
     var np = ((DATA && DATA.conges) || []).filter(function (x) { return x.statut === "En attente"; }).length;
     var nsg = SG ? SG.signalements.filter(function (x) { return ["Correction acceptée", "Correction refusée", "Clôturée"].indexOf(x.statut) < 0; }).length : 0;
-    var seg = h("div", { c: "ed-seg" }, [["at", "À traiter", np + retardsAttente() + nsg + absAttente().length], ["pt", "Pointages", nbRegul()], ["ab", "Absences", 0], ["rt", "Retards", retardsAttente()], ["cg", "Congés", np], ["sg", "Signalements", nsg], ["qs", "Questions IRIS" + qsBadge(), Number(QS.aTraiter) || 0], ["cm", "Communications" + cmBadge(), (typeof CM !== "undefined" && CM && Number(CM.nonLus)) || 0], ["mc", "Main courante", 0], ["ag", "Agents", 0], ["ga", "Gestion administrative", gaNonLus()], ["dv", "Devis", 0], ["pa", "Paramètres", 0]].map(function (o) { var b = h("button", { t: o[1], type: "button" }); if (o[2] > 0) b.appendChild(pastilleOnglet(o[2])); if (o[0] === onglet) b.className = "on"; b.onclick = function () { onglet = o[0]; dessiner(); }; return b; }));
+    var seg = h("div", { c: "ed-seg" }, [["at", "À traiter", np + retardsAttente() + nsg + absAttente().length + annulListe().length], ["pt", "Pointages", nbRegul()], ["ab", "Absences", 0], ["rt", "Retards", retardsAttente()], ["cg", "Congés", np + annulListe().length], ["sg", "Signalements", nsg], ["qs", "Questions IRIS" + qsBadge(), Number(QS.aTraiter) || 0], ["cm", "Communications" + cmBadge(), (typeof CM !== "undefined" && CM && Number(CM.nonLus)) || 0], ["mc", "Main courante", 0], ["ag", "Agents", 0], ["ga", "Gestion administrative", gaNonLus()], ["dv", "Devis", 0], ["pa", "Paramètres", 0]].map(function (o) { var b = h("button", { t: o[1], type: "button" }); if (o[2] > 0) b.appendChild(pastilleOnglet(o[2])); if (o[0] === onglet) b.className = "on"; b.onclick = function () { onglet = o[0]; dessiner(); }; return b; }));
     var x = h("button", { c: "ed-x", t: "Fermer", type: "button" }); x.onclick = fermer;
     ov.appendChild(h("div", { c: "ed-top" }, [h("h2", { t: "Gestion" }), seg, x]));
     ov.appendChild(rechercheGlobale());
@@ -4396,4 +4421,5 @@ var prevu=0;new MutationObserver(function(){if(prevu)return;prevu=1;setTimeout(f
  #ed .ed-top .ed-seg button{flex:0 0 auto!important;padding:5px 10px!important;min-height:44px}
 }
 </style>
+<script src="../iris-ia.js?v=7"></script>
 </body></html>
