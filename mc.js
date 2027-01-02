@@ -270,6 +270,8 @@
         [envoyer, corriger2, jeter].forEach(function (x) { x.style.justifyContent = "center"; x.style.width = "100%"; x.style.margin = "0"; x.style.boxSizing = "border-box"; });
         constat.readOnly = true;
         dom.onchange = urg.onchange = function () { retouche = true; };
+        var V = { confirme: ["#15803d", "✔ La photo confirme ce que vous dites"], non_confirme: ["#b3261e", "✖ La photo ne montre pas ce que vous dites"], incertain: ["#a16207", "⚠ Photo pas assez claire pour confirmer"] }[r.verdict];
+        if (V) { var vb = h("div", {}, [h("b", { t: V[1] }), h("p", { t: r.verification || "Vérifiez avant de valider." })]); vb.style.cssText = "margin:10px 0;padding:12px 14px;border:2px solid " + V[0] + ";border-radius:16px;background:#fff;text-align:center;color:#04112c"; vb.firstChild.style.color = V[0]; vb.lastChild.style.margin = "6px 0 0"; revue.appendChild(vb); }
         if (r.analyse) revue.appendChild(h("p", { c: "mc-ia", t: "Ce qu’IRIS voit : " + r.analyse }));
         if (r.deja) revue.appendChild(h("div", { c: "mc-deja", t: r.deja }));
         revue.appendChild(champ("Constat envoyé au client", constat)); revue.appendChild(champ("Service concerné", dom)); revue.appendChild(champ("Urgence", urg)); var trois = h("div", { style: "display:grid;gap:10px;margin-top:12px" }, [envoyer, corriger2, jeter]); revue.appendChild(trois);
@@ -311,12 +313,58 @@
         parler.classList.toggle("mc-actif", actif);
       }
       libelle(false);
+      if (!window.IRIS_MC_VOIR) {
+        window.IRIS_MC_VOIR = true;
+        document.addEventListener("click", function (e) {
+          var img = e.target;
+          if (!img || img.tagName !== "IMG" || !img.closest(".mc") || !/^data:image\//.test(img.src)) return;
+          e.preventDefault();
+          var liste = [].slice.call((img.closest(".mc-vignettes") || img.parentNode).querySelectorAll("img")), i = liste.indexOf(img);
+          var voile = document.createElement("div"), grande = document.createElement("img"), barre = document.createElement("div"), x0 = null;
+          voile.style.cssText = "position:fixed;inset:0;z-index:2147483600;background:#000;display:flex;flex-direction:column";
+          grande.style.cssText = "flex:1;min-height:0;width:100%;object-fit:contain";
+          barre.style.cssText = "display:flex;gap:10px;align-items:center;justify-content:center;padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:#04112c";
+          var b = function (t, fn) { var x = document.createElement("button"); x.type = "button"; x.textContent = t; x.style.cssText = "min-height:52px;min-width:56px;padding:10px 16px;border:2px solid #c9a24b;border-radius:16px;background:#04112c;color:#f3dc93;font:700 14px system-ui,sans-serif;cursor:pointer"; x.onclick = fn; barre.appendChild(x); return x; };
+          var titre;
+          var montre = function (n) { i = (n + liste.length) % liste.length; grande.src = liste[i].src; grande.alt = "Photo " + (i + 1); titre.textContent = "Fermer" + (liste.length > 1 ? " · " + (i + 1) + "/" + liste.length : ""); };
+          if (liste.length > 1) b("‹", function () { montre(i - 1); });
+          titre = b("Fermer", function () { voile.remove(); });
+          if (liste.length > 1) b("›", function () { montre(i + 1); });
+          grande.ontouchstart = function (t) { x0 = t.touches.length === 1 ? t.touches[0].clientX : null; };
+          grande.ontouchend = function (t) { if (x0 === null || liste.length < 2) return; var d = t.changedTouches[0].clientX - x0; if (Math.abs(d) > 50) montre(i + (d < 0 ? 1 : -1)); };
+          voile.appendChild(grande); voile.appendChild(barre); document.body.appendChild(voile); montre(i);
+        });
+      }
       var zPhoto = h("div");
       // l’iPhone n’ouvre l’appareil photo que sur une touche : on la propose en grand, juste sous le micro
       var PHOTO = /\b(s[’' ]il (te|vous) pla[îi]t )?(ouvre|ouvrir|prends?|prendre|prenez|fais|fait|faire)[ -]?(moi )?[^.,;!?]{0,20}?\b(appareil photo|photos?)\b( s[’' ]il (te|vous) pla[îi]t)?[.,;!?]?/gi;
+      // appareil photo dans l'application : IRIS peut l'ouvrir toute seule (celui de l'iPhone exige une touche)
+      var cam = null;
+      function ouvrirCamera(secours) {
+        if (cam) return;
+        if (photos.length >= 3 || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return secours();
+        var video = document.createElement("video"); video.autoplay = true; video.muted = true; video.setAttribute("playsinline", "");
+        video.style.cssText = "flex:1;min-height:0;width:100%;object-fit:contain;background:#000";
+        var bouton = function (t, style, fn) { var b = h("button", { type: "button", t: t }); b.style.cssText = "border:2px solid #c9a24b;border-radius:16px;min-height:52px;padding:10px 14px;font:700 13px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;" + style; b.onclick = fn; return b; };
+        var prendre = bouton("Prendre la photo", "width:100%;background:linear-gradient(135deg,#f3dc93,#d9b44a);color:#04112c;min-height:64px;font-size:16px", function () {
+          if (!video.videoWidth) return;
+          var cv = document.createElement("canvas"); cv.width = video.videoWidth; cv.height = video.videoHeight; cv.getContext("2d").drawImage(video, 0, 0);
+          cv.toBlob(function (blob) { fermer(); if (!blob || !zForm.contains(parler)) return; recevoir.call({ files: [new File([blob], "photo.jpg", { type: "image/jpeg" })], value: "" }); }, "image/jpeg", 0.92);
+        });
+        var voile = h("div", {}, [video, h("div", {}, [prendre, bouton("Choisir dans la galerie", "width:100%;margin-top:10px;background:#fff;color:#04112c", function () { fermer(); (galerie || fichier).click(); }), bouton("Fermer", "width:100%;margin-top:10px;background:#04112c;color:#f3dc93", function () { fermer(); })])]);
+        voile.style.cssText = "position:fixed;inset:0;z-index:2147483600;background:#000;display:flex;flex-direction:column";
+        voile.lastChild.style.cssText = "padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:#04112c";
+        var flux = null, ferme = false;
+        function fermer() { ferme = true; cam = null; if (flux) flux.getTracks().forEach(function (k) { k.stop(); }); voile.remove(); }
+        cam = voile; document.body.appendChild(voile);
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false }).then(function (f) {
+          if (ferme) return f.getTracks().forEach(function (k) { k.stop(); });
+          flux = f; video.srcObject = f; var p = video.play(); if (p && p.catch) p.catch(function () { });
+        }).catch(function () { fermer(); secours(); });
+      }
       function proposerPhoto() {
         zPhoto.textContent = "";
-        var b = h("button", { c: "mc-b mc-iris mc-declic", type: "button", t: "📷 Ouvrir l’appareil photo", clic: function () { zPhoto.textContent = ""; fichier.click(); } });
+        var b = h("button", { c: "mc-b mc-iris mc-declic", type: "button", t: "📷 Ouvrir l’appareil photo", clic: function () { zPhoto.textContent = ""; ouvrirCamera(function () { fichier.click(); }); } });
         b.style.cssText = "display:block;width:100%;margin:10px 0";
         zPhoto.appendChild(b); b.scrollIntoView({ behavior: "smooth", block: "center" });
       }
@@ -331,7 +379,7 @@
         var val = "", m = /\b(\d{1,2}) ?(?:er|e|eme|ieme)? etage\b|\betage (\d{1,2})\b|\bau (\d{1,2})(?:er|e|eme)\b/.exec(t), n = m ? +(m[1] || m[2] || m[3]) : 0;
         Object.keys(mots).forEach(function (k) { if (!n && new RegExp("\\b" + k + "\\b").test(t)) n = mots[k]; });
         if (n) val = n === 1 ? "1er" : n + "ème";
-        else if (/rez de chaussee|rez-de-chaussee/.test(t)) val = "RC";
+        else if (/rez de chaussee|rez-de-chaussee|\br\.? ?c\b/.test(t)) val = "RC";
         else if (/moins (un|1)\b/.test(t)) val = "-1"; else if (/moins (deux|2)\b/.test(t)) val = "-2";
         if (val && ETAGES.indexOf(val) >= 0) { etage.value = val; etage.dispatchEvent(new Event("change", { bubbles: true })); }
         var choix = "", long = 0;
@@ -345,12 +393,12 @@
         tour++;
         if (photos.length) { retouche = false; bientot(300); message(zForm, "Compris. IRIS rédige le constat…"); }
         else message(zForm, "Compris. Prenez maintenant la photo : IRIS rédigera le constat.");
-        if (veutPhoto || !photos.length) proposerPhoto();
+        if (veutPhoto) ouvrirCamera(proposerPhoto); else if (!photos.length) proposerPhoto();
       }
       if (window.IRIS_MC_TEXTE) {
         var repris = window.IRIS_MC_TEXTE, photo = window.IRIS_MC_PHOTO; window.IRIS_MC_TEXTE = ""; window.IRIS_MC_PHOTO = false;
         texte.value = repris.replace(/\b(fais|faire|cr[ée]er?|ouvre|ouvrir|nouveau|nouvelle)[ -]?(moi )?(une |un |la |le )?(main ?courante|constat)\b[.,;:]?/gi, " ").trim();
-        setTimeout(function () { comprendre(repris); if (photo) proposerPhoto(); }, 400);
+        setTimeout(function () { comprendre(repris); if (photo) ouvrirCamera(proposerPhoto); }, 400);
       }
       [h("h3", { c: "mc-t", t: "Nouveau constat" }), h("div", { style: "display:grid;margin-bottom:10px" }, [parler, h("p", { style: "margin:6px 0 0;text-align:center;font-size:13px;color:#6e6a60", t: "Dites l’étage, le lieu et le problème. Dites « prends une photo »." }), zPhoto]), h("div", {}, autre ? [choix, autre, apercu] : [choix, apercu]), champ("Étage", etage), champ("Lieu", lieu), prec, champ("Votre remarque", texte), h("div", { style: "margin-top:14px" }, [analyser]), revue, h("div", { c: "mc-msg" })].forEach(function (x) { zForm.appendChild(x); });
     }
