@@ -19,6 +19,7 @@
     "#iia .m small{display:block;margin-bottom:4px;font:700 11px system-ui,sans-serif;letter-spacing:.16em;color:#8a6d2a}" +
     "#iia .m a{display:block;margin-top:6px;color:#16336b;font-size:14px}" +
     "#iia .m button{display:block;margin-top:8px;padding:8px 14px;border-radius:10px;border:1px solid #c9a24b;background:#faf7ef;color:#0b1a39;font:600 14px system-ui,sans-serif}" +
+    "#iia .m button.suppr{background:#fff;color:#b3261e;border-color:#e3b1ad}" +
     "#iia .d{flex:0 0 auto;padding:10px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #e6ddc4;background:#fff;display:flex;flex-direction:column;gap:10px}" +
     "#iia .l{display:flex;gap:8px;align-items:stretch}" +
     "#iia .l textarea{flex:1 1 auto;width:auto;min-width:0;min-height:50px;height:50px;max-height:120px;margin:0;padding:13px 12px;border:1px solid #d9d0b8;border-radius:14px;background:#fff;color:#0b1a2b;font:500 16px/1.35 system-ui,sans-serif;text-align:left;resize:none}" +
@@ -199,6 +200,14 @@
       (m.sources || []).forEach(function (s) { if (!/^https:\/\//.test(s.url)) return; var a = h("a", "", s.titre); a.href = s.url; a.target = "_blank"; a.rel = "noopener"; b.appendChild(a); });
       if (m.local && m.role !== "moi") { if (m.tableau) tableau(b, m.tableau); actions(b, m); if (window.speechSynthesis) b.appendChild(btn("", "Écouter", function () { lireLocal(m.texte); })); }
       else if (m.role !== "moi" && window.IrisVoix && IrisVoix.dispoLecture()) b.appendChild(btn("", "Écouter", function () { IrisVoix.lire(m.texte, null, m); }));
+      if (!m.attente) {
+        m.quand = m.quand || Date.now();
+        var sup = btn("suppr", "Supprimer", function () {
+          voixCoupee(); var i = fil.indexOf(m); if (i >= 0) fil.splice(i, 1); b.remove();
+          if (!liste.querySelector(".m")) { liste.textContent = ""; accueil(); }
+        });
+        b.appendChild(sup);
+      }
       liste.appendChild(b); return b;
     }
     function bas() { liste.scrollTop = liste.scrollHeight; }
@@ -221,7 +230,7 @@
       if (rec) { var r0 = rec; rec = null; r0.onend = null; r0.abort(); micro(false); }
       voixCoupee(); var salut = liste.querySelector(".salut"); if (salut) salut.remove();
       var m = { role: "moi", texte: t }; bulle(m); champ.value = "";
-      attente = true; env.disabled = true; var pense = bulle({ role: "iris", texte: "IRIS cherche la demande…" }); var ec = pense.querySelector("button"); if (ec) ec.remove(); bas();
+      attente = true; env.disabled = true; var pense = bulle({ role: "iris", texte: "IRIS cherche la demande…", attente: true }); var ec = pense.querySelector("button"); if (ec) ec.remove(); bas();
       cfg.annuler(function (items, msg) {
         attente = false; env.disabled = false; pense.remove(); if (ferme) return;
         var trouves = items ? filtrer(items, t) : [];
@@ -315,8 +324,8 @@
       if (rec) { var r0 = rec; rec = null; r0.onend = null; r0.abort(); micro(false); }
       voixCoupee(); var salut = liste.querySelector(".salut"); if (salut) salut.remove();
       var m = { role: "moi", texte: t }; fil.push(m); bulle(m); champ.value = "";
-      attente = true; env.disabled = true; var pense = bulle({ role: "iris", texte: "IRIS réfléchit…" }); pense.querySelector("button") && pense.querySelector("button").remove(); bas();
-      function rate(msg) { attente = false; env.disabled = false; pense.remove(); if (ferme) return; fil.pop(); champ.value = t; bulle({ role: "iris", texte: msg || "Connexion interrompue : réessayez." }); bas(); }
+      attente = true; env.disabled = true; var pense = bulle({ role: "iris", texte: "IRIS réfléchit…", attente: true }); pense.querySelector("button") && pense.querySelector("button").remove(); bas();
+      function rate(msg) { attente = false; env.disabled = false; pense.remove(); if (ferme) return; var mi = fil.indexOf(m); if (mi >= 0) fil.splice(mi, 1); champ.value = t; bulle({ role: "iris", texte: msg || "Connexion interrompue : réessayez." }); bas(); }
       cfg.appel(fil.slice(-12).map(function (y) { return { role: y.role, texte: y.texte, local: !!y.local }; }), function (r) {
         if (!r || !r.ok) return rate(r && r.msg);
         attente = false; env.disabled = false; pense.remove();
@@ -330,6 +339,9 @@
     champ.onkeydown = function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); parVoix = false; envoyer(); } };
 
     micro(false);
+    // un message de plus d’une semaine est effacé
+    var limite7 = Date.now() - 7 * 86400000;
+    for (var k = fil.length - 1; k >= 0; k--) if (fil[k].quand && fil[k].quand < limite7) fil.splice(k, 1);
     if (fil.length) { fil.forEach(bulle); bas(); } else accueil();
     if (cfg.texte) { champ.value = cfg.texte; envoyer(); }   // demande déjà dictée ailleurs (formulaire)
   }
