@@ -322,7 +322,7 @@
       }
       function demandePhoto(dit) {
         PHOTO.lastIndex = 0; if (!PHOTO.test(dit)) return false;
-        texte.value = texte.value.replace(PHOTO, " ").replace(/\s+/g, " ").trim(); return true;
+        texte.value = texte.value.replace(PHOTO, " ").replace(/\b(et )?(puis )?analys\w* (moi )?(la |cette |les )?photos?\b[.,;!?]?/gi, " ").replace(/\s+/g, " ").trim(); return true;
       }
       function comprendre(dit) {
         var veutPhoto = demandePhoto(dit);
@@ -335,8 +335,12 @@
         else if (/moins (un|1)\b/.test(t)) val = "-1"; else if (/moins (deux|2)\b/.test(t)) val = "-2";
         if (val && ETAGES.indexOf(val) >= 0) { etage.value = val; etage.dispatchEvent(new Event("change", { bubbles: true })); }
         var choix = "", long = 0;
-        LIEUX.forEach(function (l) { l.split(/[\/(]/).forEach(function (p) { var k = plat(p).replace(/\)/g, "").trim(); if (k.length > 2 && k !== "autre" && t.indexOf(k) >= 0 && k.length > long) { long = k.length; choix = l; } }); });
+        LIEUX.forEach(function (l) { l.split(/[\/(]/).forEach(function (p) { var k = plat(p).replace(/\)/g, "").trim(); if (k.length > 2 && k !== "autre" && k !== "securite" && k !== "surete" && t.indexOf(k) >= 0 && k.length > long) { long = k.length; choix = l; } }); });
         if (!choix && /toilette|wc/.test(t)) choix = "Sanitaires";
+        if (/\bpc\b.{0,10}surete|(bureau|poste|local) (de |du )?(la )?surete/.test(t)) choix = "PC de sûreté";
+        if (/\bpc\b.{0,10}securite|(bureau|poste|local) (de |du )?(la )?securite/.test(t)) choix = "PC de sécurité";
+        // le PC de sécurité est au rez-de-chaussée, sauf si un autre étage est dit
+        if (!val && choix === "PC de sécurité" && !etage.value) { etage.value = "RC"; etage.dispatchEvent(new Event("change", { bubbles: true })); }
         if (choix) { var premier = lieu.querySelector("select"); premier.value = choix; premier.onchange(); premier.dispatchEvent(new Event("change", { bubbles: true })); }
         tour++;
         if (photos.length) { retouche = false; bientot(300); message(zForm, "Compris. IRIS rédige le constat…"); }
