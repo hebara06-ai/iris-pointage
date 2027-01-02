@@ -27,6 +27,11 @@
     "#iia .parle.on{background:#b3261e;color:#fff}" +
     "#iia .voix{display:flex;align-items:center;justify-content:center;gap:8px;font:600 13px system-ui,sans-serif;color:#5d5a4e;margin:0}" +
     "#iia .voix input{-webkit-appearance:checkbox!important;appearance:auto!important;width:18px!important;height:18px!important;min-height:0!important;padding:0!important;border:0!important;margin:0!important;flex:0 0 auto;accent-color:#0b1a39}" +
+    "#iia .choix{position:absolute;inset:0;z-index:3;overflow:auto;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px 16px;background:#faf7ef;text-align:center}" +
+    "#iia .choix b{font:600 28px 'Cormorant Garamond',Georgia,serif;color:#0b1a39}" +
+    "#iia .choix button{flex:0 0 auto;width:100%;min-height:58px;border-radius:16px;border:2px solid #c9a24b;background:linear-gradient(135deg,#04112c,#16336b);color:#f3dc93;font:700 18px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}" +
+    "#iia .choix button.on{background:linear-gradient(135deg,#ecd58f,#c9a24b);color:#0b1a2b}" +
+    "#iia .choix button.ok{background:#fff;color:#0b1a39;letter-spacing:0;text-transform:none}" +
     "@media(min-width:700px){#iia{left:calc(50% - 200px);right:auto;width:400px;box-shadow:0 0 0 100vmax #04112c;border-left:1px solid #c9a24b;border-right:1px solid #c9a24b}}";
 
   function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
@@ -42,6 +47,32 @@
     var x = btn("", "✕", function () { ferme = true; if (rec) rec.abort(); voixCoupee(); ov.remove(); });
     x.setAttribute("aria-label", "Fermer"); tete.appendChild(x);
     liste.setAttribute("aria-live", "polite");
+
+    // réglage discret : 5 touches rapides sur le titre « IRIS » ouvrent le choix de la voix (voix de femme uniquement)
+    var touches = [];
+    tete.addEventListener("click", function (e) {
+      if (e.target === x) return;
+      var t = Date.now(); touches = touches.filter(function (y) { return t - y < 3000; }); touches.push(t);
+      if (touches.length >= 5) { touches = []; voixChoix(); }
+    });
+    function voixChoix() {
+      if (ov.querySelector(".choix")) return;
+      voixCoupee();
+      var z = h("div", "choix"), active = "Sulafat";
+      try { active = localStorage.getItem("iris-voix") || active; } catch (e) { }
+      z.appendChild(h("b", "", "La voix d’IRIS"));
+      var boutons = ["Sulafat", "Aoede", "Kore", "Leda", "Zephyr"].map(function (nom, i) {
+        var b = btn(nom === active ? "on" : "", "Voix " + (i + 1), function () {
+          try { localStorage.setItem("iris-voix", nom); } catch (e) { }
+          boutons.forEach(function (o) { o.className = o === b ? "on" : ""; });
+          voixCoupee();
+          if (window.IrisVoix) IrisVoix.lire("Bonjour, je suis IRIS. Je suis à votre service.", null, "essai-" + nom + Date.now());
+        });
+        z.appendChild(b); return b;
+      });
+      z.appendChild(btn("ok", "C’est choisi", function () { voixCoupee(); z.remove(); }));
+      ov.appendChild(z);
+    }
 
     var ligne = h("div", "l"), champ = h("textarea"), env = btn("", "", function () { parVoix = false; envoyer(); });
     champ.placeholder = "Ou écrivez ici"; champ.maxLength = 2000; champ.setAttribute("aria-label", "Votre message"); champ.setAttribute("data-iv-no", "1");
