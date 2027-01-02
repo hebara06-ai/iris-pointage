@@ -3947,6 +3947,7 @@ hmaj();setInterval(hmaj,120000);</script><div id="vk" style="position:fixed;top:
   function retourMdp() { defi = ""; pw.type = "password"; pw.placeholder = "Mot de passe"; pw.removeAttribute("inputmode"); pw.setAttribute("autocomplete", "current-password"); bt.textContent = "Déverrouiller"; }
   function ouvrir() {
     var m = pw.value; if (!m) return; bt.disabled = true; er.textContent = "";
+    try { LIEN = localStorage.getItem("iris_admin") || LIEN; } catch (e) { } // lien enregistré depuis le chargement de la page (connexion nouvel appareil)
     var run = google.script.run.withSuccessHandler(function (r) {
       bt.disabled = false;
       if (r && r.ok && r.etape2) { defi = r.defi; pw.value = ""; pw.type = "text"; pw.setAttribute("inputmode", "numeric"); pw.setAttribute("autocomplete", "one-time-code"); pw.placeholder = "Code à 6 chiffres reçu par e-mail"; bt.textContent = "Valider le code"; er.textContent = r.msg || ""; pw.focus(); return; }
