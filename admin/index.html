@@ -3951,6 +3951,10 @@ hmaj();setInterval(hmaj,120000);</script><div id="vk" style="position:fixed;top:
       bt.disabled = false;
       if (r && r.ok && r.etape2) { defi = r.defi; pw.value = ""; pw.type = "text"; pw.setAttribute("inputmode", "numeric"); pw.setAttribute("autocomplete", "one-time-code"); pw.placeholder = "Code à 6 chiffres reçu par e-mail"; bt.textContent = "Valider le code"; er.textContent = r.msg || ""; pw.focus(); return; }
       if (r && r.ok) { retourMdp(); CLE = r.jeton; derAct = derRen = Date.now(); vk.style.display = "none"; pw.value = ""; if (r.role === "paie" && window.ouvrirPaie) { ouvrirPaie(); return; } if (location.search.indexOf("guardian=1") >= 0 && window.ouvrirGuardian) { ouvrirGuardian(); return; } if (window.charge) charge(); if (window.maj) maj(); }
+      else if (r && r.msg === "Accès refusé." && !defi) { // lien secret périmé sur cet appareil : on l'oublie et on passe à « mot de passe + code »
+        try { localStorage.removeItem("iris_admin"); } catch (e) { } LIEN = ""; pw.value = ""; er.textContent = "";
+        var nv = Array.prototype.filter.call(vk.querySelectorAll("a"), function (a) { return /^Nouvel appareil/.test(a.textContent); })[0];
+        if (nv) { nv.click(); var av = document.createElement("div"); av.textContent = "Votre mot de passe n’est pas en cause : ajoutez votre code de sécurité, une seule fois."; av.style.cssText = "color:#f3dc93;font:600 15px system-ui,sans-serif;max-width:80vw;text-align:center;margin:10px auto 0"; var ch = vk.querySelector("input[placeholder='Mot de passe']:not(#vkp)"); if (ch) ch.parentNode.insertBefore(av, ch); } }
       else { er.textContent = (r && r.msg) || "Connexion impossible."; if (defi && /expiré|essais/.test(er.textContent)) { retourMdp(); pw.value = ""; } }
     }).withFailureHandler(function () { bt.disabled = false; er.textContent = "Connexion impossible, réessayez."; });
     if (defi) run.connexionCode(LIEN, defi, m); else run.connexion(LIEN, m);
