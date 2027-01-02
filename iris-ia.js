@@ -185,11 +185,26 @@
       });
       liste.appendChild(b);
     }
+    // « prépare-moi le devis », « ouvre mes congés » : on va sur la bonne page et on prépare, sans rien envoyer
+    var METIER = /devis|m²|m2\b|mètre|premium|prestig|standard|nettoy|d[ée]cap|cristall|vitre|moquette|marbre|carrelage|\bsols?\b|chantier|hall|bureau/i;
+    function agir(t) {
+      var devis = cfg.devisFaire && /\bdevis\b/i.test(t) && /fais|fait|faire|pr[ée]par|cr[ée]e|[ée]tabli|rentre|va dans|ouvr|nouveau|besoin|remplis/i.test(t) && !/liste|enregistr|combien de devis|derniers|comment /i.test(t);
+      if (devis) {
+        var avant = fil.filter(function (y) { return y.role === "moi" && METIER.test(y.texte); }).slice(-3).map(function (y) { return y.texte; });
+        var demande = avant.concat([t]).join(". ");
+        fil.push({ role: "moi", texte: t, local: true }); champ.value = ""; fermerIris();
+        cfg.devisFaire(/\d|nettoy|d[ée]cap|cristall|vitre|moquette|marbre|carrelage|remise|entretien/i.test(demande) ? demande : "");
+        return true;
+      }
+      if (cfg.aller) { var faire = cfg.aller(t); if (faire) { champ.value = ""; fermerIris(); faire(); return true; } }
+      return false;
+    }
     function envoyer() {
       var t = champ.value.trim(); if (!t || attente) return;
       if (cfg.annuler && !libre && /\bannul/i.test(t)) return annulation(t);
       // « fais une main courante », « ouvre l’appareil photo » : on ouvre l’écran du constat
       if (cfg.constat && /appareil photo|prendre (une )?photo|(faire|fais|nouveau|nouvelle|cr[ée]er|ouvre|ouvrir).{0,20}(main ?courante|constat)/i.test(t)) { champ.value = ""; fermerIris(); cfg.constat(); return; }
+      if (!libre && agir(t)) return;
       libre = false;
       if (rec) { var r0 = rec; rec = null; r0.onend = null; r0.abort(); micro(false); }
       voixCoupee(); var salut = liste.querySelector(".salut"); if (salut) salut.remove();

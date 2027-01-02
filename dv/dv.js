@@ -588,6 +588,10 @@
       };
     }
     var go = h("button", { type: "button", c: "dv-b dv-or dv-gros", t: "Créer mon devis" });
+    if (window.IRIS_DEVIS_DEMANDE && !expressEnCours) {
+      zone_.value = String(window.IRIS_DEVIS_DEMANDE).slice(0, 1400); F.express = zone_.value; window.IRIS_DEVIS_DEMANDE = "";
+      setTimeout(function () { go.scrollIntoView({ block: "center" }); go.onclick(); }, 300);
+    }
     if (expressEnCours) { go.disabled = true; etat.textContent = "IRIS prépare votre devis…"; }
     go.onclick = function () {
       if (rec) { var r0 = rec; r0.onend = function () { rec = null; micro.textContent = "🎤 Dicter"; go.onclick(); }; return r0.stop(); }   // la fin de la phrase dictée arrive avant le départ
@@ -804,7 +808,7 @@
         var s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s);
         zone = h("div"); noeud = h("div", { c: "dv" }, []); noeud.appendChild(zone);
         conteneur.appendChild(noeud); charger(); ressources().catch(function () { });
-      } else { conteneur.appendChild(noeud); if (!M) charger(); }
+      } else { conteneur.appendChild(noeud); if (!M) charger(); else if (window.IRIS_DEVIS_DEMANDE) { F = neuf(); formulaire(); } }
     }
   };
 })();
