@@ -146,7 +146,7 @@
         cfg.appel({ mode: "dire", texte: texte, langue: dit.langue }, function (r) { if (ferme || moi !== tour) return; if (!r || !r.ok || !r.texte) return sans(); aLire = r.texte; traduit.textContent = r.texte; traduit.style.display = "block"; setTimeout(ouvrirOui, 800); }, sans);
         setTimeout(ouvrirOui, 12000);
       } else setTimeout(ouvrirOui, 1200);
-      if (!manque.length && lignes.length) { oui = btn("Oui, envoyer", OR, function () {
+      if (!manque.length && lignes.length) { oui = btn(cfg.libelleEnvoi || "Oui, envoyer", OR, function () {
         if (ancre && !ancre.isConnected) return fermer();
         if (JSON.stringify(etat()) !== vu) return montrer();
         fermer(); cfg.envoyer();

@@ -1,0 +1,110 @@
+/* IRIS — conversation avec IRIS (administrateur) : on parle ou on écrit, IRIS répond, conseille et rectifie.
+   IrisIA.ouvrir({ prenom, appel: fn(historique, ok, ko), devis: fn })
+   réponse attendue : { ok, texte, sources: [{ titre, url }], exemple } — rien ne part à un tiers sans un geste de sa part. */
+(function () {
+  var fil = [];
+  var MICRO = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  var ENVOI = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+  var CSS = "#iia{position:fixed;inset:0;z-index:99000;display:flex;flex-direction:column;background:#faf7ef;color:#0b1a2b;font-family:system-ui,sans-serif}" +
+    "#iia button{margin:0;min-height:0;width:auto;box-shadow:none;cursor:pointer}" +
+    "#iia .h{position:relative;margin:0!important;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:#0b1a39;border-bottom:3px solid #c9a24b;padding:18px 56px;color:#e9d59c;font:500 20px 'IRIS Cinzel',Cinzel,serif;letter-spacing:.3em;text-transform:uppercase}" +
+    "#iia .h button{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:42px;height:42px;padding:0;line-height:1;border-radius:50%;border:1px solid #c9a24b;background:transparent;color:#e9d59c;font-size:20px}" +
+    "#iia .f{flex:1 1 auto;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:12px}" +
+    "#iia .salut{margin:auto 0;text-align:center;display:flex;flex-direction:column;gap:12px}" +
+    "#iia .salut b{font:600 28px/1.25 'Cormorant Garamond',Georgia,serif;color:#0b1a39;text-wrap:balance}" +
+    "#iia .salut button{width:100%;padding:14px;border-radius:14px;border:1px solid #c9b47a;background:#fff;color:#0b1a39;font:600 16px system-ui,sans-serif}" +
+    "#iia .m{max-width:88%;padding:12px 14px;border-radius:18px;font:500 17px/1.5 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}" +
+    "#iia .moi{align-self:flex-end;background:linear-gradient(135deg,#04112c,#16336b);color:#fff;border-bottom-right-radius:6px}" +
+    "#iia .iris{align-self:flex-start;background:#fff;border:1px solid #c9b47a;border-bottom-left-radius:6px}" +
+    "#iia .m small{display:block;margin-bottom:4px;font:700 11px system-ui,sans-serif;letter-spacing:.16em;color:#8a6d2a}" +
+    "#iia .m a{display:block;margin-top:6px;color:#16336b;font-size:14px}" +
+    "#iia .m button{display:block;margin-top:8px;padding:8px 14px;border-radius:10px;border:1px solid #c9a24b;background:#faf7ef;color:#0b1a39;font:600 14px system-ui,sans-serif}" +
+    "#iia .d{flex:0 0 auto;padding:10px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #e6ddc4;background:#fff;display:flex;flex-direction:column;gap:10px}" +
+    "#iia .l{display:flex;gap:8px;align-items:stretch}" +
+    "#iia .l textarea{flex:1 1 auto;width:auto;min-width:0;min-height:50px;height:50px;max-height:120px;margin:0;padding:13px 12px;border:1px solid #d9d0b8;border-radius:14px;background:#fff;color:#0b1a2b;font:500 16px/1.35 system-ui,sans-serif;text-align:left;resize:none}" +
+    "#iia .l button{flex:0 0 50px;width:50px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:14px;border:0;background:linear-gradient(135deg,#ecd58f,#c9a24b);color:#0b1a2b}" +
+    "#iia .parle{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;border-radius:16px;border:2px solid #c9a24b;background:linear-gradient(135deg,#04112c,#16336b);color:#f3dc93;font:700 18px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}" +
+    "#iia .parle.on{background:#b3261e;color:#fff}" +
+    "#iia .voix{display:flex;align-items:center;justify-content:center;gap:8px;font:600 13px system-ui,sans-serif;color:#5d5a4e;margin:0}" +
+    "#iia .voix input{-webkit-appearance:checkbox!important;appearance:auto!important;width:18px!important;height:18px!important;min-height:0!important;padding:0!important;border:0!important;margin:0!important;flex:0 0 auto;accent-color:#0b1a39}" +
+    "@media(min-width:700px){#iia{left:calc(50% - 200px);right:auto;width:400px;box-shadow:0 0 0 100vmax #04112c;border-left:1px solid #c9a24b;border-right:1px solid #c9a24b}}";
+
+  function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
+  function btn(cls, txt, fn) { var b = h("button", cls, txt); b.type = "button"; b.onclick = fn; return b; }
+
+  function ouvrir(cfg) {
+    if (document.getElementById("iia")) return;
+    if (!document.getElementById("iia-css")) { var st = h("style"); st.id = "iia-css"; st.textContent = CSS; document.head.appendChild(st); }
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, attente = false, ferme = false, parVoix = false;
+    var ov = h("div"); ov.id = "iia"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Parler à IRIS");
+    var tete = h("div", "h", "IRIS"), liste = h("div", "f"), dock = h("div", "d");
+    function voixCoupee() { try { if (window.IrisVoix) IrisVoix.arreter(); } catch (e) { } }
+    var x = btn("", "✕", function () { ferme = true; if (rec) rec.abort(); voixCoupee(); ov.remove(); });
+    x.setAttribute("aria-label", "Fermer"); tete.appendChild(x);
+    liste.setAttribute("aria-live", "polite");
+
+    var ligne = h("div", "l"), champ = h("textarea"), env = btn("", "", function () { parVoix = false; envoyer(); });
+    champ.placeholder = "Ou écrivez ici"; champ.maxLength = 2000; champ.setAttribute("aria-label", "Votre message"); champ.setAttribute("data-iv-no", "1");
+    env.innerHTML = ENVOI; env.setAttribute("aria-label", "Envoyer"); ligne.appendChild(champ); ligne.appendChild(env);
+    var parle = btn("parle", "", ecouter);
+    var voix = h("label", "voix"), coche = h("input"); coche.type = "checkbox";
+    try { coche.checked = localStorage.getItem("iris-ia-voix") !== "0"; } catch (e) { coche.checked = true; }
+    coche.onchange = function () { try { localStorage.setItem("iris-ia-voix", coche.checked ? "1" : "0"); } catch (e) { } if (!coche.checked) voixCoupee(); };
+    voix.appendChild(coche); voix.appendChild(document.createTextNode("IRIS répond aussi à voix haute"));
+    dock.appendChild(parle); dock.appendChild(ligne); dock.appendChild(voix);
+    ov.appendChild(tete); ov.appendChild(liste); ov.appendChild(dock); document.body.appendChild(ov);
+
+    function micro(on) { parle.className = "parle" + (on ? " on" : ""); parle.innerHTML = MICRO; parle.appendChild(document.createTextNode(on ? "J’ai fini" : "Parler à IRIS")); }
+    function ecouter() {
+      if (rec) return rec.stop();
+      voixCoupee();
+      if (!SR) { champ.focus(); champ.placeholder = "Touchez le micro du clavier pour parler"; return; }
+      var r = new SR(), avant = champ.value.trim();
+      r.lang = "fr-FR"; r.continuous = true; r.interimResults = true;
+      r.onresult = function (e) { var t = ""; for (var i = 0; i < e.results.length; i++) t += (t ? " " : "") + e.results[i][0].transcript.trim(); champ.value = (avant ? avant + " " : "") + t; };
+      r.onerror = function (e) { if (e && (e.error === "not-allowed" || e.error === "service-not-allowed")) champ.placeholder = "Le micro est refusé : autorisez-le dans les réglages"; };
+      r.onend = function () { rec = null; micro(false); if (!ferme && champ.value.trim() && champ.value.trim() !== avant) { parVoix = true; envoyer(); } };
+      try { r.start(); rec = r; micro(true); } catch (e) { champ.focus(); }
+    }
+
+    function bulle(m) {
+      var b = h("div", "m " + (m.role === "moi" ? "moi" : "iris")); b.setAttribute("dir", "auto");
+      if (m.role !== "moi") b.appendChild(h("small", "", m.exemple ? "IRIS · RÉPONSE D’EXEMPLE" : "IRIS"));
+      b.appendChild(document.createTextNode(m.texte));
+      (m.sources || []).forEach(function (s) { if (!/^https:\/\//.test(s.url)) return; var a = h("a", "", s.titre); a.href = s.url; a.target = "_blank"; a.rel = "noopener"; b.appendChild(a); });
+      if (m.role !== "moi" && window.IrisVoix && IrisVoix.dispoLecture()) b.appendChild(btn("", "Écouter", function () { IrisVoix.lire(m.texte, null, m); }));
+      liste.appendChild(b); return b;
+    }
+    function bas() { liste.scrollTop = liste.scrollHeight; }
+    function accueil() {
+      var z = h("div", "salut"); z.appendChild(h("b", "", "Bonjour" + (cfg.prenom ? " " + cfg.prenom : "") + ". Que puis-je faire pour vous ?"));
+      [["Conseiller sur un sol en marbre", "Comment redonner de la brillance à un hall en marbre terni ?"],
+       ["Rectifier un message", "Rectifie ce message : bonjour, les agent doive signalé tout problème avant 9h."],
+       ["Analyser une organisation", "Aide-moi à organiser deux agents pour un hall de 300 m² avant 9 heures."]].forEach(function (s) {
+        z.appendChild(btn("", s[0], function () { champ.value = s[1]; parVoix = false; envoyer(); }));
+      });
+      if (cfg.devis) z.appendChild(btn("", "Préparer un devis", function () { x.onclick(); cfg.devis(); }));
+      liste.appendChild(z);
+    }
+    function envoyer() {
+      var t = champ.value.trim(); if (!t || attente) return;
+      if (rec) rec.abort(), rec = null, micro(false);
+      voixCoupee(); var salut = liste.querySelector(".salut"); if (salut) salut.remove();
+      var m = { role: "moi", texte: t }; fil.push(m); bulle(m); champ.value = "";
+      attente = true; env.disabled = true; var pense = bulle({ role: "iris", texte: "IRIS réfléchit…" }); pense.querySelector("button") && pense.querySelector("button").remove(); bas();
+      function rate(msg) { attente = false; env.disabled = false; pense.remove(); if (ferme) return; fil.pop(); champ.value = t; bulle({ role: "iris", texte: msg || "Connexion interrompue : réessayez." }); bas(); }
+      cfg.appel(fil.slice(-12).map(function (y) { return { role: y.role, texte: y.texte }; }), function (r) {
+        if (!r || !r.ok) return rate(r && r.msg);
+        attente = false; env.disabled = false; pense.remove();
+        var rep = { role: "iris", texte: String(r.texte), sources: r.sources, exemple: r.exemple }; fil.push(rep); if (ferme) return;
+        var b = bulle(rep); liste.scrollTop = b.offsetTop - liste.offsetTop - 60;
+        if (coche.checked && parVoix && window.IrisVoix) IrisVoix.lire(rep.texte, null, rep);
+      }, function () { rate(); });
+    }
+    champ.onkeydown = function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); parVoix = false; envoyer(); } };
+
+    micro(false);
+    if (fil.length) { fil.forEach(bulle); bas(); } else accueil();
+  }
+  window.IrisIA = { ouvrir: ouvrir };
+})();
